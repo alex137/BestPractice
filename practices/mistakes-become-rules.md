@@ -6,8 +6,8 @@ severity:    default
 applies_to:  ["**"]
 applies_to_why: "A moment — routed by the `review` gate instead. Its proportionality guard is also why it has no check. Decided: phase 4 routing pass."
 occasion:    "a defect is fixed -- whether a review found it, the person reported it, or the session hit it itself"
-gates:       ["review"]
-gates_why:   "Its occasion is 'a review finds a defect'. No path reaches a moment."
+gates:       ["review", "reply"]
+gates_why:   "Its occasion is 'a review finds a defect'. No path reaches a moment. `reply` was added 2026-11-28: a session that only talks with a person reviews nothing and edits no file, so a mistake it corrects in a reply reached no gate at all."
 index_clause: "root-cause the miss, then encode the prevention"
 index_required: false
 checked_by:  null
@@ -39,6 +39,11 @@ full"). Before the session ends:
    generic ([practice-export-loop](practice-export-loop.md)). Discuss a
    judgment call -- which rung, what scope, whether the guard is worth its
    cost -- with the owner.
+
+**A mistake of your own that you correct in a reply is a defect fixed.**
+"I will be more careful" is the instance, not the cause: the same reply
+says what in the process let it happen and where the guard is going, or
+that the search found one already in force and why it did not fire.
 
 **Only a systemic cause or a real cost earns a rule**, and strengthening an
 existing rule or audit beats minting a new one ("Proportionality").

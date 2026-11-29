@@ -208,7 +208,7 @@ When starting work, or packaging a change for review, in a repository several me
   working-in-parallel — claim first; flag who the diff touches; warn your own member first
 When tasking a session with long work, changing its plan, or working for one:
   coordinating-sessions-through-models — several sessions: one registry, one build tool, computed figures
-  tasked-session-stays-reachable — a change of plan interrupts and is acknowledged; check messages each wake
+  tasked-session-stays-reachable — plan changes interrupt and are acked; reports open with the time; read the clock
 When testing a design, or choosing what a result is scored on:
   prediction-before-the-run — predict first; its additions cover pass marks, data, stand-ins, batches
 When tracking state several documents must agree on:
