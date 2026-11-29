@@ -25,7 +25,9 @@ which.**
 1. **A choice**: a value the team picks. The text calls it a choice.
 2. **A sourced figure**: it links to its source, and a copy of that source
    is stored in the repository, so the figure can still be checked after
-   the link dies.
+   the link dies. Where the page offers no file, the copy is the passage
+   quoted word for word in a source note, with the URL and the date read
+   ([fetch-by-hand](fetch-by-hand.md)).
 3. **A computed figure**: the output of a model in the repository whose
    only inputs are choices, sourced figures and defined constants
    ([computed-numbers-in-scripts](computed-numbers-in-scripts.md)).
