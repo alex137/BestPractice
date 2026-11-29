@@ -140,6 +140,8 @@ changes), and it calibrates proportionality (a guard that would not have
 caught its own origin incident is theater).
 
 ## Story
+**The reply gate, added after a mistake was confessed and nothing was proposed.** A session that only talked with the person got a time wrong, said so in a reply, and offered a personal fix: it would read the clock. It proposed nothing upstream until the person asked. This rule did not reach it, because the rule was routed by the review gate alone and a session that converses runs no review; and it did not read a wrong time in chat as fixing anything. The story is [gotcha-2026-11-28](https://github.com/alex137/BestPractice/blob/staging/gotchas/gotcha-2026-11-28-a-message-carries-no-time-and-a-session-guesses-when-it-came.md).
+
 No single dated incident is recorded, because the evidence for this rule is
 the aggregate rather than one case: **the root-cause habit is what turned
 one dependent repo's worst misses into its strongest machinery.** Every

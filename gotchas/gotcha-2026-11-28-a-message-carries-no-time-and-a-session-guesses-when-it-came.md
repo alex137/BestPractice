@@ -35,6 +35,16 @@ Nothing covered it. The rule that a "how long" carries when it lands said
 where the zone comes from, not that the present time is read and never
 inferred. The rule on timestamps is about moments written into files.
 
+**Why nothing upstream was proposed until the person asked.** The session
+owned up to the mistake in a reply and offered to read the clock in
+future, which fixes that session and no other. Two rules ask for more, and
+neither fired. The session was opened above the repositories it works
+with, so none of their hooks ran in it, the stop hook included, and it was
+not running the reply check by hand. It edits no files, so nothing routed
+by path reached it. And the rule on turning a mistake into a prevention
+was reached only when work is reviewed, which a session that converses
+never does.
+
 ## Fix
 
 Practice [tasked-session-stays-reachable](../practices/tasked-session-stays-reachable.md):
@@ -43,3 +53,9 @@ states a time, an elapsed duration or a "done by"; every report from one
 session to another opens with the date and time it was written, in the
 person's zone; and a stall is measured from the other session's own start
 record, never from when the reporter believes it asked.
+
+For the second half: [mistakes-become-rules](../practices/mistakes-become-rules.md)
+is now on the reply gate and says a correction of your own mistake in a
+reply is a fix; and [tools/precedent_run_session_hooks.py](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_run_session_hooks.py) tells a session
+opened above its repositories that it runs `python3 tools/precedent_gate.py reply`
+by hand before every reply.

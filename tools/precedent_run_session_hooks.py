@@ -357,6 +357,12 @@ def run(root, log=None, say=None, user_settings=None):
         say(f'precedent session hooks: added {len(added)} Precedent tool '
             f'rule(s) to user-level settings, since a session above several repositories '
             f'reads none of theirs')
+    if ran:
+        # No repository's Stop hook fires here either, and nothing else tells
+        # the session so: a thread that only converses then never meets the
+        # reply gate, which is where upstream-fix and mistakes-become-rules
+        # are routed (gotcha-2026-11-28, a message carries no time).
+        say(REPLY_GATE_BY_HAND)
     if contexts:
         # The spoken commands first, whole and once, ahead of every repo's
         # output: what a person says must be understood before anything is
@@ -388,10 +394,20 @@ def run(root, log=None, say=None, user_settings=None):
                 break
             body.append(piece)
             used += len(piece)
+        # Last, short and never cut: it is one line, and the spoken commands
+        # keep the lead.
+        body.append(REPLY_GATE_BY_HAND)
         print(json.dumps({'hookSpecificOutput': {
             'hookEventName': 'SessionStart',
             'additionalContext': '\n\n'.join(body)}}))
     return ran
+
+
+REPLY_GATE_BY_HAND = (
+    'precedent session hooks: a session opened above its repositories runs '
+    'none of their stop hooks, so the reply gate is yours to run by hand, '
+    'before every reply, in each repository the reply concerns: '
+    'python3 tools/precedent_gate.py reply')
 
 
 def main(argv):
