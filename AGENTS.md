@@ -24,7 +24,8 @@ If it reports one missing, attach it
 then run `python3 tools/precedent_session_check.py` and follow a failing
 row's own remedy. A session rooted above the repositories it works in runs
 none of their hooks; `python3 tools/precedent_run_session_hooks.py` runs them
-by hand.
+by hand, and such a session runs `python3 tools/precedent_gate.py reply`
+itself before every reply, a thread that only converses included.
 
 **This repository is Precedent**, the practice layer other repositories
 install. [MAP.md](MAP.md) is the map,
