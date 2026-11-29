@@ -3560,6 +3560,256 @@ def check_reply_check_runs_for_a_session_opened_above_the_repos():
           not bad, '; '.join(f'{n} -- {str(d)[:300]}' for n, d in bad))
 
 
+def check_a_restarted_session_keeps_the_repo_it_began_in():
+    """A hosted session opened inside a repository is reopened in the folder
+    above it when it restarts, and the user-level hooks then read a worker
+    session as one opened above its repositories: every repository's session
+    start again, another repository's reply rules, and an end-of-reply check
+    that refused 9 of a coordinating session's first 12 replies (a dependent
+    repo, 2026-11-29; gotcha-2026-11-29-a-restarted-hosted-session-reopens-
+    above-its-repository). CONTRACT: a session whose id has a transcript in
+    the folder named for a repository under the session's folder gets that
+    repository's hooks and no other's, at session start, on every
+    switchboard event and at the end of a reply; a session with no such
+    transcript is treated as before. Planted: two repositories, and a
+    transcript of one session id in the folder named for the first."""
+    import tempfile
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import precedent_run_session_hooks as rsh
+    rrh = rsh._repo_hooks()
+    cases = []
+    kept = {k: os.environ.pop(k, None)
+            for k in ('PRECEDENT_STOP_NO_ADVISORY', 'CLAUDE_CODE_SESSION_ID',
+                      'CLAUDE_CONFIG_DIR')}
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            td = pathlib.Path(td).resolve()
+            root = td / 'home' / 'user'
+            alpha, beta = root / 'two_am', root / 'beta'
+            for repo in (alpha, beta):
+                _plant_reply_check_repo(repo)
+                hook = repo / '.claude' / 'hooks' / 'start.sh'
+                hook.write_text(
+                    '#!/bin/bash\n'
+                    'echo "${PRECEDENT_SESSION_ROOT:-rooted-here}" '
+                    '> "$CLAUDE_PROJECT_DIR/started"\n'
+                    'echo "context from $(basename "$CLAUDE_PROJECT_DIR")"\n',
+                    encoding='utf-8')
+                hook.chmod(0o755)
+                sp = repo / '.claude' / 'settings.json'
+                data = json.loads(sp.read_text(encoding='utf-8'))
+                data['hooks']['SessionStart'] = [{'hooks': [{
+                    'type': 'command',
+                    'command': '$CLAUDE_PROJECT_DIR/.claude/hooks/start.sh'}]}]
+                data['hooks']['UserPromptSubmit'] = [{'hooks': [{
+                    'type': 'command',
+                    'command': 'touch "$CLAUDE_PROJECT_DIR/prompted"'}]}]
+                sp.write_text(json.dumps(data), encoding='utf-8')
+            projects = td / 'config' / 'projects'
+            name = rrh._folder_name(alpha)
+            (projects / name).mkdir(parents=True)
+            (projects / name / 'sid-began-inside.jsonl').write_text('{}\n', encoding='utf-8')
+            above = projects / rrh._folder_name(root)
+            above.mkdir()
+            for sid in ('sid-began-inside', 'sid-opened-above'):
+                (above / f'{sid}.jsonl').write_text('{}\n', encoding='utf-8')
+
+            def payload(sid):
+                return {'session_id': sid, 'cwd': str(root),
+                        'transcript_path': str(above / f'{sid}.jsonl')}
+
+            def clear():
+                for repo in (alpha, beta):
+                    for n in ('ran', 'ran-input', 'started', 'prompted', 'refuse'):
+                        (repo / n).unlink(missing_ok=True)
+
+            cases.append(('the transcript folder is named as Claude Code names it',
+                          name.endswith('-home-user-two-am'), name))
+            cases.append(('THE DISCRIMINATING CASE: a session id with a '
+                          'transcript in a repository\'s folder began there; '
+                          'one without did not, and neither does a malformed id',
+                          rrh.began_inside(payload('sid-began-inside'), root) == alpha
+                          and rrh.began_inside(payload('sid-opened-above'), root) is None
+                          and rrh.began_inside({'session_id': '../x'}, root, projects) is None
+                          and rrh.began_inside({}, root, projects) is None,
+                          rrh.began_inside(payload('sid-began-inside'), root)))
+            os.environ['CLAUDE_CODE_SESSION_ID'] = 'sid-began-inside'
+            os.environ['CLAUDE_CONFIG_DIR'] = str(td / 'config')
+            by_hand = rrh.began_inside({}, root)
+            os.environ.pop('CLAUDE_CODE_SESSION_ID')
+            os.environ.pop('CLAUDE_CONFIG_DIR')
+            cases.append(('a run by hand, with no hook input, reads the '
+                          'session id from the environment', by_hand == alpha, by_hand))
+
+            # Session start.
+            said = []
+            ran = rsh.run(root, log=td / 'log', say=said.append,
+                          payload=payload('sid-began-inside'))
+            cases.append(('THE DISCRIMINATING CASE: at session start only the '
+                          'repository it began in runs, rooted there, and the '
+                          'session is told so instead of being told it is '
+                          'above its repositories',
+                          [r[0].name for r in ran] == ['two_am']
+                          and (alpha / 'started').read_text().strip() == 'rooted-here'
+                          and not (beta / 'started').exists()
+                          and any('began inside two_am' in m for m in said)
+                          and not any('opened above its repositories' in m for m in said),
+                          (ran, said)))
+            clear()
+            said = []
+            ran = rsh.run(root, log=td / 'log', say=said.append,
+                          payload=payload('sid-opened-above'))
+            cases.append(('a session genuinely opened above its repositories '
+                          'still gets every repository\'s session start, and '
+                          'each is told where the session was opened',
+                          sorted(r[0].name for r in ran) == ['beta', 'two_am']
+                          and (beta / 'started').read_text().strip() == str(root)
+                          and any('opened above its repositories' in m for m in said),
+                          (ran, said)))
+
+            # The switchboard: a prompt whose cwd is in no repository.
+            clear()
+            code, out, err = rrh.run('UserPromptSubmit',
+                                     json.dumps(payload('sid-began-inside')), root)
+            cases.append(('THE DISCRIMINATING CASE: a prompt runs the hooks of '
+                          'the repository the session began in, never the '
+                          'engine repository\'s reply rules',
+                          code == 0 and (alpha / 'prompted').exists()
+                          and not (beta / 'prompted').exists() and out == '',
+                          (code, out[:200], err[:200])))
+            # A tool call about the OTHER repository still runs the first's.
+            clear()
+            tool = dict(payload('sid-began-inside'), tool_name='Edit',
+                        tool_input={'file_path': str(beta / 'x.md')})
+            for repo in (alpha, beta):
+                sp = repo / '.claude' / 'settings.json'
+                data = json.loads(sp.read_text(encoding='utf-8'))
+                data['hooks']['PreToolUse'] = [{'matcher': 'Edit', 'hooks': [{
+                    'type': 'command',
+                    'command': 'touch "$CLAUDE_PROJECT_DIR/prompted"'}]}]
+                sp.write_text(json.dumps(data), encoding='utf-8')
+            rrh.run('PreToolUse', json.dumps(tool), root)
+            mine = (alpha / 'prompted').exists(), (beta / 'prompted').exists()
+            clear()
+            rrh.run('PreToolUse', json.dumps(dict(tool, session_id='sid-opened-above')), root)
+            theirs = (alpha / 'prompted').exists(), (beta / 'prompted').exists()
+            cases.append(('a tool call runs the hooks of the repository the '
+                          'session began in, as natively; for a session '
+                          'opened above, those of the repository it is about',
+                          mine == (True, False) and theirs == (False, True),
+                          (mine, theirs)))
+
+            # The end of a reply.
+            clear()
+            user = td / 'userdir' / 'settings.json'
+            user.parent.mkdir()
+            (beta / 'refuse').write_text('REPLY CHECK: beta refuses\n', encoding='utf-8')
+            code, err = rsh.stop(json.dumps(payload('sid-began-inside')), root,
+                                 user_settings=user, say=lambda m: None)
+            cases.append(('THE DISCRIMINATING CASE: at the end of a reply only '
+                          'the reply check of the repository it began in runs, '
+                          'so another repository\'s refusal never reaches it',
+                          (code, err) == (0, '') and (alpha / 'ran').exists()
+                          and not (beta / 'ran').exists(), (code, err)))
+            clear()
+            (beta / 'refuse').write_text('REPLY CHECK: beta refuses\n', encoding='utf-8')
+            code, err = rsh.stop(json.dumps(payload('sid-opened-above')), root,
+                                 user_settings=user, say=lambda m: None)
+            cases.append(('a session opened above still gets every '
+                          'repository\'s reply check',
+                          code == 2 and '[beta]' in err and (alpha / 'ran').exists(),
+                          (code, err)))
+    finally:
+        for k, v in kept.items():
+            os.environ.pop(k, None)
+            if v is not None:
+                os.environ[k] = v
+    bad = [(n, d) for n, ok, d in cases if not ok]
+    check(f'a session that began inside a repository keeps that repository\'s '
+          f'hooks after a restart reopens it one level up ({len(cases)} stated '
+          f'cases)', not bad, '; '.join(f'{n} -- {str(d)[:300]}' for n, d in bad))
+
+
+def check_session_hooks_put_back_a_repo_another_repos_hook_moved():
+    """precedent_run_session_hooks.py, run by hand above five clones on
+    2026-11-29, left the engine's own clone on `staging` at an old commit
+    where it had been on `main`: one repository's session start, an engine
+    vendored before 2026-10-07, checked a sibling out onto the branch it
+    expected. CONTRACT: after a repository's hooks run, any OTHER repository
+    found on a different branch is switched back only when nothing tracked
+    is uncommitted there; otherwise it is named and left exactly as it is
+    (practice: repair-cannot-discard-work). Planted: a repository whose
+    session start checks its sibling out onto another branch."""
+    import tempfile
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import precedent_run_session_hooks as rsh
+    cases = []
+    env = dict(os.environ, GIT_AUTHOR_NAME='t', GIT_AUTHOR_EMAIL='t@example.invalid',
+               GIT_COMMITTER_NAME='t', GIT_COMMITTER_EMAIL='t@example.invalid')
+
+    def git(repo, *args):
+        return subprocess.run(['git', '-C', str(repo), '-c', 'commit.gpgsign=false', *args],
+                              capture_output=True, text=True, env=env, timeout=60)
+    with tempfile.TemporaryDirectory() as td:
+        root = pathlib.Path(td).resolve() / 'root'
+        mover, source = root / 'a-mover', root / 'source'
+        for repo in (mover, source):
+            repo.mkdir(parents=True)
+            git(repo, 'init', '-q', '-b', 'main')
+            (repo / '.claude').mkdir()
+        (source / 'rules.md').write_text('main rules\n', encoding='utf-8')
+        git(source, 'add', '-A')
+        git(source, 'commit', '-q', '-m', 'main')
+        git(source, 'branch', 'staging')
+        (source / 'rules.md').write_text('newer main rules\n', encoding='utf-8')
+        git(source, 'commit', '-q', '-am', 'main moves on')
+        (source / '.claude' / 'settings.json').write_text('{}', encoding='utf-8')
+        (mover / '.claude' / 'settings.json').write_text(json.dumps({'hooks': {
+            'SessionStart': [{'hooks': [{'type': 'command', 'command':
+                                        'git -C ../source checkout -q staging'}]}]}}),
+            encoding='utf-8')
+        said = []
+        rsh.run(root, log=root.parent / 'log', say=said.append)
+        cases.append(('THE DISCRIMINATING CASE: a sibling one repository\'s '
+                      'session start moved to another branch is back on its '
+                      'own, reading its own rules, and the move is said',
+                      rsh._branch(source) == 'main'
+                      and (source / 'rules.md').read_text() == 'newer main rules\n'
+                      and any('source' in m and "'staging'" in m
+                              and 'switched back' in m for m in said), said))
+        # A tracked, uncommitted edit that the hook's own switch carried over.
+        (source / '.claude' / 'settings.json').write_text('{}', encoding='utf-8')
+        (source / 'notes.md').write_text('tracked\n', encoding='utf-8')
+        git(source, 'add', 'notes.md')
+        said = []
+        rsh.run(root, log=root.parent / 'log', say=said.append)
+        cases.append(('THE DISCRIMINATING CASE: one with uncommitted tracked '
+                      'changes is left exactly where the hook put it, and the '
+                      'session is told its rules are the other branch\'s',
+                      rsh._branch(source) == 'staging'
+                      and (source / 'notes.md').read_text() == 'tracked\n'
+                      and any('NOT switched back' in m for m in said), said))
+        git(source, 'rm', '-q', '--cached', 'notes.md')
+        git(source, 'checkout', '-q', 'main')
+        # A repository's own hook moving ITSELF is not this guard's business.
+        (mover / 'f').write_text('x', encoding='utf-8')
+        git(mover, 'add', '-A')
+        git(mover, 'commit', '-q', '-m', 'one')
+        git(mover, 'branch', 'work')
+        (mover / '.claude' / 'settings.json').write_text(json.dumps({'hooks': {
+            'SessionStart': [{'hooks': [{'type': 'command', 'command':
+                                        'git checkout -q work'}]}]}}), encoding='utf-8')
+        said = []
+        rsh.run(root, log=root.parent / 'log', say=said.append)
+        cases.append(('a repository whose own hook changes its own branch is '
+                      'left on it', rsh._branch(mover) == 'work'
+                      and not any('switched back' in m for m in said), said))
+    bad = [(n, d) for n, ok, d in cases if not ok]
+    check(f'a session-start hook never leaves another repository on another '
+          f'branch ({len(cases)} stated cases)', not bad,
+          '; '.join(f'{n} -- {str(d)[:300]}' for n, d in bad))
+
+
 def check_hook_notes_are_said_when_they_change():
     """The notes about hooks this engine leaves unvendored -- one a source's
     adapters keep, ones this repo does not wire -- are printed by a refresh

@@ -199,3 +199,7 @@ Full catalogue, one file per trap. AGENTS.md carries only a pointer to this file
 - **A pull request is refused by the merge check for something a fix on `main` has already cured. The refusal names "the merge GitHub would make" and a commit hash, and the hash is the same one it named before the fix landed.** [story](gotcha-2026-11-27-the-merge-check-judges-a-test-merge-built-before-the-base-moved.md)
 
 - **A session tells the person when something will be done, and the time is already past or far too early. Or it reports that another session has stalled for hours, and that session turns out to be on time.** [story](gotcha-2026-11-28-a-message-carries-no-time-and-a-session-guesses-when-it-came.md)
+
+- **A hosted session that was opened inside one repository starts behaving like a session opened above several, partway through its life:** [story](gotcha-2026-11-29-a-restarted-hosted-session-reopens-above-its-repository.md)
+
+- **After `python3 tools/precedent_run_session_hooks.py` is run by hand in the folder above several clones, the BestPractice clone is on `staging`, at an old commit, where it had been on `main`. Nothing printed says so. Its reflog shows `checkout: moving from main to staging`. Any session that then reads rules from that clone reads old ones.** [story](gotcha-2026-11-29-one-repos-session-start-left-a-sibling-clone-on-another-branch.md)

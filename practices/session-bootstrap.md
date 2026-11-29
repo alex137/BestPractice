@@ -30,6 +30,14 @@ its own git hygiene before stopping — a stop hook that blocks on
 uncommitted, untracked, or unpushed work makes that guarantee automatic
 instead.
 
+**A change every session of a person inherits is proven on one throwaway
+session first, through a restart, before it is proposed for all of them.**
+That is a shared environment's variables or setup script, and user-level
+settings or hooks. Running the change's tools in a folder is not that
+proof: it shows what they do where they were run, never what a live
+session does when it resumes, restarts or is reopened somewhere else
+("Proving a shared change, in full").
+
 ## Detail
 **A hook that needs privileged access the session must acquire for itself
 is a stronger case of this rule, not an exception to it — and the
@@ -98,6 +106,16 @@ repos it works in. Every commit made in any of them falls through to the
 container's own bot identity instead of the declared one. Same family of gap as the two variants above (a hook
 the harness's own timing model cannot guarantee runs), same fix in kind:
 don't wait for the harness, run it by hand. See Install below.
+
+**Proving a shared change, in full.** The proof is one session nobody is
+working in, started in the environment or with the settings as changed. It
+does the kind of work the real sessions do, opened where they are opened,
+and is then restarted. What is compared is what it receives before and
+after: the session-start text, what arrives with a prompt, what the end of
+a reply does. Only then is the change proposed for the environment the
+other sessions share, with what was seen. A change that cannot be tried
+this way, because there is no second environment to try it in, is proposed
+with that said, and with how to take it back out.
 
 ## Why
 The gotchas of [environment-gotchas](environment-gotchas.md), applied: writing the fix down is good;
@@ -212,6 +230,21 @@ reached its trunk; in another it did not, and the wrong-author commit had
 to be grandfathered by SHA rather than rewritten
 (`no-rewrite-for-warnings`). See that repo's own `identity.json` for the
 accounting, private and not this file's to link.
+
+**A setup script tested in three folders, and not through a restart**
+(2026-11-29, a dependent repo). A session added the user-level hooks that
+[documentation/CLOUD_SETUP.md](https://github.com/alex137/BestPractice/blob/staging/documentation/CLOUD_SETUP.md)
+recommended to an environment every session of one person shared. It had
+run the tools inside a repository, above the repositories and in a third
+folder, and each did what the page said. A hosted session that began inside
+a repository is reopened one folder up when it restarts, and no folder test
+can show that. The worker sessions were then treated as sessions above
+their repositories: the end-of-reply check refused 9 of one coordinating
+session's first 12 replies, and two sessions filled their context in about
+an hour where the one before had lasted five and a half. The script came
+out about two hours later. One throwaway session, restarted once, would
+have shown all of it before anyone else inherited it
+([the gotcha](https://github.com/alex137/BestPractice/blob/staging/gotchas/gotcha-2026-11-29-a-restarted-hosted-session-reopens-above-its-repository.md)).
 
 ## Install
 [templates/bootstrap.sh](https://github.com/alex137/BestPractice/blob/staging/templates/bootstrap.sh) →

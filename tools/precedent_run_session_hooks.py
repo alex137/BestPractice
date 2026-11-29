@@ -59,6 +59,27 @@ runs a repository's hooks for a session above it, and a refusal from any of
 them is the refusal Claude Code reads. Nothing about what a reply must say
 is here (practice: engine-plus-host-shims).
 
+A RESTARTED SESSION THAT BEGAN INSIDE A REPOSITORY (2026-11-29). A hosted
+session opened in /home/user/<repo> is reopened in /home/user when it
+restarts, and this runner then gave a worker session every repository's
+session start a second time
+(gotcha-2026-11-29-a-restarted-hosted-session-reopens-above-its-repository).
+precedent_run_repo_hooks.began_inside finds the repository such a session
+began in, from the hook input's session id; this runner then runs that one
+repository's SessionStart hooks, as its own settings would have on a resume,
+and the Stop hook runs that one repository's reply check.
+
+A HOOK NEVER LEAVES ANOTHER REPOSITORY ON ANOTHER BRANCH (2026-11-29). Run by
+hand above five clones, one repository's session start (an engine vendored
+before 2026-10-07) checked the engine's own clone out from `main` onto
+`staging`, an older commit, and left it there: anything reading rules from
+that clone read stale ones. Reproduced in a copy. So the branch each
+repository under the session sits on is noted first, and after a
+repository's hooks have run, any OTHER repository found on a different
+branch is switched back when nothing tracked is uncommitted there, which
+loses nothing; otherwise it is named and left exactly as it is
+(practice: repair-cannot-discard-work).
+
 CONTRACT: the Stop hook refuses only with a repository's own reply check's
 refusal; anything else -- in a repository, no repository found, the
 switchboard already wired, a crash here -- ends the turn (exit 0).
@@ -328,15 +349,93 @@ def allow_at_user_level(rules, settings, ask=()):
     return add
 
 
-def run(root, log=None, say=None, user_settings=None):
+def _branch(repo):
+    """-> the branch `repo` is on, '' when detached or unreadable."""
+    try:
+        r = subprocess.run(['git', '-C', str(repo), 'symbolic-ref', '--short',
+                            '-q', 'HEAD'], capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return ''
+    return r.stdout.strip() if r.returncode == 0 else ''
+
+
+def branches_under(root):
+    """-> {repository directly under `root`: the branch it is on}, each tree
+    once, those on a branch only."""
+    out = {}
+    for child in sorted(root.iterdir()):
+        try:
+            if not (child / '.git').exists() or child.resolve() in out:
+                continue
+        except OSError:
+            continue
+        b = _branch(child)
+        if b:
+            out[child.resolve()] = b
+    return out
+
+
+def put_back_moved(before, running, say):
+    """After `running`'s hooks: switch every OTHER repository in `before`
+    back to the branch it was on. -> [(repo, was, now, put back?)].
+
+    CONTRACT: a repository is switched only when nothing tracked is
+    uncommitted there, so the switch loses nothing; one with such changes
+    is named and left exactly as it is."""
+    moved = []
+    running = pathlib.Path(running).resolve()
+    if running in before:
+        # Where its own hooks left it is where it now is: never read later
+        # as another repository's doing.
+        before[running] = _branch(running) or before[running]
+    for repo, was in before.items():
+        if repo == running:
+            continue
+        now = _branch(repo)
+        if now == was:
+            continue
+        back = False
+        try:
+            dirt = subprocess.run(
+                ['git', '-C', str(repo), 'status', '--porcelain',
+                 '--untracked-files=no'], capture_output=True, text=True, timeout=60)
+            if dirt.returncode == 0 and not dirt.stdout.strip():
+                subprocess.run(['git', '-C', str(repo), 'checkout', '-q', was],
+                               capture_output=True, text=True, timeout=120)
+        except (OSError, subprocess.SubprocessError):
+            pass
+        back = _branch(repo) == was          # the state wanted, not the exit code
+        moved.append((repo, was, now, back))
+        where = now or 'a detached commit'
+        if back:
+            say(f'precedent session hooks: {running.name}\'s session start left '
+                f'{repo.name} on {where!r} where it had been on {was!r}; switched '
+                f'back to {was!r} (nothing was uncommitted there, so nothing is '
+                f'lost). A hook that moves another repository\'s checkout is an '
+                f'engine older than 2026-10-07: run Update Vendors in {running.name}')
+        else:
+            say(f'precedent session hooks: {running.name}\'s session start left '
+                f'{repo.name} on {where!r} where it had been on {was!r}, and it '
+                f'was NOT switched back (uncommitted changes there, or the '
+                f'switch failed): rules read from {repo} are {where!r}\'s until '
+                f'`git -C {repo} checkout {was}`')
+    return moved
+
+
+def run(root, log=None, say=None, user_settings=None, payload=None):
     """-> [(repo, command, returncode)] for every hook run. Runs nothing
     when `root` is itself a repository with settings of its own (its hooks
-    ran natively)."""
+    ran natively). `payload` is the hook input, when there is one: a
+    session it shows began inside a repository under `root` gets that one
+    repository's hooks, as natively."""
     root = pathlib.Path(root).resolve()
     say = say or (lambda m: print(m, file=sys.stderr))
     if (root / '.git').exists() and \
             (root / '.claude' / 'settings.json').is_file():
         return []
+    home = _repo_hooks().began_inside(payload, root)
+    repos = [r for r in repos_under(root) if home is None or r.resolve() == home]
+    before = branches_under(root)
     log = log or (pathlib.Path.home() / '.cache' / LOG_NAME)
     ran, contexts = [], []
     try:
@@ -344,13 +443,15 @@ def run(root, log=None, say=None, user_settings=None):
         fh = open(log, 'a', encoding='utf-8')
     except OSError:
         fh = None
-    for repo in repos_under(root):
+    for repo in repos:
         # PRECEDENT_SESSION_ROOT: where the session was really opened, so a
         # hook can tell a repository it was run for from the session's own
         # folder (tools/freshness-guard.sh, 2026-11-01).
         env = dict(os.environ, CLAUDE_PROJECT_DIR=str(repo),
                    PRECEDENT_PROJECT_DIR=str(repo),
                    PRECEDENT_SESSION_ROOT=str(root))
+        if home is not None:
+            env.pop('PRECEDENT_SESSION_ROOT', None)   # rooted there, as it began
         for cmd in session_start_commands(repo):
             try:
                 r = subprocess.run(['bash', '-c', cmd], cwd=str(repo), env=env,
@@ -369,6 +470,7 @@ def run(root, log=None, say=None, user_settings=None):
         bad = [c for r, c, rc in ran if r == repo and rc != 0]
         say(f'precedent session hooks: {repo.name}: ran {n} SessionStart '
             f'hook(s)' + (f', {len(bad)} failed -- see {log}' if bad else ''))
+        put_back_moved(before, repo, say)
     if fh:
         fh.close()
     # `user_settings` is passed by main() alone, so a test or another
@@ -401,6 +503,8 @@ def run(root, log=None, say=None, user_settings=None):
     reply_line = (REPLY_CHECK_INSTALLED
                   if stop_state in ('installed', 'updated', 'present')
                   else REPLY_GATE_BY_HAND)
+    if home is not None:
+        reply_line = BEGAN_INSIDE.format(repo=home.name, root=root)
     if ran or stop_state is not None:
         say(reply_line)
     if contexts:
@@ -448,6 +552,13 @@ REPLY_GATE_BY_HAND = (
     'none of their stop hooks, so the reply gate is yours to run by hand, '
     'before every reply, in each repository the reply concerns: '
     'python3 tools/precedent_gate.py reply')
+# What is said instead to a session that began inside a repository and was
+# reopened above it: it is that repository's session still, not a thread
+# above several, so neither line above is true of it.
+BEGAN_INSIDE = (
+    'precedent session hooks: this session began inside {repo} and was '
+    'reopened in {root}, above it, so only {repo}\'s hooks run for it, as '
+    'they did before the restart')
 # What is said instead once the user-level Stop hook is in the settings. The
 # check at the end of a reply is then mechanical; the list of rules a reply
 # follows is still printed by no hook in such a session.
@@ -646,7 +757,10 @@ def stop(raw, root, user_settings=None, say=None):
     refusals when a repository's own reply check refused this reply, each
     distinct refusal once and headed by the repositories it came from; else
     0. A repository whose check cannot be run is named through `say` and
-    skipped, never counted as a refusal."""
+    skipped, never counted as a refusal. For a session that began inside a
+    repository under `root` (precedent_run_repo_hooks.began_inside), the
+    switchboard runs that repository's check alone and answers nothing for
+    the others."""
     say = say or (lambda m: print(m, file=sys.stderr))
     root = pathlib.Path(root).resolve()
     if in_a_hooked_repo(root):
@@ -712,11 +826,21 @@ def main(argv):
     root = argv[0] if argv else (os.environ.get('CLAUDE_PROJECT_DIR')
                                  or os.getcwd())
     try:
-        run(root, user_settings=user)
+        run(root, user_settings=user, payload=_hook_input())
     except Exception as e:                                       # noqa: BLE001
         print(f'precedent session hooks: skipped ({type(e).__name__}: {e})',
               file=sys.stderr)
     return 0
+
+
+def _hook_input():
+    """-> the hook input on stdin as a dict; {} for a run by hand."""
+    try:
+        raw = '' if sys.stdin is None or sys.stdin.isatty() else sys.stdin.read()
+        data = json.loads(raw) if raw.strip() else {}
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 def main_stop(user_settings):
