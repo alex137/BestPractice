@@ -25,3 +25,9 @@ Until this closes, [documentation/CLOUD_SETUP.md](../documentation/CLOUD_SETUP.m
 ## How It Closes
 
 `status` becomes `done` when a session restarted that way is seen to get only its own repository's hooks, the result is written into the gotcha, and CLOUD_SETUP.md's warning is replaced by what was seen. If the restarted session is treated as opened above its repositories, the finding goes in this item and the warning stays.
+
+## Findings
+
+**2026-11-29, one kind of restart tried, and it did not reproduce the trap.** A throwaway hosted session was started inside this repository on a separate environment that carries the setup script, then archived and unarchived, which replaces its container. After that restart it still opened inside the repository: the session-start text came again, marked as a resume, about 4,300 characters and this repository's own; a prompt brought this repository's reply rules and no second list; its transcript folder kept the same name and the same session file. So a restart by archiving and unarchiving is safe with the script in place.
+
+That is not the restart that caused the incident. The coordinating session in the gotcha had its worker process restarted in the middle of a shift, and from then on opened one folder up. Nothing a session can call produces that kind of restart, so `began_inside()` is still unproven against the case it was written for. The warning in CLOUD_SETUP.md stays. What would close this: a hosted session that has been through a worker-process restart reports where it opens and what its hooks print.
