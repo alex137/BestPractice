@@ -4973,6 +4973,109 @@ def check_sync_views_cross_source():
           not bad, '; '.join(f"{n}{' (' + d + ')' if d else ''}" for n, d in bad))
 
 
+def check_doc_sync_gate_leaves_the_tracked_ledger_alone():
+    """A gate run that finds nothing to change never rewrites the tracked
+    ledger because the environment differs from the run that recorded it.
+
+    Found 2026-11-29, from a consumer: its read-only gate printed OK and
+    left the ledger file modified. The one line that changed had the same
+    code and output hashes and a different list of environment variables;
+    the end-of-turn check then demanded a commit while a landing was under
+    way. Built in a scratch project: the fact is recorded with TOY_FLAG
+    unset, and the gate then runs with TOY_FLAG=0, which reads differently
+    and computes the same. CONTROLS: the same machine skips the block the
+    second time (the fact is kept, outside the tracked file); a value that
+    changes the output is DRIFT, never a skip; and a real change to the
+    output still rewrites the tracked ledger."""
+    name = ('a doc_sync gate run that changes nothing leaves the tracked ledger as it was, '
+            'whatever the environment')
+    engine = ROOT / 'tools' / 'doc_sync.py'
+    if not engine.is_file() or not (ROOT / 'tools' / 'reach_key.py').is_file():
+        not_applicable(name, 'tools/doc_sync.py or tools/reach_key.py is absent')
+        return
+    import tempfile as _tf
+    bad = []
+    with _tf.TemporaryDirectory() as d:
+        d = pathlib.Path(d)
+        (d / '.git').mkdir()
+        (d / 'tools').mkdir()
+        for f in ('doc_sync.py', 'reach_key.py', 'fact_ledger.py', 'content_record.py',
+                  'generated_blocks.py'):
+            if (ROOT / 'tools' / f).is_file():
+                shutil.copy2(ROOT / 'tools' / f, d / 'tools' / f)
+        (d / 'data.txt').write_text('7\n')
+        (d / 'model.py').write_text(
+            'import os, sys\n'
+            'def emit_table():\n'
+            '    here = __file__.rsplit("/", 1)[0]\n'
+            '    open(here + "/emits.log", "a").write("x")\n'
+            '    v = int(open(here + "/data.txt").read()) * 2 + int(os.environ.get("TOY_FLAG", "0"))\n'
+            '    return f"| v |\\n|---|\\n| {v} |"\n'
+            'EMITTERS = {"table": emit_table}\n'
+            'if __name__ == "__main__":\n'
+            '    if len(sys.argv) == 3 and sys.argv[1] == "--emit":\n'
+            '        print(EMITTERS[sys.argv[2]]())\n'
+            '        sys.exit(0)\n')
+        (d / 'doc.md').write_text('# Doc\n\n<!--gen:table-->\n<!--/gen:table-->\n\nNumbers by: model.py\n')
+        (d / 'shim.py').write_text(
+            'import importlib.util, sys\n'
+            'spec = importlib.util.spec_from_file_location("ds_engine", "tools/doc_sync.py")\n'
+            'e = importlib.util.module_from_spec(spec); spec.loader.exec_module(e)\n'
+            'e.PAIRS = [("doc.md", "table", "model.py")]\n'
+            'e.LEDGER = "ledger.jsonl"\n'
+            'e.DOC_GLOB = "*.md"\n'
+            'e.main()\n')
+
+        def gate(flag, *extra):
+            env = {k: v for k, v in os.environ.items() if k not in ('PYTHONNOUSERSITE', 'TOY_FLAG')}
+            if flag is not None:
+                env['TOY_FLAG'] = flag
+            p = subprocess.run([sys.executable, 'shim.py', *extra], cwd=d, capture_output=True,
+                               text=True, env=env)
+            return p.returncode, p.stdout + p.stderr
+
+        def emits():
+            f = d / 'emits.log'
+            return len(f.read_text()) if f.is_file() else 0
+
+        ledger = d / 'ledger.jsonl'
+        rc, out = gate(None, '--write')
+        if rc != 0 or not ledger.is_file():
+            bad.append(f'the first --write recorded no fact: {failure_detail(out, 300)}')
+        tracked = ledger.read_bytes() if ledger.is_file() else b''
+
+        n = emits()
+        rc, out = gate('0')
+        if rc != 0 or emits() != n + 1:
+            bad.append('CONTROL: a variable that reads differently did not re-emit the block '
+                       f'(rc {rc}, {emits() - n} emit(s)) -- the case is not being exercised')
+        if ledger.read_bytes() != tracked:
+            bad.append('a gate run that printed OK rewrote the tracked ledger: only the '
+                       'environment it ran in differed')
+        n = emits()
+        rc, out = gate('0')
+        if rc != 0 or emits() != n:
+            bad.append('the same machine emitted the block again on its next run: the fact '
+                       'for its own environment was not kept')
+        if ledger.read_bytes() != tracked:
+            bad.append('the second gate run in that environment rewrote the tracked ledger')
+        rc, out = gate('1')
+        if rc == 0 or 'DRIFT' not in out:
+            bad.append('CONTROL: a variable that changes the output was not reported as DRIFT '
+                       f'(rc {rc}): {failure_detail(out, 300)}')
+        if ledger.read_bytes() != tracked:
+            bad.append('a gate run that found DRIFT rewrote the tracked ledger')
+        n = emits()
+        rc, out = gate(None)
+        if rc != 0 or emits() != n:
+            bad.append('the recording environment no longer skips on the tracked fact')
+        (d / 'data.txt').write_text('8\n')
+        rc, out = gate(None, '--write')
+        if rc != 0 or ledger.read_bytes() == tracked:
+            bad.append('CONTROL: a real change to the output did not reach the tracked ledger')
+    check(name, not bad, '; '.join(bad))
+
+
 def check_doc_sync_ledger():
     """doc_sync's ledger skips a block whose code fingerprint, recorded reads
     and output all still hold, and re-emits it when any of the three moves.

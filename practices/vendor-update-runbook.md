@@ -130,7 +130,10 @@ copy lacked, one line per file (2026-11-01). **A new copy
 between repositories is added only as a declared source**, never by a sync
 script. Where `precedent.json` says `"update_full_check": "after"`, start
 the [precedent_check_after.py](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_check_after.py)
-DONE names in the background once the update is pushed.
+DONE names in the background once the update is pushed. Its first line
+says how long the last one took, and it reports every few minutes; when a
+newer update lands while it runs, stop it and start it on the newer commit,
+whose full check covers the older one.
 `python3 tools/precedent_merge_vendors.py`, run before a push, commits a
 finished update by itself ("When a merge runs the update for you").
 

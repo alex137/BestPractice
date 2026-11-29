@@ -6697,8 +6697,13 @@ def _declared_repo_spelling(ctx):
                    or {}).get('repo')
         except (OSError, ValueError, AttributeError):
             continue
-        want = str(e['repo']).strip()
-        if rec and rid.same_repo(rec, want) and rec != want:
+        # A name-only declaration ("repo": "some-set") is a spelling, never
+        # an address: the manifest's full URL is right, and telling a session
+        # to replace it with the bare name broke the freshness check for
+        # that set (2026-11-15 to 2026-11-28, in a consumer).
+        want = rid.declared_spelling(rec, declared=[str(e['repo']).strip()]) \
+            if rec else ''
+        if rec and rid.same_repo(rec, want) and rec != want:  # repo-name-compare: ok -- the spelling itself is the question
             out.append(Finding(
                 f'process/manifest_{e["name"]}.json',
                 f'records {rec}, and precedent.json declares the same '

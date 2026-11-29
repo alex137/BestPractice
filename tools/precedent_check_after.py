@@ -18,13 +18,25 @@ Failed: the finding is written as an open blocker item under todo/
 copy of origin/BRANCH (default: the landing branch, else the current one),
 and pushed there, where the next session is told of it at start; exit 1.
 The fix, or a revert of the commit, then lands like any other change.
+
+It says what it costs before it starts and reports while it runs (practice:
+slow-steps-report-and-cache): the first line gives how long the last full
+check here took, and a line follows every few minutes with the time so far
+and the step it is on. Until 2026-11-29 it printed nothing until it ended,
+so a session that started one on a large repository could not tell a slow
+run from a stuck one, and one was stopped at an hour with nothing to show.
+When a newer commit lands on the branch while it runs, stop it and start it
+on that commit: the full check of the newer tree covers the older one.
 """
 import contextlib
+import json
 import pathlib
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -32,6 +44,8 @@ import open_failures  # noqa: E402
 
 PUSH_TRIES = 3
 FULL = ["--gate", "--tier", "full"]
+REPORT_EVERY = 300          # seconds between "still running" lines
+LAST_RUN = "precedent_check_after_last.json"   # in the repository's git data
 
 
 def git(cwd, *args, check=True):
@@ -82,10 +96,60 @@ def default_branch(root):
     return git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
 
 
-def run_check(tree, args=FULL):
-    r = subprocess.run([sys.executable, str(tree / "tools" / "precedent_push_check.py"), *args],
-                       cwd=str(tree), capture_output=True, text=True)
-    return r.returncode == 0, r.stdout + r.stderr
+def _minutes(seconds):
+    m = round(seconds / 60)
+    return "under a minute" if m < 1 else f"about {m} minute{'s' if m != 1 else ''}"
+
+
+def _last_run_file(root):
+    r = git(root, "rev-parse", "--git-path", LAST_RUN, check=False)
+    return (pathlib.Path(root) / r.stdout.strip()) if r.returncode == 0 and r.stdout.strip() else None
+
+
+def last_run(root):
+    """-> seconds the last finished full check here took, or None."""
+    f = _last_run_file(root)
+    try:
+        return float(json.loads(f.read_text(encoding="utf-8"))["seconds"])
+    except (AttributeError, OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def note_run(root, sha, seconds, ok):
+    f = _last_run_file(root)
+    try:
+        f.write_text(json.dumps({"commit": sha, "seconds": round(seconds, 1),
+                                 "passed": bool(ok)}) + "\n", encoding="utf-8")
+    except (AttributeError, OSError):
+        pass                            # only a figure for the next first line
+
+
+def run_check(tree, args=FULL, say=print, every=None):
+    """Run the push check's full tier in `tree`. -> (passed, its output).
+    While it runs, `say` gets one line every `every` seconds: the time so
+    far and the last thing the check printed."""
+    every = REPORT_EVERY if every is None else every
+    p = subprocess.Popen([sys.executable, "-u", str(tree / "tools" / "precedent_push_check.py"),
+                          *args], cwd=str(tree), stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT, text=True, errors="replace")
+    lines = []
+
+    def read():
+        for line in p.stdout:
+            lines.append(line)
+
+    t = threading.Thread(target=read, daemon=True)
+    t.start()
+    t0 = time.monotonic()
+    while True:
+        t.join(every)
+        if not t.is_alive():
+            break
+        last = next((l.strip() for l in reversed(lines) if l.strip()), "")
+        say(f"CHECK AFTER still running: {_minutes(time.monotonic() - t0)} so far"
+            + (f"; last line: {last[:160]}" if last else "; the check has printed nothing yet"))
+        sys.stdout.flush()
+    return p.wait() == 0, "".join(lines)
 
 
 def file_failure(root, branch, title, finding, closes):
@@ -105,8 +169,20 @@ def file_failure(root, branch, title, finding, closes):
 
 def check_after(root, commit, branch, args=FULL):
     sha = git(root, "rev-parse", commit).stdout.strip()
+    took = last_run(root)
+    print(f"CHECK AFTER {sha[:12]}: starting the full check on a copy of that commit; "
+          f"this checkout stays free. "
+          + (f"The last one here took {_minutes(took)}." if took is not None else
+             "No earlier run is recorded in this checkout, so how long it takes is not "
+             "known.")
+          + f" It reports every {max(1, REPORT_EVERY // 60)} minutes"
+            f" while it runs. Stopping this command stops it and changes nothing; if a "
+            f"newer commit lands on {branch} first, stop it and start it on that commit.")
+    sys.stdout.flush()
+    t0 = time.monotonic()
     with worktree(root, sha) as wt:
         ok, out = run_check(wt, args)
+    note_run(root, sha, time.monotonic() - t0, ok)
     if ok:
         print(f"CHECKED AFTER {sha[:12]}: the full check passed.")
         return 0
@@ -152,6 +228,18 @@ def self_check():
         listed = git(work, "ls-tree", "-r", "--name-only", "origin/main").stdout
         ok &= sum(1 for l in listed.splitlines() if l.startswith("todo/todo-")) == 1
         ok &= git(work, "worktree", "list").stdout.count("\n") == 1
+        # the run just made is the next one's cost line
+        ok &= last_run(work) is not None
+        # a slow check is reported on while it runs, with the step it is on,
+        # and its whole output still comes back for the failure item
+        (work / "tools").mkdir()
+        (work / "tools" / "precedent_push_check.py").write_text(
+            "import sys, time\nprint('step one of two', flush=True)\n"
+            "time.sleep(1.2)\nprint('step two of two')\nsys.exit(1)\n")
+        said = []
+        passed, out = run_check(work, say=said.append, every=0.3)
+        ok &= not passed and "step one of two" in out and "step two of two" in out
+        ok &= any("still running" in s and "step one of two" in s for s in said)
     print(f"precedent_check_after self-check: {'OK' if ok else 'FAILED'}")
     return 0 if ok else 1
 

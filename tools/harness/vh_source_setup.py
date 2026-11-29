@@ -77,6 +77,155 @@ def check_freshness_reads_a_private_source_through_its_clone():
           not bad, '; '.join(f"{n} -- {d[:400]}" for n, d in bad))
 
 
+def check_freshness_asks_an_address_for_a_set_declared_by_name():
+    """A copied set declared by name only is compared with its repository,
+    never reported as unreachable because its name was used as an address.
+
+    Found 2026-11-29, from a consumer: it declared a private set as
+    `"repo": "the-set"` (a public-safe declaration: no account), the
+    spelling check told a session to write that bare name into the copy's
+    manifest in place of the full URL, and the freshness check then ran
+    `git ls-remote the-set`, which git reads as a folder. "NOT VERIFIED --
+    could not reach the-set" printed at every run, with the repository
+    attached and cloned beside the project and the copy behind.
+    Git is stubbed: a bare name always fails, the real address answers.
+    CONTROLS: with no address to be had the row says so in those words, and
+    a refusal, a missing branch and a request that failed read differently."""
+    import contextlib, io, tempfile
+    import precedent_engine_freshness as pef
+    import precedent_repo_id as rid
+    cases = []
+    url = 'https://github.com/example/the-set'
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix='freshness-by-name-'))
+    root = tmp / 'project'
+    saved = (pef._git, os.environ.get('PRECEDENT_SOURCE_BASE_URL'),
+             os.environ.get('PRECEDENT_USER_CONFIG'))
+    asked = []
+    answer = {'rc': 0, 'out': 'new222\trefs/heads/main', 'said': ''}
+
+    def fake_git(*args, cwd=None, timeout=25):
+        if args[:1] == ('ls-remote',):
+            asked.append(args[1])
+            if args[1] != url:
+                return 128, ''          # a bare name is a folder to git
+            pef._GIT_SAID[0] = answer['said']
+            return answer['rc'], answer['out']
+        return saved[0](*args, cwd=cwd, timeout=timeout)
+
+    def write(declared, recorded):
+        (root / 'process' / 'the-set').mkdir(parents=True, exist_ok=True)
+        (root / 'precedent.json').write_text(json.dumps({'sources': [
+            {'level': 'shared', 'name': 'the-set', 'path': 'process/the-set',
+             'repo': declared}]}), encoding='utf-8')
+        (root / 'process' / 'manifest_the-set.json').write_text(json.dumps(
+            {'upstream': {'repo': recorded, 'branch': 'main',
+                          'commit': 'old111',
+                          'vendored_at': 'process/the-set'}}), encoding='utf-8')
+
+    def run():
+        del asked[:]
+        buf = io.StringIO()
+        pef.report(str(root), out=buf)
+        return '\n'.join(l for l in buf.getvalue().splitlines() if 'the-set' in l)
+
+    try:
+        pef._git = fake_git
+        os.environ['PRECEDENT_USER_CONFIG'] = str(tmp / 'no-config.json')
+        os.environ.pop('PRECEDENT_SOURCE_BASE_URL', None)
+
+        cases.append(('a name-only declaration never replaces a full address',
+                      rid.declared_spelling(url, declared=['the-set']) == url,
+                      rid.declared_spelling(url, declared=['the-set'])))
+        cases.append(('...and still gives the name its declared capitals',
+                      rid.declared_spelling(url, declared=['The-Set'])
+                      == 'https://github.com/example/The-Set',
+                      rid.declared_spelling(url, declared=['The-Set'])))
+
+        write('the-set', url)
+        out = run()
+        cases.append(('declared by name, recorded by address: compared, and BEHIND',
+                      'BEHIND UPSTREAM' in out and 'NOT VERIFIED' not in out
+                      and asked == [url], f'{out} asked={asked}'))
+
+        write('the-set', 'the-set')
+        os.environ['PRECEDENT_SOURCE_BASE_URL'] = 'https://github.com/example'
+        out = run()
+        cases.append(('recorded by name only: asked at the account the sets '
+                      'are kept under, never at the bare name',
+                      'BEHIND UPSTREAM' in out and asked == [url],
+                      f'{out} asked={asked}'))
+
+        os.environ.pop('PRECEDENT_SOURCE_BASE_URL', None)
+        subprocess.run(['git', 'init', '-q', str(tmp / 'the-set')], check=True)
+        subprocess.run(['git', '-C', str(tmp / 'the-set'), 'remote', 'add',
+                        'origin', url], check=True)
+        out = run()
+        cases.append(('recorded by name only, a clone beside the project: '
+                      'its origin is the address',
+                      'BEHIND UPSTREAM' in out and 'the-set' not in
+                      [a for a in asked if a == 'the-set'],
+                      f'{out} asked={asked}'))
+        shutil.rmtree(tmp / 'the-set')
+
+        out = run()
+        cases.append(('CONTROL: no address anywhere says "by name only", '
+                      'and git is never asked for a folder',
+                      'by name only' in out and 'could not reach' not in out
+                      and not asked, f'{out} asked={asked}'))
+
+        write('the-set', url)
+        answer.update(rc=128, out='', said="fatal: could not read Username for "
+                      "'https://github.com': terminal prompts disabled")
+        refused = run()
+        answer.update(rc=128, out='', said='fatal: unable to access: Could '
+                      'not resolve host: github.com')
+        failed = run()
+        answer.update(rc=0, out='', said='')
+        nobranch = run()
+        cases.append(('CONTROL: a refusal says no access, and what git said',
+                      'no access' in refused and 'could not read Username' in refused,
+                      refused))
+        cases.append(('CONTROL: a request that failed says so, not "no access"',
+                      'request failed' in failed and 'no access' not in failed,
+                      failed))
+        cases.append(('CONTROL: a branch that is not there is not "could not reach"',
+                      'has no branch main' in nobranch
+                      and 'could not reach' not in nobranch, nobranch))
+        cases.append(('all three are still NOT VERIFIED, never current',
+                      all('NOT VERIFIED' in o and 'current --' not in o
+                          for o in (refused, failed, nobranch)), ''))
+
+        import precedent_check as pc
+        write('the-set', url)
+        saved_root = pc.ROOT
+        try:
+            pc.ROOT = root
+            found = pc._declared_repo_spelling(None)
+            cases.append(('the spelling check does not flag a full address '
+                          'against a name-only declaration', not found,
+                          str([getattr(f, 'message', f) for f in found])))
+            write('The-Set', url)
+            found = pc._declared_repo_spelling(None)
+            cases.append(('CONTROL: it still flags a second capitalization',
+                          len(found) == 1, str(found)))
+        finally:
+            pc.ROOT = saved_root
+    finally:
+        pef._git = saved[0]
+        for k, v in (('PRECEDENT_SOURCE_BASE_URL', saved[1]),
+                     ('PRECEDENT_USER_CONFIG', saved[2])):
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    bad = [(c[0], c[2]) for c in cases if not c[1]]
+    check(f'the freshness notice asks an address, never a name, for a set '
+          f'declared by name ({len(cases)} stated cases)',
+          not bad, '; '.join(f"{n} -- {d[:400]}" for n, d in bad))
+
+
 def check_session_check_suggests_anchored_also_list():
     """The session check suggests PRECEDENT_FRESHNESS_ALSO anchored where
     each kind of set lives, never as absolute paths (2026-09-30).
