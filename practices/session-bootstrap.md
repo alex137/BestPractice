@@ -30,13 +30,10 @@ its own git hygiene before stopping — a stop hook that blocks on
 uncommitted, untracked, or unpushed work makes that guarantee automatic
 instead.
 
-**A change every session of a person inherits is proven on one throwaway
-session first, through a restart, before it is proposed for all of them.**
-That is a shared environment's variables or setup script, and user-level
-settings or hooks. Running the change's tools in a folder is not that
-proof: it shows what they do where they were run, never what a live
-session does when it resumes, restarts or is reopened somewhere else
-("Proving a shared change, in full").
+**A change every session of a person inherits (a shared environment,
+user-level settings) is proven on one throwaway session first, through a
+restart, before it is proposed for all of them.** Running its tools in a
+folder is not that proof ("Proving a shared change, in full").
 
 ## Detail
 **A hook that needs privileged access the session must acquire for itself
@@ -107,7 +104,11 @@ container's own bot identity instead of the declared one. Same family of gap as 
 the harness's own timing model cannot guarantee runs), same fix in kind:
 don't wait for the harness, run it by hand. See Install below.
 
-**Proving a shared change, in full.** The proof is one session nobody is
+**Proving a shared change, in full.** A shared change is one to an
+environment's variables or setup script, or to user-level settings or
+hooks. Running its tools in a folder shows what they do where they were
+run, never what a live session does when it resumes, restarts or is
+reopened somewhere else. The proof is one session nobody is
 working in, started in the environment or with the settings as changed. It
 does the kind of work the real sessions do, opened where they are opened,
 and is then restarted. What is compared is what it receives before and

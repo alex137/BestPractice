@@ -88,16 +88,17 @@ repository's hooks.
 **Do not paste this into an environment that worker sessions share: not
 yet.** A hosted session that began inside a repository
 (`/home/user/<repo>`) and later restarts is reopened in `/home/user`,
-above it. On 2026-11-29 the hooks this script writes then treated worker
-sessions as sessions opened above their repositories: every repository's
-session-start text a second time, another repository's reply rules on some
-turns, and an end-of-reply check that refused most of a coordinating
-session's replies. Two sessions filled their context in about an hour
+above it. The hooks this script writes, with the tools as they were before
+that was known, then treated worker sessions as sessions opened above their repositories: every
+repository's session-start text a second time, another repository's reply
+rules on some turns, and an end-of-reply check that refused most of a
+coordinating session's replies. Two sessions filled their context in about
+an hour
 ([the gotcha](../gotchas/gotcha-2026-11-29-a-restarted-hosted-session-reopens-above-its-repository.md)).
 The tools now recognize such a session and give it only the hooks of the
 repository it began in. That is tested on planted folders and against one
-container that had been through the restart, and **it has not yet been
-seen through a real restart with the script in place**
+container that had been through the restart, and **it has not been seen
+through a real restart with the script in place (as of 2026-11-29)**
 ([the open item](https://github.com/alex137/BestPractice/blob/staging/todo/todo-2026-11-29-prove-the-setup-script-through-a-restart-of-a-worker-session.md)).
 Until it has, put the script in an environment of its own, used only for
 sessions you open above several repositories.
