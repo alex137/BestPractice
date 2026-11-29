@@ -1,6 +1,6 @@
 ---
 slug:              todo-2026-11-29-an-engine-vendored-before-october-still-moves-a-sibling-clone
-kind:              fix
+kind:              manual
 domain:            engine
 severity:          medium
 status:            open

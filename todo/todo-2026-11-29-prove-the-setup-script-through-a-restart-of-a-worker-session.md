@@ -1,6 +1,6 @@
 ---
 slug:              todo-2026-11-29-prove-the-setup-script-through-a-restart-of-a-worker-session
-kind:              verification
+kind:              verify
 domain:            engine
 severity:          high
 status:            open
