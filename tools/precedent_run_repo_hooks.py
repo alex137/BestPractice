@@ -153,12 +153,17 @@ def hooks_for(repo, event, tool_name):
     return out
 
 
-def run(event, raw, project):
+def run(event, raw, project, repo=None, only=None):
     """-> (exit code, stdout, stderr) for the switchboard's answer: the
     target repository's hooks run at once and their answers merged by
     precedent_hooks.combine, the one place the engine turns several hooks'
     answers into the one Claude Code reads (a refusal or denial from any of
-    them wins; context is joined)."""
+    them wins; context is joined).
+
+    `repo` names the repository instead of working it out from the action,
+    and `only` keeps the hooks whose command names one of those scripts:
+    precedent_run_session_hooks.py's user-level Stop hook passes both, to
+    run each repository's end-of-reply check and nothing else it wires."""
     try:
         payload = json.loads(raw) if raw.strip() else {}
     except ValueError:
@@ -169,8 +174,8 @@ def run(event, raw, project):
     if (project / '.git').exists() and (project / '.claude' / 'settings.json').is_file():
         return 0, '', ''        # the repository's own hooks run natively
     tool_name = payload.get('tool_name') or ''
-    repo = target_repo(event, payload, project)
-    only = None
+    if repo is None:
+        repo = target_repo(event, payload, project)
     if repo is None:
         repo = ENGINE_REPO
         if event in TOOL_EVENTS:
