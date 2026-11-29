@@ -56,6 +56,7 @@ record, never from when the reporter believes it asked.
 
 For the second half: [mistakes-become-rules](../practices/mistakes-become-rules.md)
 is now on the reply gate and says a correction of your own mistake in a
-reply is a fix; and [tools/precedent_run_session_hooks.py](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_run_session_hooks.py) tells a session
-opened above its repositories that it runs `python3 tools/precedent_gate.py reply`
-by hand before every reply.
+reply is a fix; and [tools/precedent_run_session_hooks.py](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_run_session_hooks.py) installs a
+user-level Stop hook that runs each repository's end-of-reply check in a
+session opened above its repositories, and tells that session to read the
+reply rules with `python3 tools/precedent_gate.py reply` before every reply.

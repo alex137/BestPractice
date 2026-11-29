@@ -163,6 +163,16 @@ Nothing else is added, and nothing already in the file changes, with one
 exception: the ask rules an earlier version of the runner wrote, which it
 takes back out.
 
+**Without the setup script, the runner still installs the end-of-reply
+check.** Run by hand in a session opened above its repositories, it writes
+one Stop hook of its own into the user-level settings, which runs the
+end-of-reply check of each repository under the session's folder and
+nothing else those repositories wire. Where the script's Stop line above is
+already there, it adds nothing, so no reply is checked twice. Claude Code
+reads its hooks when a session opens, so the hook takes effect the next
+time a session starts with those settings in place. To take it out and keep
+it out: `python3 tools/precedent_run_session_hooks.py --remove-stop-hook`.
+
 **Not yet confirmed in a hosted session started with the script in place
 (as of 2026-09-28).** Whether
 the hosted harness reads the user-level settings the setup script

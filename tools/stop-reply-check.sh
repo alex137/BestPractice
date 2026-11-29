@@ -113,7 +113,12 @@ if [[ ${#reasons[@]} -gt 0 ]]; then
   exit 2
 fi
 
-if [[ -n "$tools" ]]; then
+# NO ADVISORY PRINT FOR A SESSION ABOVE ITS REPOSITORIES (2026-11-29).
+# precedent_run_session_hooks.py's user-level Stop hook runs this script once
+# per repository under the session's folder and reads only a refusal. The
+# print below took about eight seconds a repository there, for text nothing
+# reads, so that caller sets PRECEDENT_STOP_NO_ADVISORY.
+if [[ -n "$tools" && -z "${PRECEDENT_STOP_NO_ADVISORY:-}" ]]; then
   # The advisory print — --brief, not the full Rules: this fires on every
   # single Stop, unconditionally, and the un-briefed form prints every
   # reply-gate practice's entire text, every time, whether or not anything
