@@ -4664,6 +4664,8 @@ def main():
     check_bootstrap_writes_what_real_sets_converged_on()
     check_bootstrap_does_what_a_first_update_vendors_adds()
     check_session_hooks_run_for_a_session_opened_above_the_repos()
+    check_session_hooks_install_the_reply_check_stop_hook_at_user_level()
+    check_reply_check_runs_for_a_session_opened_above_the_repos()
     check_freshness_quiet_says_when_a_source_is_unverified()
     check_catalogue_hook_runs_the_freshness_notice()
     check_push_check_streams_a_gate_progress_live()
