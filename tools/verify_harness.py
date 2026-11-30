@@ -4666,6 +4666,8 @@ def main():
     check_session_hooks_run_for_a_session_opened_above_the_repos()
     check_session_hooks_install_the_reply_check_stop_hook_at_user_level()
     check_reply_check_runs_for_a_session_opened_above_the_repos()
+    check_a_restarted_session_keeps_the_repo_it_began_in()
+    check_session_hooks_put_back_a_repo_another_repos_hook_moved()
     check_freshness_quiet_says_when_a_source_is_unverified()
     check_catalogue_hook_runs_the_freshness_notice()
     check_push_check_streams_a_gate_progress_live()

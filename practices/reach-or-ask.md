@@ -50,6 +50,10 @@ address says nothing about the right one.
 "Not verified", "unknown this session" and "could not reach" are findings
 to act on, never a final answer.
 
+**A site that turns the session away itself is not an access gap**: nothing
+here widens it. [fetch-by-hand](fetch-by-hand.md) has the steps, and the ask
+comes last.
+
 ## Detail
 The headings below from "The three answers in full" on give the Rule in full. What the Rule itself holds word for word is not repeated here. The Rule names each heading where it needs it.
 

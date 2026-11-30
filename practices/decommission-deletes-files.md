@@ -35,6 +35,10 @@ Update Vendors removes those files wherever they still carry the tool's
 mark. The push check refuses a change that deletes a vendored engine file
 without the answer.
 
+**A document that is retired but kept loses what served it the same day**:
+its build step and its checks come out, and it stays as a frozen file with
+a dated line saying so, so that it cannot block live work.
+
 ## Detail
 The audit refuses on four conditions, each of which is a real dependency
 rather than a doubt: the path is not tracked (there is no deletion to
@@ -129,6 +133,12 @@ a day later before anyone noticed. That was the vocabulary; the files
 themselves had no rule at all.
 
 **Moved out of the Rule on 2026-11-27, word for word.** The push check's refusal of a change that deletes a vendored engine file without the answer rests on Morgan, 2026-10-20: "When retiring an engine tool, ask what it left in other repositories".
+
+**2026-11-30: a retired document that is kept.** Behind the Rule's last
+paragraph. One of the smaller lessons a session brought from several days
+of work in a dependent repo, when Alex asked what else that work should
+change here. The incident behind it was not written down with the lesson,
+so none is told here.
 
 ## Install
 `tools/precedent_check.py`'s `decommission-deletes-files` check reads

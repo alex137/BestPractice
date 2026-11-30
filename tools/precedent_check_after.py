@@ -324,8 +324,10 @@ def _self_check_shared(work):
     def fake(tree, args=FULL, env=None):
         seen["read"] = (tree / ".cache" / "results" / "saved.txt").read_text()
         seen["tracked_is_link"] = (tree / "tracked").is_symlink()
-        seen["python3"] = subprocess.run(["python3", "-c", "import sys; print('%d.%d' % sys.version_info[:2])"],
-                                         env=env, capture_output=True, text=True).stdout.strip()
+        # what a shell step's bare interpreter name resolves to on the check's PATH
+        found = shutil.which("python3", path=(env or {}).get("PATH")) or ""
+        seen["python3"] = subprocess.run([found, "-c", "import sys; print('%d.%d' % sys.version_info[:2])"],
+                                         capture_output=True, text=True).stdout.strip() if found else ""
         (tree / ".cache" / "results" / "made.txt").write_text("made\n")
         return True, "fine"
     try:
