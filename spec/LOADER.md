@@ -204,14 +204,14 @@ a number in a sentence. That is `docs-track-models`, happening here.
 <!--gen:catalogue-->
 | | |
 |---|---|
-| Practices in the catalogue | 210 |
-| Resident, loaded every session | 6 of 210 practices |
+| Practices in the catalogue | 212 |
+| Resident, loaded every session | 6 of 212 practices |
 | Resident block size | ≈794 tokens of a 1750-token hard cap |
 | `## Rule` share of the catalogue | 15% of the catalogue |
-| Rules still over 150 words | 107 |
-| Carrying a `## Detail` | 175 |
-| Carrying a `## Story` | 210 |
-| Enforced by a check | 72 of 210 practices carry a `checked_by` |
+| Rules still over 150 words | 108 |
+| Carrying a `## Detail` | 178 |
+| Carrying a `## Story` | 212 |
+| Enforced by a check | 72 of 212 practices carry a `checked_by` |
 <!--/gen:catalogue-->
 
 Numbers by: catalogue_stats.py

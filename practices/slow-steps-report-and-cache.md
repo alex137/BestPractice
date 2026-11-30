@@ -36,7 +36,9 @@ nothing** ("The three mechanics in full"):
 - **A long run saves each unit as it finishes.** A run of more than a few
   minutes writes each finished unit's result to disk before it starts the
   next, and can be restarted to continue from there. Results held only in
-  memory until a final step are lost with that step. Before starting a
+  memory until a final step are lost with that step. A costly run also
+  keeps what the next question would need, its inputs and the raw output
+  of every case, and says before it starts if it will delete either. Before starting a
   second heavy job beside a running one, check that both fit in memory at
   their largest step.
 - **Cache an expensive pure solve to disk** when several gates re-derive
@@ -207,6 +209,12 @@ reached loader was skipped: a consumer's published page kept a figure well
 short of what the model computed, because the downstream memo never moved
 when the upstream one was re-solved, and hosts carried the upstream memo's
 file name in `extra` by hand to make up for it.
+
+**2026-11-30: a costly run keeps its inputs and raw outputs.** Behind the
+last sentence of the Rule's third point. One of the smaller lessons a
+session brought from several days of work in a dependent repo, when Alex
+asked what else that work should change here. The incident behind it was
+not written down with the lesson, so none is told here.
 
 ## Install
 Memoize the solve under a source-content key with a bypass switch; add a

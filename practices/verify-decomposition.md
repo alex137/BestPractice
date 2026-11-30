@@ -34,6 +34,12 @@ for, and whether anything is charged twice or not at all.
    written integration where it does not. Only this catches cancelling
    errors, so it is the reliable one of the two.
 
+**Where the registry already reaches one quantity by two routes, the script
+computes both and prints their ratio** ("Two routes, in full"). Past a
+tolerance stated beside the comparison, it fails or prints the disagreement
+beside both figures. A result that overturns one route says nothing about
+the other until that one is recomputed.
+
 **A negative conclusion carries its sensitivity.** Before writing that
 something cannot be done, vary the inputs that would relieve it and report
 the boundary: *"blocked here, available there."* **Never encode an
@@ -77,6 +83,35 @@ available there,"* which is far more useful than a flat no.
 check that asserts a negative locks the error in as an invariant and defends it
 against the next person who suspects otherwise — converting a soft mistake into
 a hard one, and putting the burden of proof on whoever is right.
+
+### Two routes, in full
+**Two routes exist whenever the registry holds a total and also the pieces
+that multiply out to it**: a power, and an energy per operation times a
+rate; a cost, and a unit price times a count; a time, and a length over a
+speed. Nobody has to decide to derive anything a second time. The second
+derivation is already there, and the only step missing is the
+multiplication.
+
+- **The script that owns either figure computes the other route** and
+  prints both, with their ratio, in the same output.
+- **The tolerance is a registered choice**, stated beside the comparison
+  ([numbers-are-sourced](numbers-are-sourced.md)), never a threshold typed
+  into the script.
+- **Past it, the script fails.** Where the work has to go on while the two
+  are reconciled, it prints the disagreement beside both figures wherever
+  either is printed, and neither is quoted alone.
+- **Both routes are put on one basis before they are divided**
+  ([scripts-assert-properties](scripts-assert-properties.md)).
+- **A new result that overturns one route leaves the other where it was.**
+  Say which one fell and that the other is being recomputed, and nothing
+  about how that will come out
+  ([diagnosis-is-measured](diagnosis-is-measured.md)).
+
+**What a check can read.** A project declares, in its registry, each pair
+of routes to one quantity, and its model audit refuses a declared pair that
+no script compares. The engine cannot know which quantities have two
+routes, and no such check is built
+([the open item](https://github.com/alex137/BestPractice/blob/staging/todo/todo-2026-11-30-checks-for-standing-binding-limit-two-routes-and-layer-scoreboard.md)).
 
 ## Why
 **(a) A plausible total can hide errors that cancel.** If one term is omitted and
@@ -139,6 +174,15 @@ previously ran one way. Removing that whole class is
 [constants-are-risk-inputs](constants-are-risk-inputs.md).
 
 **2026-10-31: the Rule cut to what a session must do, and the rest moved to Detail whole.** Reviewing the longest quarter of each repository's Rules that day, a session found this one at 329 words, carrying reasons, measurements or quotes beside what a session must do; it now holds 203 (both counted with `wc -w` over the Rule section). Morgan, after the four cuts of 2026-10-30: Morgan asked for the longest Rules to be reviewed and shortened this way, and approved it (strength: assented); his words are in [todo-2026-10-30-very-deep-check-findings](https://github.com/alex137/BestPractice/blob/staging/todo/todo-2026-10-30-very-deep-check-findings.md). Every Rule paragraph that changed moved word for word into Detail, under the headings ending "in full" that the Rule names; nothing was deleted ([reduction-pass](reduction-pass.md)).
+
+**2026-11-30: two routes nobody multiplied out.** In a dependent repo's
+hardware design study, in the days before, a board's power had been derived
+one way and the energy of one operation another. The two disagreed by
+nearly four times, for days, because no script multiplied one out and set
+it beside the other. When a later run overturned one of them, a session
+announced that the other was overturned too, and it was not. Brought as one
+of five lessons when Alex asked a session what else that work should change
+here; the wording is the session's.
 
 ## Install
 **Related:** [check-source-architecture](check-source-architecture.md) (an option you invented is not a baseline) is the same
