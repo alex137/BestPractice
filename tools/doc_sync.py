@@ -908,9 +908,15 @@ def main():
                          "joins BATCH_MODELS")
     ap.add_argument("--full", action="store_true",
                     help="ignore the ledger and emit every selected block (facts are still recorded)")
+    ap.add_argument("--jobs", type=int, default=0, metavar="N",
+                    help="run N emits at once (default DOC_SYNC_JOBS, else the CPU count); "
+                         "the blocks and the facts recorded are the same at any N")
     args = ap.parse_args()
     global FULL
     FULL = args.full
+    if args.jobs > 0:
+        # one spelling downstream: the plan line and emit_all both read it
+        os.environ["DOC_SYNC_JOBS"] = str(args.jobs)
     if args.verify_batch:
         names = [n for _, n, s in PAIRS if s == args.verify_batch]
         if not names:

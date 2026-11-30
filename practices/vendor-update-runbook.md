@@ -445,7 +445,12 @@ basic tier:** DONE then names
 [precedent_check_after.py](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_check_after.py)
 to start in the background once the update is pushed, which runs the full
 check on what landed and, if it fails, files the failure under `todo/` and
-pushes it. Opt in only where someone is sure to
+pushes it. It prints the check's lines as they arrive, each stamped with
+the minutes since the start, so a run stopped at a time limit shows where
+it was; it runs on the Python `precedent.json` declares, whatever `python3`
+is; and it reads the results the starting checkout has saved, from the
+untracked directories `"check_after_shared_dirs"` names there. Opt in only
+where someone is sure to
 hear: the session that starts it, or a host check after the merge. **FAILED**
 (exit 2): a step could not run or the deep check is red, and nothing is
 published. Run it again as it is: the vendored files that run staged and
