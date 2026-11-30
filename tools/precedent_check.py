@@ -11514,6 +11514,19 @@ def _rename_updates_links(ctx):
         lines = text.splitlines()
         in_story = _story_mask(lines) if rel.endswith('.md') else [False] * len(lines)
         in_generated_mask = generated_blocks.mask(lines)
+        # WHAT THE TOOLING WROTE ABOUT THE OLD PATH IS NOT A LINK TO IT
+        # (2026-11-29, a consumer renaming one document: refused at landing
+        # twice, then twice more). Two records are written by the engine
+        # itself and name a path as it was when they were written. A fact
+        # in a gate's ledger is keyed by the document it was taken from; it
+        # is derived state, the gate drops it the next time it saves, and a
+        # job recalculating the trunk writes it straight back while the
+        # rename waits to land. And a failure item an unattended job files
+        # quotes the finding that refused the landing, old path included,
+        # so the record of the refusal refused the fix until it was closed
+        # by hand. The prose of that item is still read: only its quoted
+        # finding is spared.
+        quoted_finding = _failure_item_quote_mask(rel, text, lines)
         for k, old, new_path in here:
             moved = moved_by_old[old]
             for i, (line, in_generated) in enumerate(zip(lines, in_generated_mask), 1):
@@ -11526,7 +11539,9 @@ def _rename_updates_links(ctx):
                 # hand-written half of the same document must still be
                 # repointed, and usually is the thing that most needs to be.
                 # Either marker style counts (tools/generated_blocks.py).
-                if in_generated:
+                if in_generated or quoted_finding[i - 1]:
+                    continue
+                if rel.endswith('.jsonl') and old in line and _is_ledger_fact(line):
                     continue
                 # A permalink pinned to a commit names the file as it was at
                 # that commit, which is the right way to cite a file that no
@@ -13402,6 +13417,41 @@ def _declared_record_paths():
 # A document whose lifecycle header says it is finished is a record of what
 # was, like a closed todo item (spec/DOCUMENT_LIFECYCLE.md's statuses).
 DOCUMENT_DONE_STATUSES = ('closed', 'executed', 'superseded', 'expired', 'declined')
+
+
+def _is_ledger_fact(line):
+    """True for one line of a gate's fact ledger (tools/fact_ledger.py):
+    a JSON object recording what a unit's code, reads and output were."""
+    try:
+        f = json.loads(line)
+    except ValueError:
+        return False
+    return isinstance(f, dict) and all(k in f for k in ('doc', 'block', 'code', 'reads'))
+
+
+def _failure_item_quote_mask(rel, text, lines):
+    """-> one bool per line: True inside a fenced block of an open item an
+    unattended job filed (tools/open_failures.py writes `batch: failures`
+    and puts the finding in a fence). All False for any other file."""
+    mask = [False] * len(lines)
+    if not (rel.startswith('todo/') and rel.endswith('.md')):
+        return mask
+    m = re.match(r'---\n(.*?)\n---', text, re.S)
+    try:
+        import open_failures
+        batch = open_failures.BATCH
+    except Exception:                                          # noqa: BLE001
+        batch = 'failures'
+    if not m or not re.search(rf'^batch:\s*"?{re.escape(batch)}"?\s*$', m.group(1), re.M):
+        return mask
+    inside = False
+    for i, line in enumerate(lines):
+        if line.lstrip().startswith('```'):
+            inside = not inside
+            mask[i] = True
+            continue
+        mask[i] = inside
+    return mask
 
 
 def _is_history(rel, text):

@@ -575,6 +575,14 @@ def load_ledger():
 
 
 def save_ledger(ledger):
+    # A fact about a document that is no longer there goes: a rename leaves
+    # the old name's line behind, nothing else ever removes it, and the
+    # check on renames used to read it as a link left unrepointed
+    # (2026-11-29). Dropped when the ledger is being written anyway, never
+    # as a write of its own. A scope that is not a path ("#owned") stays.
+    for key in [k for k in ledger if not str(k[0]).startswith("#")
+                and not (ROOT / str(k[0])).is_file()]:
+        del ledger[key]
     _led().facts = ledger
     _led().save()
 

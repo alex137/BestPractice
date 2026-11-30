@@ -5402,6 +5402,102 @@ name the deleted file and are still reported.
           '; '.join(failed) + ('' if not failed else f' -- {failure_detail(out, 600)}'))
 
 
+def check_rename_links_spares_what_the_tooling_wrote_about_the_old_path():
+    """rename-updates-links does not read a ledger fact or a filed
+failure's quoted finding as a reference left behind.
+
+THE INCIDENT (2026-11-29, a consumer). It renamed one document and
+repointed every use. The landing was refused over the gate ledger's line
+for the old name; the line was deleted, a recalculation that landed first
+wrote it back, and the landing was refused again. Each refusal filed an
+open failure item quoting the finding, and the next attempt was refused
+over those items. The DISCRIMINATING CASES are the first two. The controls:
+prose in the same failure item, an ordinary open item, and a .jsonl line
+that is not a fact still name the old path and are still reported.
+"""
+    import tempfile, json as _json, shutil as _shutil
+    checker = ROOT / 'tools' / 'precedent_check.py'
+    name = 'rename-updates-links spares what the tooling wrote about the old path'
+    if not checker.exists():
+        not_applicable(name, 'tools/precedent_check.py is not present here')
+        return
+    old = 'docs/OLD-NAME.md'
+    front = ('---\nslug:              {slug}\nkind:              analysis\n'
+             'domain:            null\nseverity:          blocker\n'
+             'status:            open\ndisposition:       null\n'
+             'remind_on:         null\nblocked_on:        null\n'
+             'batch:             {batch}\ndecision:          null\n'
+             'decision_strength: null\nwaiting_on:        null\n'
+             'noted:             2026-11-29\nclosed:            null\n---\n')
+    pages = {
+        'ledger.jsonl': _json.dumps({'doc': old, 'block': 'table', 'script': 'm.py',
+                                     'code': 'abc', 'out': 'def', 'hook': 'h',
+                                     'reads': []}) + '\n',
+        'todo/todo-2026-11-29-landing-failed.md': front.format(
+            slug='todo-2026-11-29-landing-failed', batch='failures')
+            + '## What\n\n- [ ] **Landing failed** (a failure an unattended job filed here)\n\n'
+            + f"```\nledger.jsonl:1: still references '{old}'\n```\n\n"
+            + f'## Notes\n\nPROSE-IN-FAILURE: see {old} for the table.\n',
+        'todo/todo-2026-11-29-ordinary.md': front.format(
+            slug='todo-2026-11-29-ordinary', batch='null')
+            + f'## What\n\n- [ ] **Something**\n\n```\npython3 x.py {old}\n```\n',
+        'other.jsonl': _json.dumps({'page': old}) + '\n',
+    }
+    with tempfile.TemporaryDirectory() as td:
+        base = pathlib.Path(td) / 'repo'
+        (base / 'tools').mkdir(parents=True)
+        _seed_consumer_engine_isolated(base)
+        (base / 'practices').mkdir(exist_ok=True)
+        _shutil.copy2(ROOT / 'practices' / 'rename-updates-links.md',
+                      base / 'practices' / 'rename-updates-links.md')
+        _shutil.copy2(checker, base / 'tools' / 'precedent_check.py')
+        (base / 'precedent.json').write_text(
+            _json.dumps({'format_version': 1, 'sources': [],
+                         'visibility': 'private'}), encoding='utf-8')
+        (base / 'docs').mkdir()
+        (base / 'todo').mkdir(exist_ok=True)
+        (base / old).write_text('# The document\n\n' + 'A line of text. ' * 40 + '\n',
+                                encoding='utf-8')
+        env = dict(os.environ, PRECEDENT_ALLOW_ANY_AUTHOR='1')
+
+        def g(*a):
+            return subprocess.run(['git', '-C', str(base), *a],
+                                  capture_output=True, text=True, env=env)
+        g('init', '-q', '-b', 'main')
+        g('config', 'user.email', 'h@example.com')
+        g('config', 'user.name', 'H')
+        g('add', '-A'); g('commit', '-qm', 'base')
+        g('update-ref', 'refs/remotes/origin/main', 'HEAD')
+        g('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main')
+        g('mv', old, 'docs/NEW-NAME.md')
+        for page, text in pages.items():
+            (base / page).write_text(text, encoding='utf-8')
+        g('add', '-A'); g('commit', '-qm', 'rename it; the tooling still names it')
+        r = subprocess.run(
+            [sys.executable, 'tools/precedent_check.py',
+             '--only', 'rename-updates-links'],
+            capture_output=True, text=True, cwd=str(base), timeout=300, env=env)
+        out = r.stdout + r.stderr
+    said = [l for l in out.splitlines() if 'still references' in l]
+    cases = [
+        ('CONTROL: the check ran and found the references it should',
+         bool(said)),
+        ('THE DISCRIMINATING CASE: a ledger fact for the old name is not reported',
+         not any('ledger.jsonl' in l for l in said)),
+        ('THE DISCRIMINATING CASE: the finding a failure item quotes is not reported',
+         not any('landing-failed.md:22' in l for l in said)),
+        ('CONTROL: prose in that same failure item is still reported',
+         any('landing-failed.md' in l for l in said)),
+        ('CONTROL: a fence in an ordinary open item is still reported',
+         any('ordinary.md' in l for l in said)),
+        ('CONTROL: a .jsonl line that is not a fact is still reported',
+         any('other.jsonl' in l for l in said)),
+    ]
+    failed = [n for n, ok in cases if not ok]
+    check(f'{name} ({len(cases)} stated cases)', not failed,
+          '; '.join(failed) + ('' if not failed else f' -- {failure_detail(out, 900)}'))
+
+
 def check_very_deep_check_record_trips_no_check_in_a_consumer():
     """The very deep check's run record, written into a consumer's spec/,
     neither breaks filename-separator nor turns document-status-header from

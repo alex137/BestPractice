@@ -4947,6 +4947,7 @@ def main():
     check_audit_says_where_a_moved_bootstrap_section_went()
     check_push_check_walks_every_commit_it_publishes()
     check_rename_links_spares_a_longer_path_and_manifest_notes()
+    check_rename_links_spares_what_the_tooling_wrote_about_the_old_path()
     check_reply_gate_counts_staging_as_a_landing_branch()
     check_global_pre_push_runs_the_leak_gate()
     check_push_check_rewrites_global_hooks_older_than_their_writer()
