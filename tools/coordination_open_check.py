@@ -203,6 +203,7 @@ def waiting_rows(text):
         entry = " ".join(entry[2:].split())
         since = re.search(r"since\s+`?(\d{4}-\d{2}-\d{2})", entry)
         link = re.search(r"https?://[^\s)>`]+", entry)
+        link = link and re.match(r".*?(?=[.,;:!?]*$)", link.group())      # a closing comma is not the address's
         answer = re.search(r"answer with\s*[\"\u201c]([^\"\u201d]+)[\"\u201d]", entry, re.I)
         rows.append((entry.replace("|", "/"), since.group(1) if since else "not said",
                      link.group() if link else "none given", answer.group(1) if answer else "not said"))
@@ -320,6 +321,8 @@ def self_test():
                                       "not said"),
                                      ("R2, `claude/held`: which of two, since " + day + '; answer with "the first"',
                                       day, "none given", "the first")]
+    assert waiting_rows("## Open for the Person\n- see https://example.com/t1, since " + day + "\n")[0][2] == \
+        "https://example.com/t1"
     limits = "## 4. Limits\n| Limit | Value |\n|---|---|\n| Current state is at most | 12 words |\n"
     assert declared(limits, r"current state") == 12 and declared(text, r"current state", 120) == 120
     state = "## 11. Current State, as of then\n\nTwo workers run and one branch waits on a yes.\n"

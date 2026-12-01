@@ -1233,6 +1233,13 @@ same way.
    rm -rf <your universal source path>/practices
    cp -r ../BestPractice/practices <your universal source path>/practices
    ```
+   **The files a practice ships travel in the same step.** The command
+   also copies each file a practice declares under `ships:` to the same
+   path under `<your universal source path>`, at the same commit, and the
+   view sync delivers it from there. The update fails, and says which file,
+   when a practice in force declares one that did not arrive. By hand, copy
+   each of those files too.
+
    `<your universal source path>` is the `path` of the `level: "universal"`
    entry in your `precedent.json` (§0 step 2 recommends
    `precedent/universal`). It is a wholesale replace, not a merge: this
