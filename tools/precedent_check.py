@@ -9629,6 +9629,31 @@ def _vocabulary_reaches_the_consumer(ctx):
     # No MANIFEST.json, or a practice it does not list: today's rule.
     levels = _manifest_levels(ctx.root)
 
+    # WHAT ANOTHER PRACTICE HERE SHIPS REACHES THE CONSUMER TOO. Every
+    # practice in this directory that travels takes its `ships:` paths with
+    # it, so a command practice naming a script a sibling ships points at a
+    # file that is there. Until this was read, administrator-requests was
+    # refused for naming the script coordinator-setup ships, and the two
+    # ways past were both wrong: the engine list (practice-carries-its-files
+    # refuses a file that is both shipped and an engine file) or a second
+    # `ships:` of the same path. A sibling that does not travel -- withheld
+    # by scope, or no longer in force -- ships nothing anywhere.
+    sibling_ships = set()
+    for other in sorted(practices_dir.glob('*.md')):
+        otext = other.read_text(encoding='utf-8', errors='replace')
+        oscope = _re.search(r'^scope:\s*(\S+)', otext, _re.M)
+        if oscope and oscope.group(1).strip().strip('"') == _bv.ENGINE_DEV_SCOPE:
+            continue
+        ostatus = _re.search(r'^status:\s*"?([\w-]+)', otext, _re.M)
+        if ostatus and ostatus.group(1) != 'active':
+            continue
+        oships = _re.search(r'^ships:\s*(\[.*\])\s*$', otext, _re.M)
+        try:
+            sibling_ships |= {pathlib.PurePosixPath(q).name
+                              for q in json.loads(oships.group(1))} if oships else set()
+        except (ValueError, TypeError):
+            pass
+
     findings = []
     for path, text in command_practices:
         slug = path.stem
@@ -9677,13 +9702,16 @@ def _vocabulary_reaches_the_consumer(ctx):
                 continue
             if script in NEVER_VENDORED or script in consumer:
                 continue
+            if script in sibling_ships:
+                continue
             findings.append(Finding(
                 f'practices/{slug}.md',
                 f'declares a standing command and names tools/{script}, '
                 f'which is in neither ENGINE_FILES nor '
                 f'CONSUMER_ENGINE_FILES -- a repo that vendors the engine '
                 f'gets the practice and not the script it points at. Add '
-                f'it to the engine file list; or, if it genuinely only '
+                f'it to the engine file list, or to the `ships:` of the '
+                f'practice it belongs to; or, if it genuinely only '
                 f'runs upstream, add it to this check\'s UPSTREAM_ONLY '
                 f'with the reason, so the exception is visible.'))
     return findings
