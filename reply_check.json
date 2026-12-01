@@ -589,5 +589,42 @@
         "refused": false
       }
     ]
+  },
+  {
+    "practice": "coordinator-setup",
+    "id": "coordinator-landing-lines",
+    "require_paired_with": [
+      {
+        "if_matches": "^\\s*(?:[-*]\\s+)?\\*\\*Coordinator landed:\\*\\*",
+        "must_also_match": "^\\s*(?:[-*]\\s+)?\\*\\*Coordinator size:\\*\\*\\s*(?:[\\d,]+|unknown) of [\\d,]+ tokens",
+        "why": "a reply that relays a coordinator's landing carries the coordinator's context size as `python3 tools/coordination_status.py --size N` printed it -- read the size from outside, run the tool, paste its line; \"hand over now\" is acted on in this turn"
+      },
+      {
+        "if_matches": "^\\s*(?:[-*]\\s+)?\\*\\*Coordinator landed:\\*\\*",
+        "must_also_match": "^\\s*(?:[-*]\\s+)?\\*\\*Spend today:\\*\\*\\s*\\S",
+        "why": "a reply that relays a coordinator's landing carries the day's spend on a line opening \"**Spend today:**\" -- the total, or \"unknown\" and which part was not read; never an estimate"
+      }
+    ],
+    "why": "The conversation thread reads the coordinator's context size and reports the day's spend each time it relays a landing. Both rested on memory. The reply's own opening line for a landing, \"**Coordinator landed:**\", is what marks such a reply here; the checker cannot see the message it answers, so a landing relayed without that line is not caught.",
+    "_story": "Alex, 2026-12-01 (strength: assented): on the first project the size reading was missed twice, with coordinators running to 316,000 and 318,000 tokens against a 250,000 mark, and the spend line rested on the rule alone. \"Yes, I like your ideas here too.\"",
+    "checks_practice_at": "practices/coordinator-setup.md",
+    "_examples": [
+      {
+        "reply": "**Coordinator landed:** the count, [commit](https://example.com/c1).\n",
+        "refused": true
+      },
+      {
+        "reply": "**Coordinator landed:** the count, [commit](https://example.com/c1).\n\n**Coordinator size:** 212,000 of 250,000 tokens; carry on.\n",
+        "refused": true
+      },
+      {
+        "reply": "**Coordinator landed:** the count, [commit](https://example.com/c1).\n\n**Coordinator size:** 212,000 of 250,000 tokens; carry on.\n**Spend today:** unknown: one worker's total was not read.\n",
+        "refused": false
+      },
+      {
+        "reply": "The coordinator landed the count this morning.\n",
+        "refused": false
+      }
+    ]
   }
 ]

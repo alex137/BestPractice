@@ -1,23 +1,23 @@
 ---
 slug:        coordinator-setup
-title:       One thread talks with the person; one coordinator tasks the workers and lands their work
+title:       One thread talks with the person; one coordinator tasks the workers and keeps the record
 tier:        on-demand
 severity:    default
 applies_to:  ["**"]
 applies_to_why: "A way of arranging sessions, turned on by a phrase in a message; no file path reaches it. Its own files (the handover file, the worker rules) are named by the repository that adopts it, so no glob written here would be true everywhere. Decided: 2026-11-30, when the practice landed."
-occasion:    "a person says \"Set up a coordinator\", or plainly asks for one session to run the others so that they talk with only one thread"
+occasion:    "a person says \"Set up a coordinator\", or plainly asks for one session to run the others so that they talk with only one thread; or says \"Keep a page for me\", or plainly asks for one page of what needs their attention"
 gates:       []
 index_clause: "one thread talks, one coordinator tasks one-task workers; starter files in place"
 checked_by:  null
-ships:       ["tools/coordination_open_check.py", "templates/coordinator/COORDINATION.md", "templates/coordinator/worker-rules.md", "templates/coordinator/coordinator-prompt.md", "templates/coordinator/successor-prompt.md", "templates/coordinator/INTRODUCTION.md"]
-defines:     ["Set up a coordinator", "conversation thread", "coordinator", "paper worker"]
-command:     {"Set up a coordinator": "Explain the arrangement, gather the threads already open into one list, put the coordinator's files into this repository and start one session that hands out the work, lands it and reports to the thread you talk with."}
+ships:       ["tools/coordination_open_check.py", "tools/coordination_status.py", "templates/coordinator/COORDINATION.md", "templates/coordinator/worker-rules.md", "templates/coordinator/coordinator-prompt.md", "templates/coordinator/successor-prompt.md", "templates/coordinator/INTRODUCTION.md"]
+defines:     ["Set up a coordinator", "Keep a page for me", "conversation thread", "coordinator", "paper worker", "reader", "lander"]
+command:     {"Set up a coordinator": "Explain the arrangement, gather the threads already open into one list, put the coordinator's files into this repository and start one session that hands out the work, has it checked and landed, and reports to the thread you talk with.", "Keep a page for me": "Keep one private page, for this repository only, of what needs your attention, rebuilt each time work lands; say what a rebuild costs."}
 status:      active
 in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-11-30"
-approved_by: "Alex, 2026-11-30: \"I like the interface coordinator architecture we have here? is that in best practice?\", then, to the proposal to write it in, \"Yes, write the coordinator setup and registry shape into BestPractice\"; the open-for-the-person guard the same day: \"fix the bestpractice on this inferface and orchestrator pattern to prevent this in the future when others use this pattern?\"; the introduction and the gathering of existing threads the same day: \"Yes, add the introduction and the adopt step.\"; five additions the same day (a question line a check can read, one waiting list across repositories, a spend line, a thread that batches and checks, two decision lists), asked for with \"Any other suggestions here to make this really great?\" and released with \"Yes, add all five suggestions.\""
+approved_by: "Alex, 2026-11-30: \"I like the interface coordinator architecture we have here? is that in best practice?\", then, to the proposal to write it in, \"Yes, write the coordinator setup and registry shape into BestPractice\"; the open-for-the-person guard the same day: \"fix the bestpractice on this inferface and orchestrator pattern to prevent this in the future when others use this pattern?\"; the introduction and the gathering of existing threads the same day: \"Yes, add the introduction and the adopt step.\"; five additions the same day (a question line a check can read, one waiting list across repositories, a spend line, a thread that batches and checks, two decision lists), asked for with \"Any other suggestions here to make this really great?\" and released with \"Yes, add all five suggestions.\"; Alex, 2026-12-01, one repository only (decided) and seven changes proposed to him (assented), with the page: \"what's waiting for me should only be the repo in which it is working. I don't want cross-repo contamination. Yes, I like your ideas here too. Do you want to have it maintain an artifact of all the things I should be paying attention to so I don't have to read through a blizzard of messages that accumulate overnight or is that too much overhead?\""
 strength:    assented
 ---
 ## Rule
@@ -29,26 +29,46 @@ nothing and answers nothing.
 
 **Three kinds of session, each with one neighbour.** The conversation thread
 talks with the person, passes their words on quoted exactly and relays
-reports plainly; it does nothing else. The coordinator tasks
-one-task workers, lands their work, and reports up only when something
-lands, a conclusion changes or a decision is the person's. A worker
-reports once and never merges.
+reports plainly; it does nothing else. The coordinator tasks one-task
+workers, reads their 150-word reports and keeps the record, and reports up
+only when something lands, a conclusion changes or a decision is the
+person's. A worker reports once and never merges.
 
-**The coordinator hands over at a declared context size, read from outside.
-A long run or a rented machine starts only on the person's quoted word.**
+**The coordinator reads reports, not branches, and does not merge.** A
+reader, a fresh session that did not write the work, checks a finished
+branch against the stored results; it or a lander lands it through the
+repository's one merge script.
+
+**The coordinator hands over at a declared context size,** read from outside
+at every landing and judged by
+`python3 tools/coordination_status.py --size N`, whose line the reply
+carries. **Quiet past the declared time, it is replaced from the handover
+file, never woken;** so it lands its state, one paragraph and replaced each
+time, before every stop. **A long run or a rented machine starts only on
+the person's quoted word.**
 
 **Nothing waits where the person never looks.** Every worker report ends
 "Question for the person: ..." or "Question for the person: none". The
 handover file lists every open question and unlanded branch, and no archive
 or handover happens while a line is missing.
 
+**Nothing crosses repositories.** The list, "What's waiting for me?", the
+gathering of old threads and the page are each one repository's.
+
 **The conversation thread checks before it alarms, and counts the cost.** It
 verifies "unlanded", "stranded" or "blocked" against the repository or the
 source before saying so, sends the coordinator one message a turn, and ends
 each reply that reports work with the day's spend, "unknown" where unread.
+**When the person returns after the declared time away, its first reply
+lists the working calls made since they last wrote,** largest first, each
+with the words that overrule it.
 
 **The person's decisions, quoted and dated, are kept apart from the
 sessions' own calls.** Nothing crosses without the person's words.
+
+**"Keep a page for me" turns on one generated page of what needs the
+person,** republished at one private address at each landing. It is off
+until they say so.
 
 ## Detail
 **What "Set up a coordinator" does, in order.** The session shows the
@@ -76,12 +96,16 @@ in has sessions the person stopped opening, some ending on a question, some
 naming a branch. The setup brings them to the one list:
 
 1. **List the account's sessions for this repository** with the harness's
-   session listing, every page of it, picking them out by repository tag and
-   by title. Tell the person the count, and what the listing cannot
-   show, which as of 2026-11-30 is: sessions on another person's account;
-   sessions on the person's own computer; scheduled runs; and any session
-   whose title and tags do not name the repository. Ask them to name a
-   thread they know of that is missing.
+   session listing, every page of it. A session belongs to this repository
+   when the repository it is attached to is this one; that is the first
+   signal, because the harness records it for every session. The `repo:`
+   tag is the second, since sessions made before tagging carry none. A
+   session attached to another repository is left out, whatever its title
+   says. Tell the person the count, and what the listing cannot show, which
+   as of 2026-12-01 is: sessions on another person's account; sessions on
+   the person's own computer; scheduled runs; and any session attached to no
+   repository whose tags do not name this one. Ask them to name a thread
+   they know of that is missing.
 2. **Read each one's status and last message, and nothing earlier.** A
    transcript read in full costs more than the thread is worth here.
 3. **Check every branch a thread names against the landing branch by
@@ -119,8 +143,8 @@ so that a reply can be those words and nothing more.
   and does no other work.** It passes the person's words to the coordinator
   quoted exactly, with the date, and relays the coordinator's reports to the
   person in plain language. It tasks nobody else.
-- **The coordinator tasks the workers, lands their work on the landing branch
-  and keeps the handover file true.** It writes up only when something has
+- **The coordinator tasks the workers, starts a reader for each finished
+  branch and keeps the handover file true.** It writes up only when something has
   landed, a conclusion has changed, or a decision is the person's (money,
   permissions, something they said to hold, a strategic call): one message
   for each, complete in itself. Between those it says nothing. Small calls
@@ -129,6 +153,30 @@ so that a reply can be those words and nothing more.
   branch, on its own branch, bound by the worker rules. It sends one report
   when its unit ends, of 150 words at most, naming a commit and one file to
   read, and it never merges.
+
+**A lighter coordinator: it reads reports, and others read the work.** When
+a worker reports its unit finished, the coordinator starts a **reader**: a
+fresh worker session whose one task is that branch and which did not write
+it. The reader reads the diff against the landing branch, checks each figure
+and claim in the worker's report against the stored results the handover
+file's Landing section names, runs the repository's checks, and sends a
+verdict of 150 words at most opening "Verdict: land" or "Verdict: do not
+land". On "land" it lands the branch through the repository's one merge
+script, verifies by fetch and names the commit; where several branches wait,
+a **lander** takes them in order through the same script and reads nothing
+else. Neither changes the work: a defect goes back to the worker in the
+verdict, and a conflict or a failing check stops the lander, which reports
+it. Their rules are in the worker rules.
+
+**What the coordinator still reads itself:** the person's words as the
+conversation thread passes them; every report and every verdict, whole; the
+handover file; each session's spend at the time its task names; the open
+check's output before an archive or a handover; and, on "Verdict: do not
+land", the one file the verdict names, to decide whether the work goes back
+to the worker or the question goes up to the person. It reads no diff, no
+log and no transcript, and it runs no merge. A reader's verdict is a
+session's judgment, so a coordinator that doubts one starts a second reader;
+it does not open the branch.
 
 **Open for the person: one list, and three things that cannot happen
 without it.** A worker never ends on a question in its own window, which the
@@ -158,8 +206,17 @@ whether the copy says what the worker asked.
 
 **Each line names the words that answer it,** after "answer with", and its
 date after "since". That is what lets "What's waiting for me?"
-([administrator-requests](administrator-requests.md)) gather the section
-from every repository the session can read into one table.
+([administrator-requests](administrator-requests.md)) show the section as
+one table: `python3 tools/coordination_open_check.py --waiting`.
+
+**Nothing crosses repositories.** "What's waiting for me?" reads this
+repository's "Open for the Person" and no other. The gathering at setup
+takes this repository's threads and leaves the rest. The page shows this
+repository. A person working in three repositories has three lists, each
+asked for where it lives. The person asked for exactly that, in the words
+the Story quotes. A table that mixes repositories puts one project's
+questions in front of a person who came to work on another, and lets a
+session in one repository read, and act on, what belongs to the next.
 
 **The conversation thread sends the coordinator one message a turn,
 complete in itself.** Every message costs the coordinator its whole context
@@ -189,6 +246,14 @@ missing a part says which part
 [numbers-are-sourced](numbers-are-sourced.md)). Nothing here is reckoned
 from a task's length or a model's price.
 
+**A reply that relays a landing has three fixed lines, and the end-of-reply
+check reads them.** It opens the landing with "**Coordinator landed:**" and
+what landed, one line each with a link. It carries "**Coordinator size:**"
+as the size tool printed it, and "**Spend today:**" with the day's total or
+"unknown" and which part was not read. A reply with the first line and
+without either of the others is refused. The check cannot see a landing
+relayed without the first line; that much rests on the rule.
+
 **Two decision lists, from the first day.** The handover file's standing
 rules hold only what the person decided, each entry with their words quoted
 and dated. A second section, "Working Calls, Open to Overruling", holds
@@ -201,12 +266,73 @@ front of them, and the entry then quotes both
 ([decision-strength](decision-strength.md)). The check refuses an entry in
 the person's list that has no quoted words or no date.
 
+**A digest of the calls made while the person was away.** Each working call
+records its time to the minute, whether it is large, medium or small, and
+the exact words that overrule it. The handover file records when the person
+last wrote. When they write again after longer than the file declares (four
+hours in the starter file), the conversation thread's first reply opens
+with the calls made since, one line each, largest first, each with its
+overruling words: `python3 tools/coordination_status.py --away` prints them.
+The size is the judgment of whoever made the call; the tool only sorts on
+it. A call with no size or no date is still listed, last.
+
+**One page of what needs the person, when they ask for it.** "Keep a page
+for me", or a yes to the question at setup, turns it on; until then nothing
+is built. `python3 tools/coordination_status.py --page OUT.html` builds one
+self-contained HTML page from the handover file alone: what is open for the
+person with the answering words; the calls made while they were away with
+the overruling words; what landed since they last wrote, a line and a link
+each; what is running, with its ceilings and due time; the day's spend and
+any ceiling passed; and an "as of" time in the person's zone. The page is
+generated and never written or corrected by hand
+([generated-artifact-provenance](generated-artifact-provenance.md)): a
+wrong line is fixed in the handover file and the page rebuilt. It uses no
+outside library, no script and no network, runs its text through the shared
+typography ([curly-quotes](curly-quotes.md)), and is not committed. The
+conversation thread publishes it as a private artifact, records the address
+in the handover file, and republishes to that same address at each landing.
+The tool says whether anything on the page changed since the last build;
+when it did, the reply opens with the link. **It is one repository's page.**
+
+**What the page costs, said plainly.** A refresh is one run of the tool and
+one publish. The tool run is a command. The publish is where the cost is: a
+harness that makes a session read a file before publishing it charges the
+conversation thread for the page's whole length at every landing, and the
+tool prints that length in bytes each time. No project had measured a
+refresh as of 2026-12-01, so no figure is given here; the
+thread reads what the first refresh cost, tells the person, and records it
+on the page's row in Limits. The person turns the page off by saying so.
+
 **The coordinator is replaced before its context grows costly.** The handover
 file declares the size at which that happens. The conversation thread reads
 the coordinator's size from outside and calls the handover; the coordinator
-does not judge its own. The coordinator writes its state into the handover
-file, lands it and archives the workers whose work has landed and whose
-questions are on the list. The
+does not judge its own. **The reading is a step of relaying a landing, not
+something to remember:** the thread reads the size, runs
+`python3 tools/coordination_status.py --size N` (or `--size unknown` when it
+could not read it), and puts the line that prints into its reply. Past the
+mark the line says "hand over now", the tool exits 1, and the handover is
+called in that turn. An unread size prints as unknown and is never a pass.
+
+**After a long quiet, start fresh.** A coordinator that has done nothing for
+longer than the handover file declares is not woken; the starter file says
+60 minutes, as of 2026-12-01. The harness keeps a session's context ready for
+about an hour; after that, one message to it is charged for the whole of its
+history again, which costs more than a successor reading the file.
+`python3 tools/coordination_status.py --quiet MINUTES` says which to do. The
+conversation thread starts the successor from the handover file as it was
+last landed, with no word from the old coordinator, so **the coordinator
+lands its state before every stop,** every turn that ends with it waiting,
+and not only at a called handover.
+
+**The state is replaced, never added to.** "Current State" in the handover
+file is one paragraph within the declared word count (120 in the starter
+file): what is running, what is held and why, what lands next. The
+coordinator rewrites it at each landing. What it said before is in the
+file's history, and an open item has its own file under `todo/`. The open
+check refuses a second paragraph or a word over the count.
+
+At a called handover the coordinator lands the file and archives the
+sessions whose work has landed and whose questions are on the list. The
 conversation thread starts the successor with the successor prompt. The
 successor reads only the sections that prompt names, and its first message to
 the conversation thread is the signal to archive its predecessor.
@@ -236,15 +362,18 @@ nothing long.
 [tasked-session-stays-reachable](tasked-session-stays-reachable.md) how a
 change of plan reaches a working session and how a long job is waited on,
 [session-tags](session-tags.md) how each session is tagged and titled when it
-is created (`role:cos` for the coordinator, `role:worker` for a worker), and
+is created (`role:coordinator` for the coordinator, `role:worker` for a
+worker, a reader and a lander), and
 [session-spend-follows-the-task](session-spend-follows-the-task.md) which
 model a task gets. None of that is repeated in the starter files; the worker
 rules point at it.
 
 **The numbers are declared, not doctrine**
 ([constants-are-risk-inputs](constants-are-risk-inputs.md)). The handover
-size, the number of paper workers, the report's length and the default
-ceilings sit in the handover file's Limits section, each with who set it and
+size, the quiet after which a coordinator is replaced, the state's word
+count, the time away that earns a digest, the number of paper workers, the
+report's length and the default ceilings sit in the handover file's Limits
+section, each with who set it and
 when. The starter file carries the values the first project ran on, as of
 2026-11-30: a handover at 250,000 tokens of context, two paper workers, 150
 words. A handover size depends on the model and its prices, so it is the
@@ -255,8 +384,9 @@ first one to re-read ([volatile-rules-carry-dates](volatile-rules-carry-dates.md
 can be pointed at them by name: who talks to whom, with every session's
 address; the workers running now; how work lands; the limits; the person's
 standing rules, each with their words quoted and dated; the limits that are
-not the coordinator's to lift; the open work; what is open for the person;
-the sessions' own working calls; and the worker reports received. A call
+not the coordinator's to lift; the current state; what is open for the
+person; the sessions' own working calls; the worker reports received; and
+what has landed since the person last wrote. A call
 the conversation thread or the coordinator made sits in its own section,
 never among the person's, so nobody later writes that the person decided it.
 
@@ -279,6 +409,10 @@ them, and a session that both talks with the person and runs the work grows
 until every reply costs its whole history. Splitting the two keeps the
 thread the person reads short and in their language, and lets the session
 that carries the detail be replaced without the person noticing.
+
+The coordinator reads reports and not branches because its context is the
+one every message is charged against: a diff read there is paid for again
+on each later turn, where a reader pays for it once and is closed.
 
 The handover is called from outside because the session that most needs
 replacing is the one least able to tell. The quoted word exists because a
@@ -334,6 +468,24 @@ costing the coordinator its whole context again, and it told the person
 that work was stranded on the strength of a status line and a relayed
 block, both of which were stale.
 
+**What the first project's bill showed, 2026-12-01.** The size reading at
+each landing rested on the conversation thread remembering it, and was
+missed twice: coordinators ran to 316,000 and 318,000 tokens against a mark
+of 250,000. A coordinator's own session cost $30 to $43 a shift against $52
+to $71 for all of its workers together, because it read every report in
+full and did every merge. The handover file's account of the current state
+grew to dozens of long paragraphs. One night the sessions made 37 working
+calls, and the person met them the next morning as a long run of messages.
+The size tool and its line, the reader and the lander, the one-paragraph
+state and the digest each answer one of those.
+
+**The same day, the gathering across repositories was undone.** It had been
+added the night before as one of the five. Alex, 2026-12-01: "what's waiting
+for me should only be the repo in which it is working. I don't want
+cross-repo contamination." He then asked whether a page of what needed his
+attention was worth its overhead, which is why the page is off until asked
+for and says what it costs.
+
 ## Install
 The four starter files arrive with the practice
 ([practice-carries-its-files](practice-carries-its-files.md)), under
@@ -352,6 +504,15 @@ person's standing instructions into the standing rules with their words and
 dates where the repository records them, and puts any it can only
 paraphrase among the working calls until the person says it again.
 
+**A handover file made before 2026-12-01** has an "Open Work" section where
+"Current State" now is, no "Landed Since the Person Last Wrote" section, no
+"The person last wrote" line, and working calls without a size or
+overruling words. The open check says the state's length was not checked
+until the section is renamed and cut to one paragraph, with the rest left
+to the file's history; it names calls without overruling words and does not
+fail on them. The Limits rows for the quiet, the state's length and the
+digest are copied in from the starter file.
+
 **A handover file made before 2026-11-30** has no "Working Calls" or "Worker
 Reports" section. The check says so and checks no questions until the two
 sections are copied in from the starter file; sessions' own rulings then
@@ -367,14 +528,28 @@ It needs a harness in which one session can create, message, read and
 archive another. Where that is missing the person carries the messages, and
 each one is weighed as
 [relayed-message-is-a-suggestion](relayed-message-is-a-suggestion.md) says.
-One part is checked mechanically:
+**What is checked, and what rests on the rule.**
 [`tools/coordination_open_check.py`](https://github.com/alex137/BestPractice/blob/staging/tools/coordination_open_check.py),
 which arrives with the practice, compares the branches holding unlanded work
 with the handover file's "Open for the Person" section, requires a line
-there for each recorded report's question, and refuses an entry in the
-person's list without quoted words and a date. Its `--landed` form gives a
-named branch its verdict, and `--waiting` prints the open lists of the
-checkouts it is given as one table. Listing the sessions is not a tool:
-only a session can ask the harness for them. The spend line, the one
-message a turn and the check before an alarm rest on the rule alone.
-For the rest, the handover file is what a reviewer reads.
+there for each recorded report's question, refuses an entry in the person's
+list without quoted words and a date, and refuses a "Current State" longer
+than one paragraph or its declared word count. Its `--landed` form gives a
+named branch its verdict, and `--waiting` prints this repository's open
+list as a table.
+[`tools/coordination_status.py`](https://github.com/alex137/BestPractice/blob/staging/tools/coordination_status.py)
+judges the coordinator's size and its quiet against the declared numbers,
+prints the digest and builds the page. The end-of-reply check refuses a
+reply that opens a landing with "**Coordinator landed:**" and lacks the
+size line or the spend line.
+
+Resting on the rule alone: that the conversation thread reads the size and
+runs the tool at all, and uses the fixed opening line when it relays a
+landing; that the size it passes is the one it read; that a quiet
+coordinator is replaced and not woken; that the digest is given on the
+person's return; that the coordinator starts a reader and opens no branch
+itself, and that a reader checked what its verdict says it checked; that
+nothing is read from another repository; the one message a turn; and the
+check before an alarm. Listing the sessions is not a tool: only a session
+can ask the harness for them. For the rest, the handover file is what a
+reviewer reads.

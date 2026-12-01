@@ -23,11 +23,16 @@ never need to open.
 
 - **The conversation thread talks with you.** It is the only one you read.
 - **The coordinator runs the work.** It is a second session. It splits what
-  you asked for into jobs, gives each job to a worker, checks what comes
-  back, adds finished work to the project, and keeps one file that says
-  where everything stands.
+  you asked for into jobs, gives each job to a worker, reads the short
+  report that comes back, and keeps one file that says where everything
+  stands. It is kept light on purpose: it does not read the finished work
+  itself.
 - **A worker does one job.** It is a fresh session each time. It does its
   job, reports once to the coordinator, and is closed.
+- **A reader checks each finished job.** It is another fresh session, one
+  that did not do the work. It checks the work against the results the
+  project has saved, says "land" or "do not land", and on "land" adds the
+  work to the project.
 
 ### How You Work With It
 
@@ -45,9 +50,21 @@ never need to open.
   something is on it, and you can ask for it at any time. Nothing waits for
   you anywhere else. Every helper ends its report by saying whether it has a
   question for you, so one cannot be dropped on the way.
-- **"What's waiting for me?" gathers that list from every project** the
-  thread can read into one table: the project, the item, since when, a link,
-  and the words that answer it. It also names any project it could not read.
+- **"What's waiting for me?" shows that list as one table:** the item, since
+  when, a link, and the words that answer it. It is this project's list and
+  no other's. Each project keeps its own, and nothing from one appears in
+  another.
+- **When you come back after some hours away, the first reply lists what was
+  decided without you:** one line for each call the sessions made to keep
+  moving, the biggest first, each with the words that undo it.
+- **You can have one page of what needs your attention.** Say **"Keep a page
+  for me"** and the thread keeps a single private page at one address: what
+  waits on you with the words that answer it, what was decided while you
+  were away, what was finished since you last wrote, what is running and
+  when it is due, and the day's spending. It is rebuilt each time work is
+  finished, and a reply opens with its link when something on it has
+  changed. It is off until you ask, it covers this project only, and each
+  rebuild costs a little; the thread tells you what the first one cost.
 - **Before the thread tells you something is stuck or unfinished, it checks
   for itself.** What another session last said about its own work is often
   out of date.
@@ -76,8 +93,11 @@ A few questions, once:
 - **Whether a machine may be rented at all,** and if so how many, how large,
   the highest hourly price, and the latest it must be shut down.
 - **Whether the starting values suit you:** two workers at a time, and a
-  coordinator that is replaced by a fresh one when its history grows long.
-  That replacement happens behind the thread you talk with.
+  coordinator that is replaced by a fresh one when its history grows long or
+  when it has sat unused for about an hour. That replacement happens behind
+  the thread you talk with.
+- **Whether you want the page** of what needs your attention kept from the
+  start. You can turn it on later with "Keep a page for me".
 - **Any standing rule of yours** the sessions should carry, in your words.
 
 ### If You Already Have Threads Open
@@ -86,7 +106,8 @@ Setting up also gathers them, so you answer from one list and stop opening
 each thread to see what it wants.
 
 1. The thread tells you how many threads it found for this project, and
-   which kinds it cannot see.
+   which kinds it cannot see. Threads that belong to your other projects are
+   left where they are.
 2. It reads the last message and the status of each one, and no more than
    that. It answers nothing and closes nothing.
 3. Where a thread names work it made, it checks the project itself for that
@@ -101,10 +122,14 @@ each thread to see what it wants.
 
 Every session is paid for on its own, so this arrangement runs at least
 three where you had one: the thread you talk with, the coordinator, and a
-worker for each job. **For a small piece of work that costs more than doing
+worker and a reader for each job. **For a small piece of work that costs more than doing
 it in one thread.** For a large one it costs less. A single thread that
 does everything grows with every exchange, and each new reply is charged
 for the whole of that history. Here the thread you talk with stays short,
 each worker starts fresh, and the coordinator is replaced before it grows.
+On the first project to run this way, a coordinator that read every report
+in full and added every piece of work itself cost $30 to $43 a shift,
+against $52 to $71 for all of its workers together. That is why the reading
+and the adding now go to fresh sessions.
 
 If your project is one thread and it is going well, leave this off.
