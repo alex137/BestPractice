@@ -57,14 +57,15 @@ never need to open.
 - **When you come back after some hours away, the first reply lists what was
   decided without you:** one line for each call the sessions made to keep
   moving, the biggest first, each with the words that undo it.
-- **You can have one page of what needs your attention.** Say **"Keep a page
-  for me"** and the thread keeps a single private page at one address: what
+- **You get one page of what needs your attention.** From setup onward the
+  thread keeps a single private page at one address: what
   waits on you with the words that answer it, what was decided while you
   were away, what was finished since you last wrote, what is running and
   when it is due, and the day's spending. It is rebuilt each time work is
   finished, and a reply opens with its link when something on it has
-  changed. It is off until you ask, it covers this project only, and each
-  rebuild costs a little; the thread tells you what the first one cost.
+  changed. It covers this project only, and each rebuild costs a little;
+  the thread tells you what the first one cost. Say **"Stop the page"** to
+  turn it off, and **"Keep a page for me"** to turn it back on.
 - **Before the thread tells you something is stuck or unfinished, it checks
   for itself.** What another session last said about its own work is often
   out of date.
@@ -96,8 +97,6 @@ A few questions, once:
   coordinator that is replaced by a fresh one when its history grows long or
   when it has sat unused for about an hour. That replacement happens behind
   the thread you talk with.
-- **Whether you want the page** of what needs your attention kept from the
-  start. You can turn it on later with "Keep a page for me".
 - **Any standing rule of yours** the sessions should carry, in your words.
 
 ### If You Already Have Threads Open

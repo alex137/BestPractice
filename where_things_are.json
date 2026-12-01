@@ -604,7 +604,7 @@
     },
     {
       "looking_for": "How one thread talks with the person while a coordinator runs the workers, and how to turn that on in a repository",
-      "go_to": "[practices/coordinator-setup.md](practices/coordinator-setup.md) — say \"Set up a coordinator\"; starter files and the plain-language introduction ([INTRODUCTION.md](templates/coordinator/INTRODUCTION.md)) in [templates/coordinator/](templates/coordinator/); the check that no unlanded branch goes unlisted is [tools/coordination_open_check.py](tools/coordination_open_check.py); the size reading at each landing, the digest of calls made while the person was away and the one page of what needs them are [tools/coordination_status.py](tools/coordination_status.py), the page off until \"Keep a page for me\""
+      "go_to": "[practices/coordinator-setup.md](practices/coordinator-setup.md) — say \"Set up a coordinator\"; starter files and the plain-language introduction ([INTRODUCTION.md](templates/coordinator/INTRODUCTION.md)) in [templates/coordinator/](templates/coordinator/); the check that no unlanded branch goes unlisted is [tools/coordination_open_check.py](tools/coordination_open_check.py); the size reading at each landing, the digest of calls made while the person was away and the one page of what needs them are [tools/coordination_status.py](tools/coordination_status.py), the page kept from setup until \"Stop the page\""
     },
     {
       "looking_for": "The sections and fields a registry of design choices must have, and the check for one",
