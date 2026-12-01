@@ -762,7 +762,8 @@
     {
       "level": "shared",
       "name": "precedent-shared-writing",
-      "path": "../precedent-shared-writing"
+      "path": "../precedent-shared-writing",
+      "repo": "https://github.com/themorgan/precedent-shared-writing"
     },
     {
       "level": "repo-local",
