@@ -126,8 +126,7 @@
   ],
   "code_owners_in_index": {
     "drift-notice": "Session start is a moment, not a file, and no gate fires at it.",
-    "install": "Installing touches a repository with no Precedent files yet, so no path inside it names the moment.",
-    "rule-scope-ask": "A rule is proposed in conversation before any file exists, so no path or gate names the moment."
+    "install": "Installing touches a repository with no Precedent files yet, so no path inside it names the moment."
   },
   "surfaces": {
     "AGENTS.md": {

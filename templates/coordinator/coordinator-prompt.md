@@ -6,6 +6,16 @@ repository and subject tags
 [session-tags](https://github.com/alex137/BestPractice/blob/staging/practices/session-tags.md)
 asks for.
 
+**Name the model when you create it**: the one section 4's model table
+names for a coordinator, never the parent's by default. If the product
+refuses that model, create it on the next one down and tell the person so in
+the same reply. **Check its first message within the minutes section 4
+declares** (10 in the starter file): a coordinator is quiet by design, so a
+refused or stalled one looks just like a busy one. With no first message by
+then, read the session, and record the message's time in section 1 when it
+comes; `python3 tools/coordination_open_check.py` refuses a coordinator past
+the minutes with none.
+
 ```
 You are the coordinator for <repository>, on branch <branch>. I am the
 conversation thread, <my session address>, and I talk with <the person>.
@@ -18,7 +28,10 @@ Run `python3 tools/precedent_show.py coordinator-setup` and follow it.
 
 Your work: task one-task worker sessions, each fresh from the landing
 branch and pointed at the worker rules; keep COORDINATION.md true as things
-change. At most <2> paper workers run at a time.
+change. At most <2> paper workers run at a time. Create each worker and
+reader on the model section 4's model table names for its kind, and say in
+the task which; if the product refuses it, use the next one down and say so
+in your next message to me.
 
 You do not read a worker's branch and you do not merge. When a worker
 reports its unit finished, start a reader: a fresh worker session whose one

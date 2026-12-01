@@ -100,6 +100,7 @@ open, never in a task.
 | Conversation thread hands itself over at | 250,000 tokens of context | starter value, 2026-12-01, the same as the coordinator's; `<confirm or change>` |
 | A conversation thread's first turn is at most | 125,000 tokens of context | starter value, 2026-12-01, half the thread's mark; a thread starts from this file as finished and reads named sections only, so lower it to what the first real start is read to cost; `<confirm or change>` |
 | A session's context size is read from | `<where this harness's session record shows it, by tool or screen>`; a record that shows 0 has not been filled yet, which is how it reads until a session's first turn ends, and is written "unknown" | `<who, when>` |
+| A new coordinator's first message is due within | 10 minutes of its start; past that the conversation thread reads the session, and a coordinator the product refused is started again on the next model down | starter value, 2026-12-01; `<confirm or change>` |
 | A coordinator quiet longer than | 60 minutes is replaced, not woken | starter value, 2026-12-01, the harness keeping a session's context ready for about an hour as of that date; `<confirm or change>` |
 | Current state is at most | 120 words, in one paragraph | starter value, 2026-12-01; `<confirm or change>` |
 | The digest of calls is owed when the person has been away | 4 hours | starter value, 2026-12-01; `<confirm or change>` |
@@ -119,6 +120,28 @@ open, never in a task.
 | Before a machine starts the person is told | its type, its price an hour, how long it is to run and what that comes to | starter value, 2026-12-01; `<confirm or change>` |
 | After a machine's work ends | the session that rented it shuts it down and reads the account's list of machines; the conversation thread reads that list again before it tells the person, and none is left running | starter value, 2026-12-01; `<confirm or change>` |
 | The account's machines are listed at | `<where the rental account shows every machine and its state, by command or screen>` | `<who, when>` |
+
+**The model each kind of session runs on**, read against the models the
+account offers on `<date>` by `<which session>`. Each new session is created
+on the model its row names and never left to inherit its parent's. Models
+are written by tier, since their names change: "largest" is the most capable
+model the account can use today, "next down" the one below it, "small" the
+smallest offered. The values are starter values, open to the person's
+overruling, not doctrine.
+
+| Kind of session | Model | Set by, and when |
+|---|---|---|
+| Conversation thread | largest; today `<model name>` | starter value, 2026-12-01; `<confirm or change>` |
+| Coordinator | largest; today `<model name>` | starter value, 2026-12-01; `<confirm or change>` |
+| Worker on a design, a count, a run or a document | largest, or next down where the task is plainly routine; the coordinator names which in the task | starter value, 2026-12-01; `<confirm or change>` |
+| Reader | next down; today `<model name>` | starter value, 2026-12-01; `<confirm or change>` |
+| Lander, spend and size readings, gathering threads | small; today `<model name>` | starter value, 2026-12-01; `<confirm or change>` |
+| When the product refuses a row's model | the next one down, said to the person in the same reply, so no seat is empty; the row is not changed without the person | starter value, 2026-12-01; `<confirm or change>` |
+
+**When the models change, the table is read again.** A session that sets
+up or hands over this arrangement, or that sees a model offered which no row
+names, reads the models the account offers, proposes the changed rows to the
+person with what changed, and dates the line above once they answer.
 
 **Ceilings passed,** each with the task, the ceiling, the total and why it
 could not be stopped sooner: `<none yet>`.

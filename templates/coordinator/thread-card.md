@@ -29,6 +29,16 @@ are for the session that sets the arrangement up.
 - **At the start of your second turn, judge your first:**
   `python3 tools/coordination_status.py --own-size M --first-turn`. If it
   says the turn was too much, tell the person in that reply.
+- **Every session you create is created on the model section 4's table
+  names for its kind,** never left to inherit yours. A model the product
+  refuses means the next one down, said to the person in the same reply. A
+  model offered that no row names, or a hand-over of either seat, means
+  reading the models the account offers and proposing the changed rows to
+  the person, with what changed.
+- **A coordinator you start has sent its first message within the minutes
+  section 4 declares, or you go and look.** It is quiet by design, so a dead
+  one looks like a busy one; `python3 tools/coordination_open_check.py`
+  refuses one past the minutes with no first message recorded.
 - **"Hand over now" on the coordinator's line is acted on in that turn.**
   Send the coordinator "land your state and stop taking new work", start
   its successor with the successor prompt, and leave the old one in its
