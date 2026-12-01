@@ -106,6 +106,10 @@ A few questions, once:
   when it has sat unused for about an hour. That replacement happens behind
   the thread you talk with.
 - **Any standing rule of yours** the sessions should carry, in your words.
+- **On an assistant other than Claude, three more figures:** how long a
+  thread may grow before it is replaced, how long a coordinator may sit
+  unused, and the spending limits. The starting values were measured on one
+  assistant and its prices, and are not offered on another.
 
 ### If You Already Have Threads Open
 
@@ -124,6 +128,18 @@ each thread to see what it wants.
    questions that something has since answered or overtaken (and what did),
    and the threads that are finished and ready to archive.
 5. You answer from that list. A thread is archived only when you say so.
+
+### On Another Company's Assistant
+
+This arrangement has been run on Claude only, as of December 1, 2026. It
+leans on eight things the assistant's own product must let a session do,
+such as starting another session, sending it a message and reading what it
+has spent. Where a product lacks one, you do that part by hand: you open
+the sessions yourself and paste the short reports from one to the other.
+The record, the one list of what waits on you and your two lists of
+decisions work the same either way, because they are files in your
+project. At setup the thread tells you in one line which of the eight it
+has, so you know before you start what will be yours to do.
 
 ### What It Costs
 
