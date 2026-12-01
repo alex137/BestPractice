@@ -77,11 +77,11 @@ naming a branch. The setup brings them to the one list:
 
 1. **List the account's sessions for this repository** with the harness's
    session listing, every page of it, picking them out by repository tag and
-   by title. Tell the person the count, and what the listing cannot show.
-   As of 2026-11-30 that is: sessions on another person's account; sessions
-   on the person's own computer; scheduled runs; and any session whose
-   title and tags do not name the repository. Ask them to name a thread
-   they know of that is missing.
+   by title. Tell the person the count, and what the listing cannot
+   show, which as of 2026-11-30 is: sessions on another person's account;
+   sessions on the person's own computer; scheduled runs; and any session
+   whose title and tags do not name the repository. Ask them to name a
+   thread they know of that is missing.
 2. **Read each one's status and last message, and nothing earlier.** A
    transcript read in full costs more than the thread is worth here.
 3. **Check every branch a thread names against the landing branch by
