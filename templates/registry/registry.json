@@ -1,0 +1,50 @@
+{
+  "about": "The one registry of this project's design choices. It names each choice, who decided it and when; the inputs nobody has decided; what the headline results take for granted; the statements the design must meet; and which model owns each figure. It holds no figure of its own. Shape: spec/REGISTRY_SHAPE.md in Precedent; check with python3 tools/registry_shape.py THIS_FILE. Every entry below is an example to replace.",
+  "shape": "precedent-registry-1",
+  "choices": {
+    "example_choice": {
+      "value": "option_a",
+      "says": "Replace: one plain sentence saying what this choice is and what it commits the design to.",
+      "fallback": "option_b",
+      "decided_by": "Replace: the person's name, or the session that ruled and that it is open to the person's overruling",
+      "date": "2026-01-01"
+    }
+  },
+  "inputs": {
+    "example_input": {
+      "is": "Replace: what the quantity is, with its unit.",
+      "says": "Replace: why nobody has decided it, and what would retire it (a test, a named decision).",
+      "standing": "swept",
+      "decided_by": "nobody; registered as an undecided input to be swept and stated as a range",
+      "date": "2026-01-01",
+      "values_from": "models/example_model.py",
+      "read_by": ["models/example_model.py"]
+    }
+  },
+  "assumptions": {
+    "statuses": ["run", "partly", "model_only", "earlier_design", "none", "failed"],
+    "list": [
+      {
+        "id": "example_assumption",
+        "says": "Replace: what the headline results take for granted.",
+        "under": ["example_choice"],
+        "status": "none",
+        "evidence": "Replace: the run or source that stands behind it, with where its results are stored; or what has not been run."
+      }
+    ]
+  },
+  "statements": [
+    {
+      "id": "example_statement",
+      "says": "Replace: a statement the design must meet, written so a result can pass or fail it.",
+      "figure": "example_figure",
+      "evidence": "Replace: where the result that meets it, or fails it, is stored; or 'not yet run'."
+    }
+  ],
+  "figures": {
+    "example_figure": {
+      "says": "Replace: what the figure is, with its unit.",
+      "owner": "models/example_model.py"
+    }
+  }
+}
