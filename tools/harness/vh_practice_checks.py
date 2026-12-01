@@ -7623,6 +7623,23 @@ def check_vocabulary_lets_a_local_practice_name_a_local_script():
                       len(run('individual', True)) == 1))
         cases.append(('no MANIFEST.json: today\'s rule, no guessing',
                       len(run(None, True)) == 1))
+
+        # A script another practice here ships reaches the consumer with
+        # that practice, so naming it is not a gap -- unless the practice
+        # shipping it is withheld, or no longer in force.
+        def sibling(front):
+            (repo / 'practices' / 'keep-notes.md').write_text(
+                f'---\nslug: keep-notes\n{front}'
+                'ships:       ["tools/notes_file.py"]\n---\n\n'
+                '## Rule\nKeep them.\n', encoding='utf-8')
+            return run(None, True)
+
+        cases.append(('a script a practice beside it ships is reached',
+                      sibling('status: active\n') == []))
+        cases.append(('a withheld practice ships nothing to a consumer',
+                      len(sibling('status: active\nscope: engine-dev\n')) == 1))
+        cases.append(('a retired practice ships nothing either',
+                      len(sibling('status: retired\n')) == 1))
     failed = [n for n, ok in cases if not ok]
     check(f'{name} ({len(cases)} stated cases)', not failed, '; '.join(failed))
 
