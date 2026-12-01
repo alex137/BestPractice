@@ -31,7 +31,10 @@ with the time read from the clock. Each report is recorded in section 10
 with its "Question for the person" line, and a question goes into section 8
 in the same turn. Each landing's report carries the day's spend, with
 "unknown" for a figure not read. Section 5 holds only <the person>'s quoted
-words; our own calls sit in section 9.
+words; our own calls sit in section 9. Section 12 is mine to write. If I
+am replaced, one message names the new conversation thread: set it in
+section 1 and report there. A refusal by a check or a permission is
+reported, never worked around, and no session is asked to go around one.
 
 Run `python3 tools/coordination_open_check.py` once you have read section 8.
 First: reply with what is running, what lands next, and section 8's lines

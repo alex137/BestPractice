@@ -85,6 +85,7 @@ Built from every practice's `defines:` frontmatter field -- the terms that pract
 | skipped heading level | [heading-outline](practices/heading-outline.md) |
 | source manifest | [source-naming](practices/source-naming.md) |
 | speculative document | [speculation-is-marked](practices/speculation-is-marked.md) |
+| Start a fresh thread | [coordinator-setup](practices/coordinator-setup.md) |
 | Stop the page | [coordinator-setup](practices/coordinator-setup.md) |
 | subject: | [session-tags](practices/session-tags.md) |
 | the origin artifact | [upstream-fix](practices/upstream-fix.md) |
