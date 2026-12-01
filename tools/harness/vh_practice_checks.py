@@ -3351,6 +3351,12 @@ def check_parallel_artifact_ledger_fires():
         # a family coming into existence has nothing for its other
         # members to have transferred from). So the commit under test has
         # to be the third: a real later CHANGE to an existing member.
+        # A second member, made in the same commit: one adapter alone is
+        # not a family, and the check says so instead of walking it, so a
+        # fixture with only claude-code never reaches the cases below.
+        second = tmp / 'templates' / 'harness' / 'codex'
+        second.mkdir(parents=True)
+        (second / 'hooks.txt').write_text('v1\n', encoding='utf-8')
         (member / 'hooks.txt').write_text('v1\n', encoding='utf-8')
         subprocess.run(['git', 'add', '-A'], cwd=tmp, check=True)
         subprocess.run(['git', 'commit', '-q', '-m', 'create the family'], cwd=tmp, check=True)
@@ -3432,6 +3438,16 @@ def check_parallel_artifact_ledger_fires():
             encoding='utf-8')
         empty_cell = fn(None)
 
+        # One adapter and no other is not a family: the check declines it,
+        # where it used to demand a ledger of changes across adapters the
+        # repository does not have.
+        shutil.rmtree(second)
+        try:
+            fn(None)
+            lone_member = 'ran'
+        except pc.NotApplicable:
+            lone_member = 'not applicable'
+
         # A ledger naming ONLY the later change: the inception commit must
         # not be demanded. Before this exemption, f2078d6 -- the commit
         # that created all three real harness adapters, five weeks before
@@ -3461,6 +3477,8 @@ def check_parallel_artifact_ledger_fires():
              len(loose_pipe) == 1),
             ("an escaped pipe is one cell", escaped_pipe == []),
             ("an empty member cell is a finding", len(empty_cell) == 1),
+            ("one adapter with no other is not applicable, never a finding",
+             lone_member == 'not applicable'),
         ]
         bad = [n for n, ok in cases if not ok]
         check(f"parallel-artifact-ledger check fires ({len(cases)} stated cases: "
@@ -6854,6 +6872,10 @@ def check_ledger_accepts_a_row_added_with_its_change():
         # The check reads this branch against its base, never the whole
         # history (Morgan, 2026-10-08; practice: checks-read-only-the-work).
         g('update-ref', 'refs/remotes/origin/main', 'HEAD')
+        # A second adapter, made with the first: one alone is not a family,
+        # and the check declines it before reading any row.
+        (tmp / 'templates' / 'harness' / 'codex').mkdir()
+        (tmp / 'templates' / 'harness' / 'codex' / 'hook.sh').write_text('v1')
         commit('inception of claude-code', hook_text='v1')  # dir's first: exempt
         with_row = commit('change with its row', hook_text='v2',
                           row='| 2026-09-26 | the gate learns v2 | applied | none | none | none |')
