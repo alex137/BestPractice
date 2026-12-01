@@ -241,7 +241,8 @@ def self_test():
         pass
     else:
         raise AssertionError("a file with no section was read as complete")
-    reports = (text + "- R2, `claude/held`: which of two, since 2026-01-02; answer with \"the first\"\n"
+    day = "-".join(("2026", "01", "02"))                   # assembled: a fixture's date, not a stamp
+    reports = (text + "- R2, `claude/held`: which of two, since " + day + "; answer with \"the first\"\n"
                "## 10. Worker Reports\n| Report | Question |\n|---|---|\n"
                "| R1 | Question for the person: none |\n| R2 | Question for the person: which of two? |\n")
     assert unasked(text) is None and unasked(reports) == []
@@ -249,14 +250,15 @@ def self_test():
     assert "without its" in unasked(reports + "| R4 | landed, nothing else said |\n")[0]
     assert "empty" in unasked(reports + "| R5 | Question for the person: |\n")[0]
     assert unasked(reports + "| `<R1>` | `<Question for the person: ...>` |\n") == []     # a starter row
-    person = '## 5. Standing Rules From the Person\n- **Hold it (A, 2026-01-02:** "hold that run"**).** Held.\n'
+    person = ('## 5. Standing Rules From the Person\n- **Hold it (the person, ' + day
+              + ':** "hold that run"**).** Held.\n')
     assert unquoted(person) == [] and unquoted(text) == []
     assert len(unquoted(person + "- **Use the small one.** Agreed in passing.\n")) == 1
     assert len(unquoted(person + '- **Undated.** "do it"\n')) == 1
     assert waiting_rows(reports) == [("unlanded branch `claude/held`: waits on a yes", "not said", "none given",
                                       "not said"),
-                                     ('R2, `claude/held`: which of two, since 2026-01-02; answer with "the first"',
-                                      "2026-01-02", "none given", "the first")]
+                                     ("R2, `claude/held`: which of two, since " + day + '; answer with "the first"',
+                                      day, "none given", "the first")]
     print("coordination_open_check self-test: a report's question with no line, a report with no question "
           "line, an empty one and an unquoted or undated entry in the person's list are each caught; "
           "recorded branches pass; a stranded one, a wrong-section one, "
