@@ -4,7 +4,10 @@ branch with work not on the landing branch that the handover file's "Open for th
 name, each recorded worker report whose question that section does not carry, each entry in the person's
 decision list without quoted words and a date, and a "Current State" section longer than one paragraph or
 than its declared word count; 2 when the file, the section or the branch list cannot be read; 0 only when
-none of those is found.
+none of those is found. An instruction the conversation thread keeps for the person, under "Standing
+Instructions With No Other Home Yet", is held to the same two things as the person's list: their quoted words
+and a date. A file with no "For the Conversation Thread" section predates it; the check says so and does not
+fail.
 
 A coordinator runs it before a handover and before archiving a worker (practice: coordinator-setup), so that
 "no unlanded branch and no worker's question goes unrecorded" does not rest on memory.
@@ -65,6 +68,8 @@ QUOTED = re.compile(r"[\"\u201c][^\"\u201d]{2,}[\"\u201d]")
 DATED = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 PLACEHOLDER = re.compile(r"`?<[^<>\n]+>`?")
 STATE_HEADING = re.compile(r"^#+\s*(?:\d+\.\s*)?current state\b", re.I)
+THREAD_HEADING = re.compile(r"^#+\s*(?:\d+\.\s*)?for the conversation thread\b", re.I)
+INSTRUCTIONS_HEADING = re.compile(r"^#+\s*standing instructions with no other home\b", re.I)
 CALLS_HEADING = re.compile(r"^#+\s*(?:\d+\.\s*)?working calls\b", re.I)
 LIMITS_HEADING = re.compile(r"^#+\s*(?:\d+\.\s*)?limits\s*$", re.I)
 OVERRULE = re.compile(r"overrule with\s*[\"\u201c]([^\"\u201d]+)[\"\u201d]", re.I)
@@ -129,16 +134,16 @@ def unasked(text):
     return out
 
 
-def unquoted(text):
-    """Entries in the person's own list that lack their quoted words or a date."""
-    part = section(text, PERSON_HEADING)
+def unquoted(text, heading=PERSON_HEADING, where="the person's list"):
+    """Entries in a list of the person's own words that lack their quoted words or a date."""
+    part = section(text, heading)
     out = []
     for entry in re.split(r"\n(?=- )", part or ""):
         if not entry.startswith("- ") or PLACEHOLDER.search(entry):
             continue
         if not (QUOTED.search(entry) and DATED.search(entry)):
             label = " ".join(entry[2:].split())[:60]
-            out.append(f'the person\'s list has an entry without their quoted words and a date: "{label}"; '
+            out.append(f'{where} has an entry without their quoted words and a date: "{label}"; '
                        "until they say it, it belongs with the working calls")
     return out
 
@@ -305,6 +310,12 @@ def self_test():
     assert unquoted(person) == [] and unquoted(text) == []
     assert len(unquoted(person + "- **Use the small one.** Agreed in passing.\n")) == 1
     assert len(unquoted(person + '- **Undated.** "do it"\n')) == 1
+    thread = ("## 12. For the Conversation Thread\n- **Reply preferences are declared in:** her own set\n"
+              "### Standing Instructions With No Other Home Yet\n- **Short replies (the person, " + day
+              + ':** "keep it to five lines"**).** Proposed for her own set.\n')
+    kept = lambda t: unquoted(t, INSTRUCTIONS_HEADING, "the conversation thread's instructions")
+    assert kept(thread) == [] and kept(text) == [] and section(text, THREAD_HEADING) is None
+    assert "conversation thread's instructions" in kept(thread + "- **No tables.** She said so once.\n")[0]
     assert waiting_rows(reports) == [("unlanded branch `claude/held`: waits on a yes", "not said", "none given",
                                       "not said"),
                                      ("R2, `claude/held`: which of two, since " + day + '; answer with "the first"',
@@ -321,7 +332,8 @@ def self_test():
     assert no_overrule(calls) == 1 and no_overrule(text) == 0
     print("coordination_open_check self-test: a second paragraph and a word too many in the current state "
           "are each caught, and a call with no overruling words is counted; a report's question with no line, a report with no question "
-          "line, an empty one and an unquoted or undated entry in the person's list are each caught; "
+          "line, an empty one and an unquoted or undated entry in the person's list, or among the "
+          "conversation thread's instructions, are each caught; "
           "recorded branches pass; a stranded one, a wrong-section one, "
           "a prefix and a missing section are each caught; the four --landed verdicts read as written")
     return 0
@@ -358,7 +370,8 @@ def main(argv=None):
         missing = unrecorded(branches, text)
         questions = unasked(text)
         state = overgrown(text)
-        other = (questions or []) + unquoted(text) + (state or [])
+        other = ((questions or []) + unquoted(text) + (state or [])
+                 + unquoted(text, INSTRUCTIONS_HEADING, "the conversation thread's instructions"))
         bare = no_overrule(text)
     except (OSError, RuntimeError, LookupError) as err:
         print(f"coordination_open_check: could not check, so nothing is confirmed: {err}", file=sys.stderr)
@@ -378,6 +391,9 @@ def main(argv=None):
     if state is None:
         print(f'coordination_open_check: {args.file} has no "Current State" section, so its length was NOT '
               "checked; add the section from the starter file")
+    if section(text, THREAD_HEADING) is None:
+        print(f'coordination_open_check: {args.file} has no "For the Conversation Thread" section, so what '
+              "that thread would hand to a successor was NOT checked; add the section from the starter file")
     if bare:
         print(f'coordination_open_check: {bare} working call(s) carry no "overrule with" words; the digest '
               "shows them without, so add the words")

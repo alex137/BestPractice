@@ -66,6 +66,12 @@ never need to open.
   changed. It covers this project only, and each rebuild costs a little;
   the thread tells you what the first one cost. Say **"Stop the page"** to
   turn it off, and **"Keep a page for me"** to turn it back on.
+- **The thread you talk with is replaced too, once it has grown long.**
+  Every reply is charged for the thread's whole history, so past a set size
+  it writes down what it was holding, starts a fresh thread and gives you
+  one line with a link. You open that link yourself, because no session can
+  move your window; the new thread greets you with what is waiting on you,
+  and you can ask for the move at any time with **"Start a fresh thread"**.
 - **Before the thread tells you something is stuck or unfinished, it checks
   for itself.** What another session last said about its own work is often
   out of date.
