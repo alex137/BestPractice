@@ -7062,8 +7062,13 @@ def _declared_repo_spelling(ctx):
                    or {}).get('repo')
         except (OSError, ValueError, AttributeError):
             continue
-        want = str(e['repo']).strip()
-        if rec and rid.same_repo(rec, want) and rec != want:
+        # A name-only declaration ("repo": "some-set") is a spelling, never
+        # an address: the manifest's full URL is right, and telling a session
+        # to replace it with the bare name broke the freshness check for
+        # that set (2026-11-15 to 2026-11-28, in a consumer).
+        want = rid.declared_spelling(rec, declared=[str(e['repo']).strip()]) \
+            if rec else ''
+        if rec and rid.same_repo(rec, want) and rec != want:  # repo-name-compare: ok -- the spelling itself is the question
             out.append(Finding(
                 f'process/manifest_{e["name"]}.json',
                 f'records {rec}, and precedent.json declares the same '
@@ -11875,6 +11880,19 @@ def _rename_updates_links(ctx):
         lines = text.splitlines()
         in_story = _story_mask(lines) if rel.endswith('.md') else [False] * len(lines)
         in_generated_mask = generated_blocks.mask(lines)
+        # WHAT THE TOOLING WROTE ABOUT THE OLD PATH IS NOT A LINK TO IT
+        # (2026-11-29, a consumer renaming one document: refused at landing
+        # twice, then twice more). Two records are written by the engine
+        # itself and name a path as it was when they were written. A fact
+        # in a gate's ledger is keyed by the document it was taken from; it
+        # is derived state, the gate drops it the next time it saves, and a
+        # job recalculating the trunk writes it straight back while the
+        # rename waits to land. And a failure item an unattended job files
+        # quotes the finding that refused the landing, old path included,
+        # so the record of the refusal refused the fix until it was closed
+        # by hand. The prose of that item is still read: only its quoted
+        # finding is spared.
+        quoted_finding = _failure_item_quote_mask(rel, text, lines)
         for k, old, new_path in here:
             moved = moved_by_old[old]
             for i, (line, in_generated) in enumerate(zip(lines, in_generated_mask), 1):
@@ -11887,7 +11905,9 @@ def _rename_updates_links(ctx):
                 # hand-written half of the same document must still be
                 # repointed, and usually is the thing that most needs to be.
                 # Either marker style counts (tools/generated_blocks.py).
-                if in_generated:
+                if in_generated or quoted_finding[i - 1]:
+                    continue
+                if rel.endswith('.jsonl') and old in line and _is_ledger_fact(line):
                     continue
                 # A permalink pinned to a commit names the file as it was at
                 # that commit, which is the right way to cite a file that no
@@ -13115,7 +13135,16 @@ def _parallel_artifact_ledger(ctx):
     # directory it does not have and should not have. Finding that repo's
     # OWN parallel-artifact families is not something a static check can
     # do, so it says so rather than guessing.
-    if not any((ROOT / d).is_dir() for d in _LEDGER_MEMBER_DIRS):
+    # ONE member is not a family (2026-11-20): a shared practice set that
+    # ships only a claude-code adapter template was told to keep a ledger of
+    # changes across adapters it does not have, and had to declare the
+    # check not binding to get past it.
+    present = [d for d in _LEDGER_MEMBER_DIRS if (ROOT / d).is_dir()]
+    if len(present) == 1:
+        raise NotApplicable(
+            f'this repo has one harness adapter ({present[0]}) and no other, '
+            f'so there is no family of parallel artifacts to keep in step')
+    if not present:
         raise NotApplicable(
             'this repo has none of the harness-adapter directories this '
             'check knows how to walk (' + ', '.join(_LEDGER_MEMBER_DIRS) +
@@ -13754,6 +13783,41 @@ def _declared_record_paths():
 # A document whose lifecycle header says it is finished is a record of what
 # was, like a closed todo item (spec/DOCUMENT_LIFECYCLE.md's statuses).
 DOCUMENT_DONE_STATUSES = ('closed', 'executed', 'superseded', 'expired', 'declined')
+
+
+def _is_ledger_fact(line):
+    """True for one line of a gate's fact ledger (tools/fact_ledger.py):
+    a JSON object recording what a unit's code, reads and output were."""
+    try:
+        f = json.loads(line)
+    except ValueError:
+        return False
+    return isinstance(f, dict) and all(k in f for k in ('doc', 'block', 'code', 'reads'))
+
+
+def _failure_item_quote_mask(rel, text, lines):
+    """-> one bool per line: True inside a fenced block of an open item an
+    unattended job filed (tools/open_failures.py writes `batch: failures`
+    and puts the finding in a fence). All False for any other file."""
+    mask = [False] * len(lines)
+    if not (rel.startswith('todo/') and rel.endswith('.md')):
+        return mask
+    m = re.match(r'---\n(.*?)\n---', text, re.S)
+    try:
+        import open_failures
+        batch = open_failures.BATCH
+    except Exception:                                          # noqa: BLE001
+        batch = 'failures'
+    if not m or not re.search(rf'^batch:\s*"?{re.escape(batch)}"?\s*$', m.group(1), re.M):
+        return mask
+    inside = False
+    for i, line in enumerate(lines):
+        if line.lstrip().startswith('```'):
+            inside = not inside
+            mask[i] = True
+            continue
+        mask[i] = inside
+    return mask
 
 
 def _is_history(rel, text):
@@ -15102,7 +15166,29 @@ _BUDGET_REGISTRY = 'tools/session_load_budgets.json'
 # the same change -- "if we remove a supporting set repo then it's okay to
 # allocate its tokens to the new repo". It names what was removed and how
 # many tokens that freed, and is never larger than what it freed.
-_BUDGET_STRENGTHS = ('decided', 'assented', 'baseline', 'offset')
+_BUDGET_STRENGTHS = ('decided', 'assented', 'baseline', 'offset',
+                     'source-added')
+
+
+def _declared_source_share(name):
+    """-> (declared: bool, share: int|None) for a source this repository's
+    precedent.json declares by `name`, its share read from that source's own
+    precedent-source.json where its clone is here."""
+    try:
+        import precedent_resolve as _pr
+        for src in _pr.load_config(str(ROOT)):
+            if src.get('name') != name:
+                continue
+            try:
+                m = _pr.read_source_manifest(src['path']) or {}
+            except Exception:                                # noqa: BLE001
+                m = {}
+            v = m.get('occasion_share_tokens')
+            return True, (v if isinstance(v, int) and not isinstance(v, bool)
+                          else None)
+    except (Exception, SystemExit):                          # noqa: BLE001
+        pass
+    return False, None
 
 
 def _budget_approval_problem(entry):
@@ -15127,6 +15213,35 @@ def _budget_approval_problem(entry):
             return (f'raises {was:,} to {entry["max"]:,}, more than the '
                     f'{freed:,} tokens its offset freed -- the rest needs '
                     f'the person\'s own words')
+        return None
+    if strength == 'source-added':
+        # A practice set the person asked to add brings the share its own
+        # approvers already capped (occasion_share_tokens, held by this same
+        # check in the set). Their request for the set is the approval for
+        # that much and no more (Alex, 2026-11-20: "I don't understand why
+        # we have that limit. So please raise it. ... Perhaps we need to fix
+        # whatever rule is deciding we should have a limit like that.").
+        name, share, was = (entry.get('source'), entry.get('share'),
+                            entry.get('previous_max'))
+        if not (isinstance(share, int) and isinstance(was, int)
+                and str(name or '').strip()):
+            return ('is source-added with no "source" (the set added), '
+                    '"share" (its declared occasion_share_tokens) and '
+                    '"previous_max" (the approved number before it)')
+        if not _APPROVAL_QUOTE.search(who):
+            return ('is source-added but approved_by quotes nobody asking '
+                    'for the set')
+        declared, actual = _declared_source_share(name)
+        if not declared:
+            return (f'is source-added for {name!r}, which precedent.json does '
+                    f'not declare')
+        if actual is not None and share > actual:
+            return (f'claims a share of {share:,} for {name!r}, which '
+                    f'declares {actual:,}')
+        if entry['max'] - was > share:
+            return (f'raises {was:,} to {entry["max"]:,}, more than the '
+                    f'{share:,} tokens {name!r} brings -- the rest needs the '
+                    f"person's own words")
         return None
     if strength != 'baseline' and not _APPROVAL_QUOTE.search(who):
         return ('is marked decided/assented but approved_by quotes nobody\'s '
@@ -15213,8 +15328,12 @@ def _budget_within_approval(ctx):
                 f'for THIS raise, set approved_budgets["{key}"] to '
                 f'{{"max": {value if value is not None else "N"}, '
                 f'"approved_by": "<Name>, <YYYY-MM-DD>: \\"<their words>\\"", '
-                f'"strength": "decided"}}. Otherwise undo the change that '
-                f'raised it (practice: session-load-budget)'))
+                f'"strength": "decided"}}. If the rise is a practice set '
+                f'the person asked to add, their request is the approval for '
+                f'that set\'s declared share: record "strength": '
+                f'"source-added" with "source", "share" and "previous_max" '
+                f'and their quoted words asking for it. Otherwise undo the '
+                f'change that raised it (practice: session-load-budget)'))
     return out
 
 

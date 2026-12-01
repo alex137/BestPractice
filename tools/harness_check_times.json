@@ -2,6 +2,7 @@
  "about": "What each verify_harness check took, read by --as-ci to deal the suite into parts the same way on every machine. Regenerate with: python3 tools/verify_harness.py --as-ci --record-times --because '<why>'. A check missing here counts as default_seconds. green_full_run is when the last green --all --record-times run finished.",
  "measured": "2026-10-31, 4 cores, --as-ci",
  "default_seconds": 0.23,
+ "green_full_run": "2026-10-31T15:31:25-03:00",
  "seconds": {
   "check_a_brought_sets_spoken_trigger_reaches_the_session_at_start": 0.4,
   "check_a_changed_glob_needs_its_reason_looked_at": 0.9,
@@ -9,12 +10,14 @@
   "check_a_consumer_may_declare_a_ci_workflow_its_own": 0.0,
   "check_a_copy_never_carries_a_copy": 2.7,
   "check_a_failure_item_lists_the_index_it_creates": 10.6,
+  "check_a_first_source_copy_needs_no_manifest": 0.5,
   "check_a_gap_names_its_reason": 1.4,
   "check_a_hook_wired_from_elsewhere_is_reported_as_wired": 0.0,
   "check_a_land_in_a_shallow_clone_is_not_a_conflict": 0.9,
   "check_a_land_rebuilds_dated_outputs_two_days_left": 0.2,
   "check_a_landing_names_the_checks_it_reaches": 0.0,
   "check_a_missing_clone_says_not_cloned": 0.0,
+  "check_a_missing_individual_source_cannot_drop_its_manifest_record": 1.4,
   "check_a_new_test_lands_with_its_time": 0.2,
   "check_a_person_with_no_individual_set_can_be_a_code_owner": 0.4,
   "check_a_pushed_branch_in_a_shallow_clone_is_safe": 0.4,
@@ -210,6 +213,7 @@
   "check_doc_lint_leaves_a_received_practice_to_its_source": 0.0,
   "check_doc_lint_strict_refuses_the_gate_scope": 1.1,
   "check_doc_sync_fails_fast": 1.1,
+  "check_doc_sync_gate_leaves_the_tracked_ledger_alone": 1.0,
   "check_doc_sync_keeps_finished_blocks": 3.6,
   "check_doc_sync_ledger": 1.5,
   "check_doc_sync_reads_a_consumers_own_pairs": 0.2,
@@ -255,6 +259,7 @@
   "check_for_change_runs_the_tests_a_change_reaches": 0.5,
   "check_fresh_install_links_its_file_names": 1.1,
   "check_fresh_install_reaches_its_code_owner_practices": 8.7,
+  "check_freshness_asks_an_address_for_a_set_declared_by_name": 0.4,
   "check_freshness_covers_every_declared_source": 0.9,
   "check_freshness_gate_fires": 1.6,
   "check_freshness_guard_checks_attached_repositories": 17.3,
@@ -556,6 +561,7 @@
   "check_rename_links_spares_a_longer_path_and_manifest_notes": 3.3,
   "check_rename_links_spares_a_path_moved_into_gitignore": 2.1,
   "check_rename_links_spares_a_url_into_another_repository": 2.1,
+  "check_rename_links_spares_what_the_tooling_wrote_about_the_old_path": 4.1,
   "check_render_contents_can_be_switched_off": 0.1,
   "check_render_filters_come_from_the_sets": 0.0,
   "check_render_names_files_by_title": 0.1,
@@ -948,6 +954,5 @@
   "check_worktree_resolves_sources_beside_its_main_checkout": 0.4,
   "check_worktree_snapshot_needs_no_git_identity": 0.2,
   "check_writing_checks_leave_a_declared_record_as_filed": 0.0
- },
- "green_full_run": "2026-10-31T15:31:25-03:00"
+ }
 }

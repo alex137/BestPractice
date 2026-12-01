@@ -58,6 +58,7 @@ as_of: 2026-11-30
 | [`todo-2026-11-25-clean-the-record-out-of-the-instructions`](todo-2026-11-25-clean-the-record-out-of-the-instructions.md) | Clean names, dates and history out of everything a session is told to follow or that ships to another repository. | 5d | ask |  |
 | [`todo-2026-11-25-tell-a-session-when-it-has-reached-its-handover-size`](todo-2026-11-25-tell-a-session-when-it-has-reached-its-handover-size.md) | Have the tooling tell a session when it has passed the size its project declared for handing over. | 5d | wait | evidence -- a second project trying the handover rule by hand |
 | [`todo-2026-11-27-the-merge-check-waits-for-a-test-merge-on-the-current-base`](todo-2026-11-27-the-merge-check-waits-for-a-test-merge-on-the-current-base.md) | Make the merge check wait when GitHub's test merge was built on an older base. | 3d | ask |  |
+| [`todo-2026-11-29-turn-start-reply-rules-are-cut-off-before-the-session-reads-them`](todo-2026-11-29-turn-start-reply-rules-are-cut-off-before-the-session-reads-them.md) | The reply rules printed at the start of every turn do not reach the session, so its first replies are refused for rules | 1d | ask |  |
 
 ## Verify Before External Use
 
@@ -136,6 +137,7 @@ as_of: 2026-11-30
 | [`todo-2026-11-22-a-push-is-refused-over-a-practice-set-it-does-not-touch`](todo-2026-11-22-a-push-is-refused-over-a-practice-set-it-does-not-touch.md) | A session that cannot reach one declared practice set cannot push anything, even a change that touches no practice file. | 8d | wait |  |
 | [`todo-2026-11-22-one-account-address-cannot-serve-sets-under-two-accounts`](todo-2026-11-22-one-account-address-cannot-serve-sets-under-two-accounts.md) | A project whose shared practice sets live under two GitHub accounts cannot get both at session start from the environmen | 8d | wait |  |
 | [`todo-2026-11-24-what-the-tooling-itself-costs-a-session-measured`](todo-2026-11-24-what-the-tooling-itself-costs-a-session-measured.md) | A project's coordinating session measured what Precedent's own tooling costs a session, and proposed four cuts. | 6d | ask | decision -- Alex or Morgan: cut 3, the index |
+| [`todo-2026-11-29-a-fact-cannot-tell-a-copied-environment-from-the-variables-read`](todo-2026-11-29-a-fact-cannot-tell-a-copied-environment-from-the-variables-read.md) | A ledger fact records a script that copies its whole environment as a read of every variable then set, and of none that | 1d | wait | the next change that has to edit READS_HOOK in tools/fact_ledger.py |
 | [`todo-2026-11-30-checks-for-standing-binding-limit-two-routes-and-layer-scoreboard`](todo-2026-11-30-checks-for-standing-binding-limit-two-routes-and-layer-scoreboard.md) | Decide whether the engine's model audit should carry four checks that today exist only as prose, and build the ones it s | 0d | ask |  |
 
 ## Unblocked Work
@@ -164,6 +166,7 @@ as_of: 2026-11-30
 | [`todo-2026-10-11-very-deep-check-findings`](todo-2026-10-11-very-deep-check-findings.md) | What the 2026-10-11 very deep check of BestPractice found and did not fix | 50d |
 | [`todo-2026-11-25-clean-the-record-out-of-the-instructions`](todo-2026-11-25-clean-the-record-out-of-the-instructions.md) | Clean names, dates and history out of everything a session is told to follow or that ships to another repository. | 5d |
 | [`todo-2026-11-27-the-merge-check-waits-for-a-test-merge-on-the-current-base`](todo-2026-11-27-the-merge-check-waits-for-a-test-merge-on-the-current-base.md) | Make the merge check wait when GitHub's test merge was built on an older base. | 3d |
+| [`todo-2026-11-29-turn-start-reply-rules-are-cut-off-before-the-session-reads-them`](todo-2026-11-29-turn-start-reply-rules-are-cut-off-before-the-session-reads-them.md) | The reply rules printed at the start of every turn do not reach the session, so its first replies are refused for rules | 1d |
 
 ## Open Decisions
 
@@ -181,6 +184,7 @@ as_of: 2026-11-30
 | [`todo-2026-11-22-a-push-is-refused-over-a-practice-set-it-does-not-touch`](todo-2026-11-22-a-push-is-refused-over-a-practice-set-it-does-not-touch.md) | A session that cannot reach one declared practice set cannot push anything, even a change that touches no practice file. | Alex's or Morgan's yes or no on the one-line change below; it changes what a gate refuses, so no session lands it on its own |
 | [`todo-2026-11-22-one-account-address-cannot-serve-sets-under-two-accounts`](todo-2026-11-22-one-account-address-cannot-serve-sets-under-two-accounts.md) | A project whose shared practice sets live under two GitHub accounts cannot get both at session start from the environmen | Alex's or Morgan's pick among the three options below |
 | [`todo-2026-11-24-what-the-tooling-itself-costs-a-session-measured`](todo-2026-11-24-what-the-tooling-itself-costs-a-session-measured.md) | A project's coordinating session measured what Precedent's own tooling costs a session, and proposed four cuts. | Alex or Morgan |
+| [`todo-2026-11-29-a-fact-cannot-tell-a-copied-environment-from-the-variables-read`](todo-2026-11-29-a-fact-cannot-tell-a-copied-environment-from-the-variables-read.md) | A ledger fact records a script that copies its whole environment as a read of every variable then set, and of none that |  |
 | [`todo-2026-11-30-checks-for-standing-binding-limit-two-routes-and-layer-scoreboard`](todo-2026-11-30-checks-for-standing-binding-limit-two-routes-and-layer-scoreboard.md) | Decide whether the engine's model audit should carry four checks that today exist only as prose, and build the ones it s |  |
 
 ## Due Reminders

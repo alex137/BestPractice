@@ -309,6 +309,13 @@ def _kept(reads):
     return [r for r in reads if not checkout_layout(r[1])]
 
 
+def _but_environment(f):
+    """What a fact says with its environment reads and its timing left out:
+    two facts equal here differ only in which variables the run saw."""
+    return ({k: v for k, v in f.items() if k not in ("reads", "secs")},
+            [r for r in (f.get("reads") or []) if r[0] != "e"])
+
+
 class Ledger:
     def __init__(self, root, path=None, reach_dirs=(), ignore=()):
         self.root = Path(root)
@@ -316,6 +323,8 @@ class Ledger:
         self.reach_dirs = tuple(reach_dirs)
         self.ignore = set(ignore)
         self.facts = {}
+        self.local = {}
+        self._local_dirty = False
         self._hook_dir = None
         self._rk = None
         self._keys = {}
@@ -410,6 +419,7 @@ class Ledger:
         """(scope, name) -> [facts]; a line that does not parse is ignored,
         as a union merge can leave one."""
         self.facts = {}
+        self._load_local()
         if not self.path or not (self.root / self.path).is_file():
             return self.facts
         for ln in (self.root / self.path).read_text().splitlines():
@@ -423,11 +433,83 @@ class Ledger:
     def save(self):
         """Write every fact, atomically: a caller saves after each unit it
         verifies, so a run killed at any moment leaves the last whole
-        ledger on disk, never a truncated one."""
+        ledger on disk, never a truncated one. The ledger file is left
+        untouched when what it holds is already what would be written."""
         lines = [json.dumps(self.facts[k][-1], sort_keys=True, separators=(",", ":"))
                  for k in sorted(self.facts)]
-        write_atomic(self.root / self.path, "".join(ln + "\n" for ln in lines))
-        note_written(self.root / self.path)
+        text = "".join(ln + "\n" for ln in lines)
+        target = self.root / self.path
+        try:
+            same = target.read_text(encoding="utf-8") == text
+        except (OSError, ValueError):
+            same = False
+        if not same:
+            write_atomic(target, text)
+            note_written(target)
+        if self._local_dirty:
+            self._save_local()
+
+    # -- facts that are true only of this machine's environment --------------
+    #
+    # THE LEDGER FILE IS TRACKED, AND A RUN THAT CHANGED NOTHING MUST NOT
+    # CHANGE IT (2026-11-29). A fact records every environment variable the
+    # work read, and a script that copies its environment records all of
+    # them. Run the same unchanged block in a shell with one more variable
+    # and the old fact no longer holds; the block is emitted, matches, and
+    # until this date its fact was rewritten in the tracked file with that
+    # run's variables. A consumer's read-only gate left its tree modified
+    # that way, its end-of-turn check then demanded a commit, and a landing
+    # nearly went out one commit short. So: a new fact that differs from
+    # the tracked one only in environment reads is kept beside the
+    # repository's own git data, where nothing tracks it, and is looked up
+    # together with the tracked ones. The same machine still skips the
+    # block next time; nobody else's ledger moves. Contract: the tracked
+    # ledger changes only when a unit's code, output or a file it read did.
+    def _local_path(self):
+        if not self.path:
+            return None
+        import subprocess
+        try:
+            r = subprocess.run(["git", "-C", str(self.root), "rev-parse", "--git-path",
+                                "fact_ledger_local"], capture_output=True, text=True, timeout=20)
+            base = (self.root / r.stdout.strip()) if r.returncode == 0 and r.stdout.strip() else None
+        except (OSError, subprocess.SubprocessError):
+            base = None
+        if base is None:
+            if not (self.root / ".git").is_dir():
+                return None             # nowhere untracked to keep it: the unit just emits again
+            base = self.root / ".git" / "fact_ledger_local"
+        return base / (sha(str(self.path)) + ".jsonl")
+
+    def _load_local(self):
+        self.local, self._local_dirty = {}, False
+        p = self._local_path()
+        if p is None or not p.is_file():
+            return
+        for ln in p.read_text().splitlines():
+            try:
+                f = json.loads(ln)
+                self.local[(f["doc"], f["block"])] = [f]
+            except (ValueError, KeyError, TypeError):
+                continue
+
+    def _save_local(self):
+        p = self._local_path()
+        self._local_dirty = False
+        if p is None:
+            return
+        try:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            write_atomic(p, "".join(json.dumps(self.local[k][-1], sort_keys=True,
+                                               separators=(",", ":")) + "\n"
+                                    for k in sorted(self.local)))
+        except OSError:
+            pass                        # a cache: losing it costs a re-emit
+
+    def known(self, scope, name):
+        """Every fact on hand for (scope, name): the tracked ledger's, then
+        this machine's own."""
+        return list(self.facts.get((scope, name), [])) + list(self.local.get((scope, name), []))
 
     def holds(self, f, code, out=None):
         """A fact holds when its code, every read, and (when given) the
@@ -443,7 +525,7 @@ class Ledger:
 
     def find(self, scope, name, code, out=None):
         """The holding fact for (scope, name), or None."""
-        return next((f for f in self.facts.get((scope, name), []) if self.holds(f, code, out)), None)
+        return next((f for f in self.known(scope, name) if self.holds(f, code, out)), None)
 
     def make(self, scope, name, script, code, out, reads, **extra):
         """The fact for one verified unit. A loaded module the fingerprint
@@ -465,4 +547,15 @@ class Ledger:
         return f
 
     def put(self, f):
-        self.facts[(f["doc"], f["block"])] = [f]
+        """Keep the fact for a unit just verified. One that says what the
+        tracked fact already says, but for the variables this run saw, goes
+        to this machine's own facts and leaves the tracked ledger alone."""
+        key = (f["doc"], f["block"])
+        if any(_but_environment(o) == _but_environment(f) for o in self.facts.get(key, [])):
+            if self.facts[key][-1] != f and self.local.get(key) != [f]:
+                self.local[key] = [f]
+                self._local_dirty = True
+            return
+        self.facts[key] = [f]
+        if self.local.pop(key, None) is not None:
+            self._local_dirty = True
