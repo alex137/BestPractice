@@ -1,0 +1,95 @@
+# How the Conversation Thread Works
+
+A session shows the person "In Two Lines" once, when Precedent is first
+installed in their repository, and everything under "In Full" when they say
+"Set up a coordinator", before it asks them anything. It is not shown at the
+start of every session.
+
+## In Two Lines
+
+When a project grows past what one thread can carry, you can keep talking
+with one thread while a coordinator behind it hands the jobs to helper
+sessions and brings their work in. It stays off until you say **"Set up a
+coordinator"**, and a small project with one thread does not need it.
+
+## In Full
+
+**You talk with one thread, in plain language, and it does nothing else.**
+That is the conversation thread. It passes what you say on, word for word,
+and tells you what came back. The work happens in other sessions that you
+never need to open.
+
+### Who Does What
+
+- **The conversation thread talks with you.** It is the only one you read.
+- **The coordinator runs the work.** It is a second session. It splits what
+  you asked for into jobs, gives each job to a worker, checks what comes
+  back, adds finished work to the project, and keeps one file that says
+  where everything stands.
+- **A worker does one job.** It is a fresh session each time. It does its
+  job, reports once to the coordinator, and is closed.
+
+### How You Work With It
+
+- **Say what you want as you would to one assistant.** There are no special
+  words to learn.
+- **You hear back at three moments:** when something is finished, when a
+  conclusion has changed, and when a decision is yours. Between those, quiet
+  means work is going on.
+- **Every question comes with the exact words that answer it,** what each
+  answer costs and how long it takes. You can reply with those words and
+  nothing more.
+- **"Open for the Person" is the one list of what waits on you:** each
+  question nobody else can answer, and each piece of work that is done but
+  not yet added to the project. The thread shows it to you whenever
+  something is on it, and you can ask for it at any time. Nothing waits for
+  you anywhere else.
+- **Long runs and rented machines wait for your word.** A job that runs for
+  hours, or a computer rented by the hour, starts only when you say so,
+  after you are told what it is and what it costs. Your yes covers that one
+  run and no other.
+
+### What You Are Asked at Setup
+
+A few questions, once:
+
+- **Your name and your city,** so every time you are given is in your own
+  time.
+- **The most a single job may spend** before it is stopped and you are
+  asked: one figure for a long run, one for a small job such as a count or
+  a pass over a document.
+- **Whether a machine may be rented at all,** and if so how many, how large,
+  the highest hourly price, and the latest it must be shut down.
+- **Whether the starting values suit you:** two workers at a time, and a
+  coordinator that is replaced by a fresh one when its history grows long.
+  That replacement happens behind the thread you talk with.
+- **Any standing rule of yours** the sessions should carry, in your words.
+
+### If You Already Have Threads Open
+
+Setting up also gathers them, so you answer from one list and stop opening
+each thread to see what it wants.
+
+1. The thread tells you how many threads it found for this project, and
+   which kinds it cannot see.
+2. It reads the last message and the status of each one, and no more than
+   that. It answers nothing and closes nothing.
+3. Where a thread names work it made, it checks the project itself for that
+   work. A thread's own last word on this is often out of date.
+4. It shows you one list, each line with a link to its thread: the questions
+   still waiting on you, the work not yet added to the project, the
+   questions that something has since answered or overtaken (and what did),
+   and the threads that are finished and ready to archive.
+5. You answer from that list. A thread is archived only when you say so.
+
+### What It Costs
+
+Every session is paid for on its own, so this arrangement runs at least
+three where you had one: the thread you talk with, the coordinator, and a
+worker for each job. **For a small piece of work that costs more than doing
+it in one thread.** For a large one it costs less. A single thread that
+does everything grows with every exchange, and each new reply is charged
+for the whole of that history. Here the thread you talk with stays short,
+each worker starts fresh, and the coordinator is replaced before it grows.
+
+If your project is one thread and it is going well, leave this off.

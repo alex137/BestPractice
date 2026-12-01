@@ -9,21 +9,23 @@ occasion:    "a person says \"Set up a coordinator\", or plainly asks for one se
 gates:       []
 index_clause: "one thread talks, one coordinator tasks one-task workers; starter files in place"
 checked_by:  null
-ships:       ["tools/coordination_open_check.py", "templates/coordinator/COORDINATION.md", "templates/coordinator/worker-rules.md", "templates/coordinator/coordinator-prompt.md", "templates/coordinator/successor-prompt.md"]
+ships:       ["tools/coordination_open_check.py", "templates/coordinator/COORDINATION.md", "templates/coordinator/worker-rules.md", "templates/coordinator/coordinator-prompt.md", "templates/coordinator/successor-prompt.md", "templates/coordinator/INTRODUCTION.md"]
 defines:     ["Set up a coordinator", "conversation thread", "coordinator", "paper worker"]
-command:     {"Set up a coordinator": "Put the coordinator's files into this repository and start one session that hands out the work, lands it and reports to the thread you talk with."}
+command:     {"Set up a coordinator": "Explain the arrangement, gather the threads already open into one list, put the coordinator's files into this repository and start one session that hands out the work, lands it and reports to the thread you talk with."}
 status:      active
 in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-11-30"
-approved_by: "Alex, 2026-11-30: \"I like the interface coordinator architecture we have here? is that in best practice?\", then, to the proposal to write it in, \"Yes, write the coordinator setup and registry shape into BestPractice\"; the open-for-the-person guard the same day: \"fix the bestpractice on this inferface and orchestrator pattern to prevent this in the future when others use this pattern?\""
+approved_by: "Alex, 2026-11-30: \"I like the interface coordinator architecture we have here? is that in best practice?\", then, to the proposal to write it in, \"Yes, write the coordinator setup and registry shape into BestPractice\"; the open-for-the-person guard the same day: \"fix the bestpractice on this inferface and orchestrator pattern to prevent this in the future when others use this pattern?\"; the introduction and the gathering of existing threads the same day: \"Yes, add the introduction and the adopt step.\""
 strength:    assented
 ---
 ## Rule
 **To turn it on in a repository, say "Set up a coordinator" to a session
-there.** It puts the starter files in place and hands back the coordinator's
-opening prompt.
+there.** It shows the introduction, gathers the threads already open into
+one list, puts the starter files in place and hands back the coordinator's
+opening prompt. **It is never turned on unasked,** and gathering archives
+nothing and answers nothing.
 
 **Three kinds of session, each with one neighbour.** The conversation thread
 talks with the person, passes their words on quoted exactly and relays
@@ -40,12 +42,67 @@ in its report. The handover file lists every open question and unlanded
 branch, and no archive or handover happens while a line is missing.
 
 ## Detail
-**What "Set up a coordinator" does.** The session copies the four starter
-files out of `templates/coordinator/` (the handover file to the repository's
-root under its own name, the worker rules to a `coordination` folder), fills
-in what the repository already answers, asks the person for the limits it
-cannot read, lands them, and hands back the coordinator's opening prompt,
-filled in.
+**What "Set up a coordinator" does, in order.** The session shows the
+person the introduction in full. It gathers the threads already open, as
+below. It copies the four starter files out of `templates/coordinator/` (the
+handover file to the repository's root under its own name, the worker rules
+to a `coordination` folder), fills in what the repository already answers,
+and asks the person for the limits it cannot read, in the same message that
+shows them the gathered list. It lands the files and hands back the
+coordinator's opening prompt, filled in.
+
+**The introduction is one file, shown at two moments and no others.**
+[INTRODUCTION.md](https://github.com/alex137/BestPractice/blob/staging/templates/coordinator/INTRODUCTION.md)
+says, for a reader who is not technical, what each kind of session does, how
+the person works with it, what they are asked at setup and what it costs
+beside one thread. Its two opening lines are shown once, by the session that
+first installs Precedent in a repository: that the arrangement exists and
+which words turn it on. The whole of it is shown when the person says "Set
+up a coordinator", before any question. It is not shown at session start.
+**Nothing turns the arrangement on but the person's own words;** a small
+repository with one thread does not need it.
+
+**Gathering the threads already open.** A repository that has been worked
+in has sessions the person stopped opening, some ending on a question, some
+naming a branch. The setup brings them to the one list:
+
+1. **List the account's sessions for this repository** with the harness's
+   session listing, every page of it, picking them out by repository tag and
+   by title. Tell the person the count, and what the listing cannot show.
+   As of 2026-11-30 that is: sessions on another person's account; sessions
+   on the person's own computer; scheduled runs; and any session whose
+   title and tags do not name the repository. Ask them to name a thread
+   they know of that is missing.
+2. **Read each one's status and last message, and nothing earlier.** A
+   transcript read in full costs more than the thread is worth here.
+3. **Check every branch a thread names against the landing branch by
+   ancestry, after a fetch,** before calling anything unlanded:
+   `python3 tools/coordination_open_check.py --landed BRANCH ...` gives
+   each one a verdict from the repository. A thread's last status line goes
+   stale the moment someone else merges its work. A branch landed as one
+   squashed commit reads as unlanded; a merged pull request from it settles
+   that.
+4. **Write the result into "Open for the Person",** each line with the
+   thread's link: a question still waiting; a branch with work truly not
+   landed; a question since answered or overtaken, marked so, with what
+   overtook it; and, apart, the threads that are finished and ready to
+   archive. A thread still in the middle of work goes in the workers table
+   and learns the coordinator's address when it next has work.
+5. **Archive nothing and answer nothing.** The person answers from the one
+   list, and a thread is archived on their word.
+
+**What the person should expect when they say it where threads are already
+open:** the introduction; a line saying how many threads were found and
+what could not be seen; a few minutes while each thread's last message is
+read; then one message with the list (what still waits on them, what is not
+yet landed, what was overtaken and by what, what is ready to archive, each
+linked to its thread) and the setup's questions. Their existing threads are
+not touched. Once they have answered, the files land and the coordinator
+starts.
+
+**Every question the conversation thread puts to the person comes with the
+exact words that answer it,** what each answer costs and how long it takes,
+so that a reply can be those words and nothing more.
 
 **Three kinds of session, and each talks to one neighbour.**
 
@@ -188,6 +245,14 @@ on each coordinator remembering.
 Alex, 2026-11-30, asked whether the arrangement was in the shared practices
 and how to turn it on in another repository that predates it.
 
+**The same night, a thread's last status line was taken for the state of
+its branch.** The line said the work was unlanded; another session had
+merged it since, and the branch was reported to the person as waiting when
+nothing was. The gathering step reads ancestry for that reason. Alex then
+asked whether a newly installed repository would be told the arrangement
+exists, and what saying the command does to the threads already open; the
+introduction and the gathering step answer those.
+
 ## Install
 The four starter files arrive with the practice
 ([practice-carries-its-files](practice-carries-its-files.md)), under
@@ -201,10 +266,15 @@ The four starter files arrive with the practice
 | [successor-prompt.md](https://github.com/alex137/BestPractice/blob/staging/templates/coordinator/successor-prompt.md) | each later coordinator's opening message |
 
 **A repository with work already under way** turns it on the same way. The
-session that sets it up lists the sessions already running as workers in the
-handover file, moves the person's standing instructions into the standing
-rules with their words and dates where the repository records them, and
-marks as unquoted any it can only paraphrase.
+session that sets it up gathers the open threads as Detail says, moves the
+person's standing instructions into the standing rules with their words and
+dates where the repository records them, and marks as unquoted any it can
+only paraphrase.
+
+The introduction,
+[INTRODUCTION.md](https://github.com/alex137/BestPractice/blob/staging/templates/coordinator/INTRODUCTION.md),
+arrives beside the starter files and is shown from where it is, never
+copied into the repository.
 
 It needs a harness in which one session can create, message, read and
 archive another. Where that is missing the person carries the messages, and
@@ -215,4 +285,6 @@ One part is checked mechanically:
 which arrives with the practice, compares the branches holding unlanded work
 with the handover file's "Open for the Person" section. It sees branches,
 not questions; a question reaches the list only through a worker's report.
+Its `--landed` form gives a named branch its verdict. Listing the sessions
+is not a tool: only a session can ask the harness for them.
 For the rest, the handover file is what a reviewer reads.
