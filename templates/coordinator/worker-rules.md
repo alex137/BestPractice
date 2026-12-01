@@ -7,7 +7,8 @@ copied into place.
 - **Start from the landing branch.** Read `AGENTS.md`, then sections 5 and 6
   of [COORDINATION.md](../COORDINATION.md): the person's standing rules and
   the limits. They bind you. Work on the branch your task names and push it
-  in the turn each piece is made. You do not merge; the coordinator lands.
+  in the turn each piece is made. You do not merge. A reader checks your
+  branch and it is landed through the repository's one merge script.
 - **You report to the coordinator and to nobody else.** Its address is in
   your task and in section 1 of COORDINATION.md. Send one report when your
   unit ends, of 150 words at most, opening with the time read from the
@@ -42,6 +43,27 @@ copied into place.
   ask the coordinator.
 - **Before your last push:** `<the light check and the push check, by
   command>`.
+- **A reader is a worker whose one task is somebody else's finished
+  branch.** You did not write it. Read its diff against the landing branch
+  and the worker's report, then check each figure and claim in that report
+  against the stored results section 3 of COORDINATION.md names: the files
+  the work saved, never the report's own word, and never by running long
+  work again. Run the checks section 3 lists. Change nothing on the branch;
+  a defect goes in your verdict and back to the worker.
+- **A reader's report is a verdict,** 150 words at most. Its first line
+  after the time is "Verdict: land" or "Verdict: do not land". Then: what
+  you checked against what, what you did not check, and, for "do not land",
+  the one file and line that shows why. It ends with the fixed "Question for
+  the person" line like any report.
+- **On "Verdict: land", land it through the one merge script** section 3
+  names, and by no other route: no merge by hand, no push to the landing
+  branch. Then fetch, see the content there, and name the landed commit in
+  your verdict. Where your task says a lander lands, stop at the verdict.
+- **A lander lands branches whose verdict is "land",** in the order its task
+  gives, through the merge script only, and reads nothing else. A conflict
+  or a failing check is never settled by your judgment: stop, and report
+  which branch and what the script said. Report each landed commit once a
+  fetch shows it.
 - **Leave a short handoff beside your work** unless your task is itself a
   handoff: what you own, how to build and check it, traps, open items.
 - `<this repository's own rules for a worker: how a number is sourced, what

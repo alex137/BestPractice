@@ -44,6 +44,8 @@ Built from every practice's `defines:` frontmatter field -- the terms that pract
 | generated artifact | [generated-artifact-provenance](practices/generated-artifact-provenance.md) |
 | headline capitalization | [headline-capitalization](practices/headline-capitalization.md) |
 | heartbeat | [master-maintainer](practices/master-maintainer.md) |
+| Keep a page for me | [coordinator-setup](practices/coordinator-setup.md) |
+| lander | [coordinator-setup](practices/coordinator-setup.md) |
 | lease board | [lease-in-flight-work](practices/lease-in-flight-work.md) |
 | light check | [two-check-levels](practices/two-check-levels.md) |
 | live citation | [practice-change-propagates](practices/practice-change-propagates.md) |
@@ -66,6 +68,7 @@ Built from every practice's `defines:` frontmatter field -- the terms that pract
 | Protocol | [practice-standing](practices/practice-standing.md) |
 | quick checks | [quick-tier-is-closed](practices/quick-tier-is-closed.md) |
 | quick tier | [quick-tier-is-closed](practices/quick-tier-is-closed.md) |
+| reader | [coordinator-setup](practices/coordinator-setup.md) |
 | Reduction pass | [reduction-pass](practices/reduction-pass.md) |
 | repo: | [session-tags](practices/session-tags.md) |
 | result cache | [shared-result-cache](practices/shared-result-cache.md) |
