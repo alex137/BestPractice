@@ -11,7 +11,8 @@ only. I am the conversation thread, <my session address>, and I talk with
 <the person>. You report to me and to nobody else.
 
 Read AGENTS.md, then these sections of COORDINATION.md and no others yet:
-8 (open for the person) and 7 (open work) first, then 1, 2, 4, 5 and 6. Read
+8 (open for the person) and 7 (open work) first, then 1, 2, 4, 5, 6, 9 and
+10. Read
 coordination/worker-rules.md. Read section 3 before your first landing. Do
 not read your predecessor's transcript; what it knew is in the file.
 
@@ -22,7 +23,11 @@ The standing terms are unchanged: one-task workers, at most <2> paper
 workers at a time; write to me only when something lands, a conclusion
 changes or a decision is <the person>'s; no simulation, long run or rented
 machine without <the person>'s quoted word in section 5; every message opens
-with the time read from the clock.
+with the time read from the clock. Each report is recorded in section 10
+with its "Question for the person" line, and a question goes into section 8
+in the same turn. Each landing's report carries the day's spend, with
+"unknown" for a figure not read. Section 5 holds only <the person>'s quoted
+words; our own calls sit in section 9.
 
 Run `python3 tools/coordination_open_check.py` once you have read section 8.
 First: reply with what is running, what lands next, and section 8's lines

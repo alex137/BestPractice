@@ -1,11 +1,20 @@
 #!/usr/bin/env python3
 """Contract: reads the handover file and git's list of remote branches, writes nothing; exits 1 naming each
 branch with work not on the landing branch that the handover file's "Open for the Person" section does not
-name, 2 when the file, the section or the branch list cannot be read, 0 only when every such branch is named.
+name, each recorded worker report whose question that section does not carry, and each entry in the person's
+decision list without quoted words and a date; 2 when the file, the section or the branch list cannot be
+read; 0 only when none of those is found.
 
 A coordinator runs it before a handover and before archiving a worker (practice: coordinator-setup), so that
-"no unlanded branch goes unrecorded" does not rest on memory. It cannot see a question a worker asked; those
-reach the section through the worker's report.
+"no unlanded branch and no worker's question goes unrecorded" does not rest on memory.
+
+What it reads for questions is the "Worker Reports" table: one row a report, with the report's mark (R1, R2)
+and its closing line, "Question for the person: ..." or "Question for the person: none". A row whose question
+is not "none" needs its mark under "Open for the Person"; a row with no such line at all is refused, because
+the report was recorded without one. What it still cannot see: a report the coordinator never recorded, a
+question a worker asked outside that line, whether the copied question says what the worker asked, and
+whether a row that has left the table left because the person answered. A handover file with no "Worker
+Reports" section predates the table: the check says the questions were not checked and does not fail for it.
 
     python3 tools/coordination_open_check.py                      # COORDINATION.md, the landing branch
     python3 tools/coordination_open_check.py --file PATH --landing BRANCH --days 14
@@ -14,6 +23,14 @@ reach the section through the worker's report.
 A branch counts when its tip is not an ancestor of the landing branch and its last commit is within --days
 (default 14, a flag and not a rule: old branches predate the arrangement; --days 0 reads every branch).
 A branch named in the "Workers Running Now" section is running, not stranded, and is not reported.
+
+    python3 tools/coordination_open_check.py --waiting [DIR ...]
+
+--waiting is the read behind "What's waiting for me?" (practice: administrator-requests). For this checkout
+and each directory named, it prints the lines under "Open for the Person" of that repository's handover file
+as one table (repository, item, since, link, the words that answer it), then names each directory it could
+not read and why. It reads only the directories it is given: a repository with no checkout here is read by
+the session and added by hand, or named as not read. Exit 0; 2 when nothing at all could be read.
 
     python3 tools/coordination_open_check.py --landed BRANCH [BRANCH ...]
 
@@ -34,7 +51,14 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OPEN_HEADING = re.compile(r"^#+\s*(?:\d+\.\s*)?open for the person\b", re.I)
 RUNNING_HEADING = re.compile(r"^#+\s*(?:\d+\.\s*)?workers running now\b", re.I)
+REPORTS_HEADING = re.compile(r"^#+\s*(?:\d+\.\s*)?worker reports\b", re.I)
+PERSON_HEADING = re.compile(r"^#+\s*(?:\d+\.\s*)?(?:standing rules|decisions) from the person\b", re.I)
 HEADING = re.compile(r"^#+\s")
+QUESTION = re.compile(r"question for the person\s*:\s*(.*)", re.I)
+MARK = re.compile(r"\bR\d+\b")
+QUOTED = re.compile(r"[\"\u201c][^\"\u201d]{2,}[\"\u201d]")
+DATED = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+PLACEHOLDER = re.compile(r"`?<[^<>\n]+>`?")
 
 
 def section(text, heading):
@@ -58,6 +82,91 @@ def unrecorded(branches, text):
         raise LookupError('no "Open for the Person" section')
     known = open_part + "\n" + (section(text, RUNNING_HEADING) or "")
     return [b for b in branches if not re.search(r"(?<![\w./-])" + re.escape(b) + r"(?![\w/-])", known)]
+
+
+def cells(line):
+    return [c.strip() for c in line.strip().strip("|").split("|")]
+
+
+def unasked(text):
+    """Problems with recorded reports' questions; None when the file has no Worker Reports section."""
+    reports = section(text, REPORTS_HEADING)
+    if reports is None:
+        return None
+    open_part = section(text, OPEN_HEADING) or ""
+    out = []
+    for line in reports.splitlines():
+        if not line.lstrip().startswith("|") or PLACEHOLDER.search(line):
+            continue
+        row = cells(line)
+        mark = MARK.search(row[0]) if row else None
+        if not mark:                                       # the header row and its rule
+            continue
+        asked = QUESTION.search(line)
+        if not asked:
+            out.append(f'report {mark.group()} is recorded without its "Question for the person:" line; '
+                       "ask the worker for it")
+            continue
+        words = asked.group(1).split("|")[0].strip(" `*.")
+        if words.lower() in ("none", ""):
+            if not words:
+                out.append(f'report {mark.group()} has an empty "Question for the person:" line; '
+                           'it says a question or "none"')
+            continue
+        if not re.search(r"\b" + mark.group() + r"\b", open_part):
+            out.append(f'report {mark.group()} asks the person a question and no line under '
+                       f'"Open for the Person" carries {mark.group()}')
+    return out
+
+
+def unquoted(text):
+    """Entries in the person's own list that lack their quoted words or a date."""
+    part = section(text, PERSON_HEADING)
+    out = []
+    for entry in re.split(r"\n(?=- )", part or ""):
+        if not entry.startswith("- ") or PLACEHOLDER.search(entry):
+            continue
+        if not (QUOTED.search(entry) and DATED.search(entry)):
+            label = " ".join(entry[2:].split())[:60]
+            out.append(f'the person\'s list has an entry without their quoted words and a date: "{label}"; '
+                       "until they say it, it belongs with the working calls")
+    return out
+
+
+def waiting_rows(text):
+    """(item, since, link, answer) for each line under Open for the Person, down to the ready-to-archive list."""
+    part = section(text, OPEN_HEADING)
+    if part is None:
+        raise LookupError('no "Open for the Person" section')
+    rows = []
+    for entry in re.split(r"\n(?=- )", part.split("**Ready to archive")[0]):
+        if not entry.startswith("- ") or PLACEHOLDER.search(entry):
+            continue
+        entry = " ".join(entry[2:].split())
+        since = re.search(r"since\s+`?(\d{4}-\d{2}-\d{2})", entry)
+        link = re.search(r"https?://[^\s)>`]+", entry)
+        answer = re.search(r"answer with\s*[\"\u201c]([^\"\u201d]+)[\"\u201d]", entry, re.I)
+        rows.append((entry.replace("|", "/"), since.group(1) if since else "not said",
+                     link.group() if link else "none given", answer.group(1) if answer else "not said"))
+    return rows
+
+
+def waiting_report(dirs, name):
+    """Print one table across the handover files of this checkout and each directory named."""
+    table, unread = [], []
+    for folder in [ROOT, *(pathlib.Path(d).resolve() for d in dirs)]:
+        try:
+            rows = waiting_rows((folder / name).read_text(encoding="utf-8"))
+        except (OSError, LookupError) as err:
+            unread.append(f"{folder.name}: {err.strerror if isinstance(err, OSError) else err}")
+            continue
+        table += [(folder.name, *row) for row in rows] or [(folder.name, "nothing waiting", "", "", "")]
+    print("| Repository | Item | Since | Link | Words that answer it |\n|---|---|---|---|---|")
+    for row in table:
+        print("| " + " | ".join(row) + " |")
+    print("\nCould not read: " + ("; ".join(unread) if unread else "nothing; every directory given was read") + ".")
+    print("Read only the directories named above. A repository with no checkout here is not in this table.")
+    return 0 if table else 2
 
 
 def git(*args):
@@ -132,7 +241,25 @@ def self_test():
         pass
     else:
         raise AssertionError("a file with no section was read as complete")
-    print("coordination_open_check self-test: recorded branches pass; a stranded one, a wrong-section one, "
+    reports = (text + "- R2, `claude/held`: which of two, since 2026-01-02; answer with \"the first\"\n"
+               "## 10. Worker Reports\n| Report | Question |\n|---|---|\n"
+               "| R1 | Question for the person: none |\n| R2 | Question for the person: which of two? |\n")
+    assert unasked(text) is None and unasked(reports) == []
+    assert "R3 asks" in unasked(reports + "| R3 | Question for the person: may it run? |\n")[0]
+    assert "without its" in unasked(reports + "| R4 | landed, nothing else said |\n")[0]
+    assert "empty" in unasked(reports + "| R5 | Question for the person: |\n")[0]
+    assert unasked(reports + "| `<R1>` | `<Question for the person: ...>` |\n") == []     # a starter row
+    person = '## 5. Standing Rules From the Person\n- **Hold it (A, 2026-01-02:** "hold that run"**).** Held.\n'
+    assert unquoted(person) == [] and unquoted(text) == []
+    assert len(unquoted(person + "- **Use the small one.** Agreed in passing.\n")) == 1
+    assert len(unquoted(person + '- **Undated.** "do it"\n')) == 1
+    assert waiting_rows(reports) == [("unlanded branch `claude/held`: waits on a yes", "not said", "none given",
+                                      "not said"),
+                                     ('R2, `claude/held`: which of two, since 2026-01-02; answer with "the first"',
+                                      "2026-01-02", "none given", "the first")]
+    print("coordination_open_check self-test: a report's question with no line, a report with no question "
+          "line, an empty one and an unquoted or undated entry in the person's list are each caught; "
+          "recorded branches pass; a stranded one, a wrong-section one, "
           "a prefix and a missing section are each caught; the four --landed verdicts read as written")
     return 0
 
@@ -144,10 +271,14 @@ def main(argv=None):
     parser.add_argument("--days", type=int, default=14)
     parser.add_argument("--landed", nargs="+", metavar="BRANCH",
                         help="say for each branch whether its work is on the landing branch; reads no file")
+    parser.add_argument("--waiting", nargs="*", metavar="DIR",
+                        help='one table of "Open for the Person" across this checkout and each DIR')
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
     if args.self_test:
         return self_test()
+    if args.waiting is not None:
+        return waiting_report(args.waiting, args.file)
     path = ROOT / args.file
     try:
         text = "" if args.landed else path.read_text(encoding="utf-8")
@@ -162,14 +293,24 @@ def main(argv=None):
             return landed_report(args.landed, landing)
         branches = unlanded(landing, args.days)
         missing = unrecorded(branches, text)
+        questions = unasked(text)
+        other = (questions or []) + unquoted(text)
     except (OSError, RuntimeError, LookupError) as err:
         print(f"coordination_open_check: could not check, so nothing is confirmed: {err}", file=sys.stderr)
         return 2
     for name in missing:
         print(f'{args.file}: branch {name} has work not on {landing} and no line under "Open for the Person"')
+    for line in other:
+        print(f"{args.file}: {line}")
     if not missing:
         print(f"coordination_open_check: {len(branches)} branch(es) with work not on {landing}, each one named")
-    return 1 if missing else 0
+    if questions is None:
+        print(f'coordination_open_check: {args.file} has no "Worker Reports" section, so workers\' questions '
+              "were NOT checked; add the section from the starter file")
+    elif not questions:
+        print("coordination_open_check: every recorded report's question is on the list; a report never "
+              "recorded, or a question asked outside its closing line, cannot be seen from here")
+    return 1 if missing or other else 0
 
 
 if __name__ == "__main__":
