@@ -601,6 +601,14 @@
     {
       "looking_for": "Whether Precedent can make sessions start warm by sharing one opening across people, how each provider's prompt cache works, and what the opening costs",
       "go_to": "[spec/SHARED_OPENINGS.md](spec/SHARED_OPENINGS.md); its figures come from [spec/shared_openings_figures.py](spec/shared_openings_figures.py), and the provider pages it quotes are stored under [spec/shared-openings-sources/](spec/shared-openings-sources/)"
+    },
+    {
+      "looking_for": "How one thread talks with the person while a coordinator runs the workers, and how to turn that on in a repository",
+      "go_to": "[practices/coordinator-setup.md](practices/coordinator-setup.md) — say \"Set up a coordinator\"; starter files in [templates/coordinator/](templates/coordinator/); the check that no unlanded branch goes unlisted is [tools/coordination_open_check.py](tools/coordination_open_check.py)"
+    },
+    {
+      "looking_for": "The sections and fields a registry of design choices must have, and the check for one",
+      "go_to": "[spec/REGISTRY_SHAPE.md](spec/REGISTRY_SHAPE.md) — starter at [templates/registry/registry.json](templates/registry/registry.json), `python3 tools/registry_shape.py FILE`"
     }
   ]
 }
