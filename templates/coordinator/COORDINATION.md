@@ -19,8 +19,10 @@ so the numbers and headings stay as they are.
   coordinator sets this each time the conversation thread passes their words
   down. The digest of calls made while they were away, and the page, are
   both reckoned from it.
-- **The page of what needs the person** is `<its address, or "off">`. Off
-  until the person says "Keep a page for me".
+- **The page of what needs the person** is `<its address>`, kept from setup
+  onward. The person says "Stop the page" to turn it off and "Keep a page
+  for me" to turn it back on; when it is off, this line says so and since
+  when.
 - **The conversation thread** is `<session address>`. It talks with the
   person and with the coordinator, and with nobody else. It sends the
   coordinator one message a turn, complete in itself. Before it tells the
@@ -71,7 +73,7 @@ open, never in a task.
 | A coordinator quiet longer than | 60 minutes is replaced, not woken | starter value, 2026-12-01, the harness keeping a session's context ready for about an hour as of that date; `<confirm or change>` |
 | Current state is at most | 120 words, in one paragraph | starter value, 2026-12-01; `<confirm or change>` |
 | The digest of calls is owed when the person has been away | 4 hours | starter value, 2026-12-01; `<confirm or change>` |
-| The page is refreshed | `<off, or at each landing>`; one refresh cost `<what the first refresh was read to cost, or "not read yet">` | `<who, when>` |
+| The page is refreshed | at each landing, unless the person has stopped it; one refresh cost `<what the first refresh was read to cost, or "not read yet">` | `<who, when>` |
 | Paper workers at one time | 2 | starter value, 2026-11-30; `<confirm or change>` |
 | A worker's report | 150 words at most | starter value, 2026-11-30; `<confirm or change>` |
 | Spend ceiling, a long run | `<amount>` | `<who, when>` |

@@ -5,19 +5,19 @@ tier:        on-demand
 severity:    default
 applies_to:  ["**"]
 applies_to_why: "A way of arranging sessions, turned on by a phrase in a message; no file path reaches it. Its own files (the handover file, the worker rules) are named by the repository that adopts it, so no glob written here would be true everywhere. Decided: 2026-11-30, when the practice landed."
-occasion:    "a person says \"Set up a coordinator\", or plainly asks for one session to run the others so that they talk with only one thread; or says \"Keep a page for me\", or plainly asks for one page of what needs their attention"
+occasion:    "a person says \"Set up a coordinator\", or plainly asks for one session to run the others so that they talk with only one thread; or says \"Stop the page\" or \"Keep a page for me\", or plainly asks to turn off or on the page of what needs their attention"
 gates:       []
 index_clause: "one thread talks, one coordinator tasks one-task workers; starter files in place"
 checked_by:  null
 ships:       ["tools/coordination_open_check.py", "tools/coordination_status.py", "templates/coordinator/COORDINATION.md", "templates/coordinator/worker-rules.md", "templates/coordinator/coordinator-prompt.md", "templates/coordinator/successor-prompt.md", "templates/coordinator/INTRODUCTION.md"]
-defines:     ["Set up a coordinator", "Keep a page for me", "conversation thread", "coordinator", "paper worker", "reader", "lander"]
-command:     {"Set up a coordinator": "Explain the arrangement, gather the threads already open into one list, put the coordinator's files into this repository and start one session that hands out the work, has it checked and landed, and reports to the thread you talk with.", "Keep a page for me": "Keep one private page, for this repository only, of what needs your attention, rebuilt each time work lands; say what a rebuild costs."}
+defines:     ["Set up a coordinator", "Stop the page", "Keep a page for me", "conversation thread", "coordinator", "paper worker", "reader", "lander"]
+command:     {"Set up a coordinator": "Explain the arrangement, gather the threads already open into one list, put the coordinator's files into this repository and start one session that hands out the work, has it checked and landed, and reports to the thread you talk with.", "Stop the page": "Stop rebuilding the page of what needs your attention, which a coordinator setup keeps from the start; the address stays, with the last page on it.", "Keep a page for me": "Turn that page back on: one private page, for this repository only, rebuilt each time work lands; say what a rebuild costs."}
 status:      active
 in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-11-30"
-approved_by: "Alex, 2026-11-30: \"I like the interface coordinator architecture we have here? is that in best practice?\", then, to the proposal to write it in, \"Yes, write the coordinator setup and registry shape into BestPractice\"; the open-for-the-person guard the same day: \"fix the bestpractice on this inferface and orchestrator pattern to prevent this in the future when others use this pattern?\"; the introduction and the gathering of existing threads the same day: \"Yes, add the introduction and the adopt step.\"; five additions the same day (a question line a check can read, one waiting list across repositories, a spend line, a thread that batches and checks, two decision lists), asked for with \"Any other suggestions here to make this really great?\" and released with \"Yes, add all five suggestions.\"; Alex, 2026-12-01, one repository only (decided) and seven changes proposed to him (assented), with the page: \"what's waiting for me should only be the repo in which it is working. I don't want cross-repo contamination. Yes, I like your ideas here too. Do you want to have it maintain an artifact of all the things I should be paying attention to so I don't have to read through a blizzard of messages that accumulate overnight or is that too much overhead?\""
+approved_by: "Alex, 2026-11-30: \"I like the interface coordinator architecture we have here? is that in best practice?\", then, to the proposal to write it in, \"Yes, write the coordinator setup and registry shape into BestPractice\"; the open-for-the-person guard the same day: \"fix the bestpractice on this inferface and orchestrator pattern to prevent this in the future when others use this pattern?\"; the introduction and the gathering of existing threads the same day: \"Yes, add the introduction and the adopt step.\"; five additions the same day (a question line a check can read, one waiting list across repositories, a spend line, a thread that batches and checks, two decision lists), asked for with \"Any other suggestions here to make this really great?\" and released with \"Yes, add all five suggestions.\"; Alex, 2026-12-01, one repository only (decided) and seven changes proposed to him (assented), with the page: \"what's waiting for me should only be the repo in which it is working. I don't want cross-repo contamination. Yes, I like your ideas here too. Do you want to have it maintain an artifact of all the things I should be paying attention to so I don't have to read through a blizzard of messages that accumulate overnight or is that too much overhead?\"; then, the same morning, as relayed by the conversation thread (decided): \"The page should be on by default.\""
 strength:    assented
 ---
 ## Rule
@@ -66,9 +66,9 @@ with the words that overrule it.
 **The person's decisions, quoted and dated, are kept apart from the
 sessions' own calls.** Nothing crosses without the person's words.
 
-**"Keep a page for me" turns on one generated page of what needs the
-person,** republished at one private address at each landing. It is off
-until they say so.
+**Setup keeps one generated page of what needs the person,** republished
+at one private address at each landing. "Stop the page" turns it off and
+"Keep a page for me" turns it back on.
 
 ## Detail
 **What "Set up a coordinator" does, in order.** The session shows the
@@ -77,8 +77,10 @@ below. It copies the four starter files out of `templates/coordinator/` (the
 handover file to the repository's root under its own name, the worker rules
 to a `coordination` folder), fills in what the repository already answers,
 and asks the person for the limits it cannot read, in the same message that
-shows them the gathered list. It lands the files and hands back the
-coordinator's opening prompt, filled in.
+shows them the gathered list. It lands the files, builds the page of what needs the person from the
+handover file, publishes it as a private artifact, records its address in
+the file and gives the person the link. It hands back the coordinator's
+opening prompt, filled in.
 
 **The introduction is one file, shown at two moments and no others.**
 [INTRODUCTION.md](https://github.com/alex137/BestPractice/blob/staging/templates/coordinator/INTRODUCTION.md)
@@ -276,9 +278,11 @@ overruling words: `python3 tools/coordination_status.py --away` prints them.
 The size is the judgment of whoever made the call; the tool only sorts on
 it. A call with no size or no date is still listed, last.
 
-**One page of what needs the person, when they ask for it.** "Keep a page
-for me", or a yes to the question at setup, turns it on; until then nothing
-is built. `python3 tools/coordination_status.py --page OUT.html` builds one
+**One page of what needs the person, kept from setup onward.** Where the
+arrangement is on, the page is on: setup builds and publishes the first one
+without being asked, and each landing refreshes it. "Stop the page" turns it
+off: nothing more is built, and the address keeps the last page. "Keep a
+page for me" turns it back on. `python3 tools/coordination_status.py --page OUT.html` builds one
 self-contained HTML page from the handover file alone: what is open for the
 person with the answering words; the calls made while they were away with
 the overruling words; what landed since they last wrote, a line and a link
@@ -298,10 +302,13 @@ when it did, the reply opens with the link. **It is one repository's page.**
 one publish. The tool run is a command. The publish is where the cost is: a
 harness that makes a session read a file before publishing it charges the
 conversation thread for the page's whole length at every landing, and the
-tool prints that length in bytes each time. No project had measured a
-refresh as of 2026-12-01, so no figure is given here; the
-thread reads what the first refresh cost, tells the person, and records it
-on the page's row in Limits. The person turns the page off by saying so.
+tool prints that length in bytes each time. Measured on the starter
+handover file as of 2026-12-01: the tool ran in about a twentieth of a second and wrote
+1,745 bytes. A real file's page is longer, since each open question, call,
+landing and running session adds a line. What a refresh costs in money had
+not been measured on any project by that date; the thread reads what the
+first one cost, tells the person, and records it on the page's row in
+Limits.
 
 **The coordinator is replaced before its context grows costly.** The handover
 file declares the size at which that happens. The conversation thread reads
@@ -483,8 +490,10 @@ state and the digest each answer one of those.
 added the night before as one of the five. Alex, 2026-12-01: "what's waiting
 for me should only be the repo in which it is working. I don't want
 cross-repo contamination." He then asked whether a page of what needed his
-attention was worth its overhead, which is why the page is off until asked
-for and says what it costs.
+attention was worth its overhead. It first landed off until asked for; he
+answered the same morning, "The page should be on by default.", so setup
+keeps it from the start, one phrase stops it, and the practice says what a
+refresh costs.
 
 ## Install
 The four starter files arrive with the practice
