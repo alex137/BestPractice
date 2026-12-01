@@ -110,7 +110,7 @@ words, at the length it earns.**
 When a person says one of these, or plainly asks for what it does:
   "What's waiting for me?" / "Add project members": administrator-requests — list what waits, with stakes and collisions; or guide adding a member
   "Archive" / "Archive?": archive-status-check — check pending; archive if clear, else say what isn't
-  "Set up a coordinator" / "Keep a page for me": coordinator-setup — one thread talks, one coordinator tasks one-task workers; starter files in place
+  "Set up a coordinator" / "Stop the page" / "Keep a page for me": coordinator-setup — one thread talks, one coordinator tasks one-task workers; starter files in place
   "My options": my-options — every real option, plainer, costs said flatly, your pick and why
   "Drop it": park-it — mark the item `parked` now; never raise it unprompted again
   "Simple please": plain-words — say it as you would out loud; same substance
