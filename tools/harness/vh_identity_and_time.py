@@ -2551,10 +2551,16 @@ def check_repo_declared_zone_comes_first():
     after the person's zone, so one repository's records and "done around"
     times moved with whoever was working in it.
 
-    The controls are the two cases that must not change: a repository that
-    declares only a fallback still gives way to the person's zone
+    Later the same day, as relayed by the thread he was talking to: "all
+    repos need a timezone because work needs to be coordinated across their
+    users." So a repository with no `timezone` is owed the one question
+    even while a fallback or a person's zone answers for the stamp, and the
+    session check reports it as a failing row.
+
+    The control is the case that must not change: a repository that
+    declares only a fallback still stamps in the person's zone
     (check_person_zone_wins_in_a_shared_rooted_session pins the hook's side
-    of that), and a declared fallback is applied without a question."""
+    of that)."""
     import tempfile
     BA, NY, MAD = 'America/Argentina/Buenos_Aires', 'America/New_York', 'Europe/Madrid'
     tool = ROOT / 'tools' / 'precedent_time.py'
@@ -2597,11 +2603,33 @@ def check_repo_declared_zone_comes_first():
         cases.append(("the repository's declared zone wins over the person's "
                       'own and over TZ', f'zone: {MAD} ' in out))
         _, out, _ = run({'fallback_timezone': NY}, with_person)
-        cases.append(("control: a repository declaring only a fallback gives "
-                      "way to the person's zone", f'zone: {BA} ' in out))
+        cases.append(("control: a repository declaring only a fallback still "
+                      "stamps in the person's zone", f'zone: {BA} ' in out))
+        cases.append(("and is still owed the one question: a person's zone "
+                      'does not stand in for the declaration', 'ASK ONCE' in out))
         _, out, _ = run({'fallback_timezone': MAD}, nobody)
-        cases.append(('control: a declared fallback is applied and nobody is asked',
+        cases.append(('a fallback alone is applied to the stamp, and the '
+                      'question is still owed',
+                      f'zone: {MAD} ' in out and 'ASK ONCE' in out))
+        _, out, _ = run({'timezone': MAD}, nobody)
+        cases.append(('a declared zone is not asked about again',
                       f'zone: {MAD} ' in out and 'ASK ONCE' not in out))
+        import precedent_session_check as psc
+        repo = tmp / 'repo'
+        (repo / 'precedent.json').write_text(
+            json.dumps({'fallback_timezone': NY}), encoding='utf-8')
+        _, ok_, detail = psc._zone_declared_row(repo)
+        cases.append(('the session check reports a repository with no declared '
+                      'zone as a failing row whose remedy is to ask and declare',
+                      ok_ is False and '--declare' in detail and 'Ask the person' in detail))
+        (repo / 'precedent.json').write_text(
+            json.dumps({'timezone': 'Nowhere/Town'}), encoding='utf-8')
+        cases.append(('a name that is not a zone is not a declaration',
+                      psc._zone_declared_row(repo)[1] is False))
+        (repo / 'precedent.json').write_text(
+            json.dumps({'timezone': MAD}), encoding='utf-8')
+        cases.append(('and passes one that declares it',
+                      psc._zone_declared_row(repo)[1:] == (True, MAD)))
         _, out, _ = run({'format_version': 1}, nobody)
         cases.append(('with nothing declared the stamp still carries an offset '
                       'and the bare run says to ask once, never to guess',

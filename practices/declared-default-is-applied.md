@@ -17,7 +17,7 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-09-14"
-approved_by: "Morgan, 2026-09-14"
+approved_by: "Morgan, 2026-09-14; a repository's time zone asked for once: Alex, 2026-12-01, as relayed by the thread he was talking to"
 strength:    decided
 ---
 ## Rule
@@ -30,6 +30,13 @@ to correct it. Name it in passing if the sentence is already being written —
 to undo:** something published under their name, something destructive,
 something at a security boundary. Cheap and reversible is the whole test, and
 a timezone, a register, a filename convention are all cheap.
+
+**A repository's time zone is asked for once, since 2026-12-01.** The
+default zone is still applied to every stamp, and a repository that has not
+declared its own is asked which one its users coordinate on
+([timestamps-carry-offset](timestamps-carry-offset.md)); Alex, that day:
+"all repos need a timezone because work needs to be coordinated across
+their users."
 
 **Say once, in the document they will still have next month, where the value
 lives and how to change it.** A person who never reads that page has lost

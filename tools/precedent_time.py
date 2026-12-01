@@ -55,13 +55,18 @@ registry-source-of-truth).
   5. precedent.json's `fallback_timezone` — THIS REPOSITORY's declared fallback
   6. America/New_York — the engine's own last resort
 
-WHEN NOTHING IS DECLARED AT ALL -- no rung above 6 answers -- the stamp still
-carries rung 6's offset, because a stamp without one is the bug, and the
-session ASKS THE PERSON ONCE which zone this repository uses and writes the
-answer with `--declare`. `undeclared()` says when that is so and the bare run
-prints the ask. A zone is never guessed from a person's name, an address or
-the hour a message arrived. A declared `fallback_timezone` is a declaration:
-it is applied and nobody is asked (practice: declared-default-is-applied).
+EVERY REPOSITORY DECLARES ONE (rung 1a), since later the same day. Alex,
+2026-12-01, as relayed by the thread he was talking to: "all repos need a
+timezone because work needs to be coordinated across their users."
+(strength: decided). Where a repository declares none, the stamp still
+carries an offset, from whichever rung below answers, because a stamp
+without one is the bug; and the session ASKS THE PERSON ONCE which zone the
+repository's users coordinate on and writes the answer with `--declare`.
+`undeclared()` says when that is owed, the bare run prints the ask, and
+precedent_session_check.py reports it as a failing row. A zone is never
+guessed from a person's name, an address or the hour a message arrived. A
+`fallback_timezone` or a person's own zone keeps the stamps orderable
+meanwhile and does not stand in for the declaration.
 
 Rungs 5 and 6 are a decision, not a guess. Morgan, 2026-09-09, asked for a
 real offset rather than UTC-because-nobody-said — *"if you can't find/get my
@@ -145,6 +150,11 @@ FALLBACK_OFFSET = datetime.timezone(datetime.timedelta(hours=-5), 'EST')
 REPO_DECLARED = "this repository's declared zone (`timezone` in precedent.json)"
 ENGINE_FALLBACK = ('the engine fallback (no zone was found, and this repo '
                    'declared none)')
+
+ASK = ('this repository declares no time zone of its own. Ask the person '
+       'which zone its users coordinate on, then run '
+       '`python3 tools/precedent_time.py --declare Area/City`. Never guess it '
+       'from a name or from when a message arrived.')
 
 _USER_CONFIG = '~/.config/precedent/config.json'
 
@@ -240,9 +250,20 @@ def resolved(root=None):
 
 
 def undeclared(root=None):
-    """True when no repository, person or override declared a zone, so the
-    stamp is the engine's last resort and the person is owed one question."""
-    return resolved(root)[2] == ENGINE_FALLBACK
+    """True when this repository declares no zone of its own (`timezone`
+    in precedent.json, loadable), so the person is owed one question --
+    whichever lower rung is keeping the stamps orderable meanwhile."""
+    root = pathlib.Path(root or os.environ.get('CLAUDE_PROJECT_DIR') or os.getcwd())
+    name = _repo_declared_zone(root)
+    if not name:
+        return True
+    if ZoneInfo is None:
+        return False
+    try:
+        ZoneInfo(name.strip())
+    except Exception:
+        return True
+    return False
 
 
 def declare(name, root=None):
@@ -392,12 +413,8 @@ def main(argv=None):
     print(value)
     if not args.quiet:
         print(f'  zone: {name} -- from {source}', flush=True)
-        if source == ENGINE_FALLBACK:
-            print('  ASK ONCE: nobody has declared a zone here. Ask the person '
-                  'which zone this repository uses, then run '
-                  '`python3 tools/precedent_time.py --declare Area/City`. '
-                  'Never guess it from a name or from when a message arrived.',
-                  flush=True)
+        if undeclared():
+            print('  ASK ONCE: ' + ASK, flush=True)
     return 0
 
 

@@ -1034,6 +1034,7 @@ def checks(offline=False):
     out.append(_sources_addressed_row())
     out.append(_off_base_sources_row())
     out.append(_landing_row())
+    out.append(_zone_declared_row())
     out.append(_private_repos_listed_row())
     out.extend(_session_load_rows())
     # 14. A declared set that has retired itself.
@@ -1208,6 +1209,26 @@ def _private_repos_listed_row():
                          f'session without the clone would let the name '
                          f'through: add {", ".join(missing)} to {where} '
                          f'and commit it there')
+
+
+def _zone_declared_row(root=None):
+    """This repository declares the one zone its users coordinate on
+    (`timezone` in precedent.json). Alex, 2026-12-01: "all repos need a
+    timezone because work needs to be coordinated across their users."
+    A person's own zone, or a fallback, keeps stamps orderable and is not
+    the declaration (practice: timestamps-carry-offset)."""
+    name = 'this repository declares its time zone'
+    root = pathlib.Path(root or ROOT)
+    try:
+        import precedent_time as pt
+        if not (root / 'precedent.json').exists():
+            return (name, None, 'no precedent.json here, so there is nowhere '
+                                'to declare one')
+        if pt.undeclared(root):
+            return (name, False, pt.ASK)
+        return (name, True, pt._repo_declared_zone(root))
+    except Exception as e:                                   # noqa: BLE001
+        return (name, None, f'could not be worked out: {e}')
 
 
 def _landing_row():
