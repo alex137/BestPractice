@@ -21,7 +21,17 @@ size is never a pass.
 against the Limits row "Conversation thread hands itself over at". It prints "**Thread size:** 180,000 of
 250,000 tokens; carry on."; past the mark the line ends with the hand-over's four steps and the exit is 1. The
 thread runs it at every reply that relays a landing and at least once in an hour of activity, and gives both
-flags in one run. An unread size is "unknown" and exits 1, as above.
+flags in one run. An unread size is "unknown" and exits 1, as above. A size of 0 is unread too: the session
+record shows 0 until a session's first turn has ended, so a 0 is the record not yet filled, never a small
+session.
+
+    python3 tools/coordination_status.py --own-size 131000 --first-turn
+
+--first-turn judges the conversation thread's FIRST turn, read at the start of its second (the record is
+empty until then). It sets the size against the Limits row "first turn is at most", half the thread's mark
+where the row is missing, and prints "**First turn:** ..."; past the figure the exit is 1 and the line says
+what that means: the thread did setup or a move itself, or read more than its prompt names, and the person
+is told. A conversation thread starts from a finished handover file and reads named sections only.
 
     python3 tools/coordination_status.py --quiet 75
 
@@ -33,7 +43,12 @@ flags in one run. An unread size is "unknown" and exits 1, as above.
 --away lists the working calls made since the person last wrote, one line each with the words that overrule
 it, largest first. "Since" is the "The person last wrote" line of the file unless --since gives another. A
 call's size is the word large, medium or small in its entry; one that says none sorts last and is still shown.
-A call with no date is shown too, marked undated, never dropped.
+A call with no time cannot be placed after the moment the person last wrote, so it is never shown as new:
+the digest counts such calls on one closing line and asks for their times. A call carried in from an older
+record keeps the time it was first made. Where the file records no moment the person last wrote, every open
+call is listed, undated ones last. A rule of the person's recorded only as a paraphrase is not a call and is
+not in the digest; it sits under "Standing, Paraphrased, to Confirm", and the digest closes with how many
+wait and the page lists them once, under their own heading, each with the words that confirm it.
 
     python3 tools/coordination_status.py --page OUT.html
 
@@ -71,6 +86,7 @@ LAST_WROTE = re.compile(r"the person last wrote\W*?(\d{4}-\d{2}-\d{2}(?:[ T]\d{2
 MOMENT = re.compile(r"\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2})?")
 SIZES = ("large", "medium", "small")
 OWN_MARK = r"thread hands itself over at"
+FIRST_TURN = r"first turn is at most"
 PAGE_CODE = re.compile(r'data-build="([0-9a-f]+)"')
 
 
@@ -96,10 +112,24 @@ def own_size_line(read, mark):
                if over else "carry on."), over)
 
 
+def first_turn_line(read, most):
+    """(the line for the conversation thread's first turn, True when it passed the declared figure)."""
+    if read is None:
+        return (f"**First turn:** unknown of {most:,} tokens; the record is empty until the first turn ends, "
+                "so read it at the start of the second.", True)
+    over = read > most
+    return (f"**First turn:** {read:,} of {most:,} tokens declared for a first turn; "
+            + ("too much: this thread did setup or a move itself, or read more than its prompt names. Tell "
+               "the person in this reply, and have a session whose only job it is do what is left."
+               if over else "as declared."), over)
+
+
 def count_or_none(given):
-    """(True when `given` is a count or "unknown", the count or None)."""
+    """(True when `given` is a count or "unknown", the count or None). A 0 is the session record before a
+    first turn has ended, so it is unread, never a size."""
     digits = re.sub(r"[,_\s]", "", given)
-    return digits.isdigit() or digits.lower() == "unknown", int(digits) if digits.isdigit() else None
+    return (digits.isdigit() or digits.lower() == "unknown",
+            int(digits) if digits.isdigit() and int(digits) > 0 else None)
 
 
 def quiet_line(minutes, most):
@@ -136,8 +166,8 @@ def calls(text, since):
         what = label[:bracket.start()].strip(" .") if bracket else label.strip(" .")
         when = MOMENT.search(bracket.group(1) if bracket else entry)
         when = when.group().replace("T", " ") if when else None
-        if since and when and when <= since[:len(when)]:
-            continue
+        if since and (not when or when <= since[:len(when)]):
+            continue                                       # made before then, or at no known time: not new
         size = next((s for s in SIZES if re.search(r"\b" + s + r"\b", bracket.group(1) if bracket else "",
                                                    re.I)), None)
         words = check.OVERRULE.search(entry)
@@ -147,14 +177,39 @@ def calls(text, since):
     return sorted(out, key=rank)
 
 
+def untimed(text):
+    """How many working calls carry no time at all."""
+    return sum(1 for c in calls(text, None) if c[1] is None)
+
+
+def to_confirm(text):
+    """Rules of the person's recorded only as a paraphrase: (the rule, the words that confirm it or None)."""
+    out = []
+    for entry in check.entries(check.section(text, check.CONFIRM_HEADING)):
+        head = re.match(r"\*\*(.+?)\*\*", entry)
+        words = check.CONFIRM.search(entry)
+        out.append(((head.group(1) if head else entry[:80]).strip(" ."), words.group(1) if words else None))
+    return out
+
+
 def away_lines(text, since):
     found = calls(text, since)
     head = (f"{len(found)} working call(s) made since you last wrote"
             + (f" ({since})" if since else " (no time recorded, so every call still open is listed)")
             + ("" if not found else ", largest first; say the quoted words to overrule one:"))
-    return [head] + [f"- {size or 'size not said'}: {what} ({when or 'undated'}). "
-                     + (f'Overrule with "{words}".' if words else "No overruling words recorded.")
-                     for size, when, what, words in found]
+    out = [head] + [f"- {size or 'size not said'}: {what} ({when or 'undated'}). "
+                    + (f'Overrule with "{words}".' if words else "No overruling words recorded.")
+                    for size, when, what, words in found]
+    loose = untimed(text) if since else 0
+    if loose:
+        out.append(f"{loose} more call(s) carry no time, so none is shown as new; whoever made each gives it "
+                   "the time it was made.")
+    waiting = len(to_confirm(text))
+    if waiting:
+        out.append(f"{waiting} long-standing rule(s) of yours are recorded as a paraphrase and wait for your "
+                   "confirmation; they are not new, and the page lists them once with the words that "
+                   "confirm each.")
+    return out
 
 
 def landed(text, since):
@@ -230,6 +285,9 @@ def page_body(text, repository, base=None):
             f"<span class=q>({html.escape(when or 'undated')})</span>"
             + (f'<div class=a>Overrule with: <q>{html.escape(words)}</q></div>' if words else "")
             for size, when, what, words in calls(text, since)]
+    confirm = [f"{inline(rule)}"
+               + (f'<div class=a>Confirm with: <q>{html.escape(words)}</q></div>' if words else "")
+               for rule, words in to_confirm(text)]
     done = [" &middot; ".join(inline(v) for v in row if v) for row in landed(text, since)]
     running = [" &middot; ".join(f"{html.escape(k)}: {inline(v)}" for k, v in row.items() if v)
                for row in table(check.section(text, check.RUNNING_HEADING))]
@@ -244,6 +302,8 @@ def page_body(text, repository, base=None):
             f"<p class=q>This repository only. You last wrote: {html.escape(since or 'not recorded')}.</p>"
             + block("Open for you", waits, "Nothing waits on you.")
             + block("Calls made while you were away", away, "None since you last wrote.")
+            + (block("Long-standing rules recorded without your words, to confirm", confirm, "") if confirm
+               else "")
             + block("Landed since you last wrote", done, "Nothing has landed since.")
             + block("Running now", running, "Nothing is running.")
             + block("Spend today", spend, "No figure recorded yet."))
@@ -285,6 +345,11 @@ def self_test():
     assert own_size_line(None, 250000)[1] and "unknown of 250,000" in own_size_line(None, 250000)[0]
     assert count_or_none("212,000") == (True, 212000) and count_or_none("unknown") == (True, None)
     assert count_or_none("about 200k") == (False, None)
+    assert count_or_none("0") == (True, None)              # the record before a first turn ends: unread
+    assert first_turn_line(40000, 125000) == ("**First turn:** 40,000 of 125,000 tokens declared for a first "
+                                              "turn; as declared.", False)
+    assert first_turn_line(264000, 125000)[1] and "did setup or a move itself" in first_turn_line(264000, 125000)[0]
+    assert first_turn_line(None, 125000)[1] and "unknown of 125,000" in first_turn_line(None, 125000)[0]
     assert quiet_line(75, 60)[1] and not quiet_line(60, 60)[1]
     day = "-".join(("2026", "01", "02"))                   # assembled: a fixture's date, not a stamp
     text = (f"## 1. Who Talks to Whom\n- **The person last wrote:** `{day} 21:40`\n"
@@ -308,11 +373,25 @@ def self_test():
     assert check.declared(text, r"hands over at") == 250000 and check.declared(text, r"quiet longer") == 60
     assert last_wrote(text) == day + " 21:40"
     found = calls(text, last_wrote(text))
-    assert [c[2] for c in found] == ["Hold the second run", "Small model for counts", "A call nobody dated"]
-    assert found[0][3] == "start the second run" and found[2][1] is None
-    assert len(calls(text, None)) == 4 and len(landed(text, last_wrote(text))) == 1
+    assert [c[2] for c in found] == ["Hold the second run", "Small model for counts"]    # the undated one is not new
+    assert found[0][3] == "start the second run" and untimed(text) == 1
+    everything = calls(text, None)                         # no moment recorded: every open call, undated last
+    assert len(everything) == 4 and everything[-1][2] == "A call nobody dated" and everything[-1][1] is None
+    assert len(landed(text, last_wrote(text))) == 1
     lines = away_lines(text, last_wrote(text))
-    assert lines[0].startswith("3 working call(s)") and 'Overrule with "start the second run".' in lines[1]
+    assert lines[0].startswith("2 working call(s)") and 'Overrule with "start the second run".' in lines[1]
+    assert lines[-1].startswith("1 more call(s) carry no time") and len(lines) == 4
+    kept = text.replace("## 8. Open for the Person", "### Standing, Paraphrased, to Confirm\n"
+                        '- **Every number is sourced.** Recorded as a paraphrase; confirm with "yes, every '
+                        'number is sourced".\n- **Predict before a run.** Recorded as a paraphrase.\n'
+                        "## 8. Open for the Person")
+    assert to_confirm(kept) == [("Every number is sourced", "yes, every number is sourced"),
+                                ("Predict before a run", None)] and to_confirm(text) == []
+    assert len(calls(kept, last_wrote(kept))) == 2          # a paraphrased rule is never a call made while away
+    assert away_lines(kept, last_wrote(kept))[-1].startswith("2 long-standing rule(s)")
+    asked = build_page(kept, "a-repository", "then")[0]
+    assert asked.count("Every number is sourced") == 1 and "Confirm with:" in asked and "to confirm" in asked
+    assert "to confirm" not in build_page(text, "a-repository", "then")[0]
     page, code = build_page(text, "a-repository", "then")
     again, same = build_page(text, "a-repository", "later")
     assert code == same and page != again                  # the clock moves the page, never its build code
@@ -337,7 +416,9 @@ def self_test():
     assert f'<a href="{there}notes/q.md">which of two</a>' in linked
     print("coordination_status self-test: a size under, at and past the mark and an unread one each read as "
           "written, for the coordinator and for the conversation thread's own, each against its own row; a quiet past the declared minutes starts a successor; calls since the person last wrote "
-          "come largest first with their overruling words, an undated one kept; the page shows what waits, "
+          "come largest first with their overruling words, and a call with no time is counted, never shown as new; "
+          "a rule recorded as a paraphrase is in no digest and on the page once, with its confirming words; a "
+          "first turn past its declared figure is said to be too much, and a size of 0 is unread; the page shows what waits, "
           "what landed since and what runs, carries no script, and its build code moves with its content "
           "and not with the clock")
     return 0
@@ -349,6 +430,8 @@ def main(argv=None):
     parser.add_argument("--size", metavar="TOKENS", help='the coordinator\'s context size as read, or "unknown"')
     parser.add_argument("--own-size", metavar="TOKENS",
                         help='the conversation thread\'s own context size as read, or "unknown"')
+    parser.add_argument("--first-turn", action="store_true",
+                        help="with --own-size: judge it as the thread's first turn, read at its second")
     parser.add_argument("--quiet", type=int, metavar="MINUTES", help="minutes since the coordinator last acted")
     parser.add_argument("--away", action="store_true", help="the working calls made since the person last wrote")
     parser.add_argument("--since", help='with --away: a moment other than the file\'s, as "YYYY-MM-DD HH:MM"')
@@ -377,6 +460,10 @@ def main(argv=None):
         line, over = line_for(count, mark)
         print(line)
         worst = max(worst, int(over))
+        if name == "--own-size" and args.first_turn:
+            line, over = first_turn_line(count, check.declared(text, FIRST_TURN, mark // 2))
+            print(line)
+            worst = max(worst, int(over))
     if args.quiet is not None:
         most = check.declared(text, r"quiet longer")
         if most is None:
@@ -386,6 +473,8 @@ def main(argv=None):
         line, over = quiet_line(args.quiet, most)
         print(line)
         worst = max(worst, int(over))
+    if args.first_turn and args.own_size is None:
+        parser.error("--first-turn judges --own-size; give both")
     if args.away:
         print("\n".join(away_lines(text, args.since or last_wrote(text))))
     if args.page:

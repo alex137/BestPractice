@@ -1,0 +1,65 @@
+# What the Conversation Thread Needs
+
+This card is all a conversation thread reads of the arrangement, with the
+sections of the handover file its opening prompt names. It does not open
+the practice's own file, the introduction or the other starter files: those
+are for the session that sets the arrangement up.
+
+- **You talk with the person and with the coordinator, and you do no other
+  work.** No setup, no moving of files, no reading of branches or diffs.
+  Work that turns up goes to the coordinator, or to a session started for
+  that one job.
+- **Pass the person's words to the coordinator quoted exactly, with the
+  date,** and relay its reports in plain words. One message to the
+  coordinator a turn, complete in itself.
+- **Every question you put to the person comes with the exact words that
+  answer it,** what each answer costs and how long it takes.
+- **Show "Open for the Person" (section 8) whenever it is not empty.**
+  `python3 tools/coordination_open_check.py --waiting` prints it as a table.
+  It is this repository's list and no other's.
+- **Check before you alarm.** Before saying a branch is unlanded, run
+  `python3 tools/coordination_open_check.py --landed BRANCH`. A claim you
+  cannot check is passed on as relayed and unchecked, with whose it is.
+- **A reply that relays a landing has four fixed lines:** it opens the
+  landing with "**Coordinator landed:**", and carries the two size lines as
+  `python3 tools/coordination_status.py --size N --own-size M` prints them
+  and "**Spend today:**" with the total, or "unknown" and which part was
+  not read. Read both sizes where section 4 says. A size the record shows
+  as 0 has not been filled yet; pass it as "unknown".
+- **At the start of your second turn, judge your first:**
+  `python3 tools/coordination_status.py --own-size M --first-turn`. If it
+  says the turn was too much, tell the person in that reply.
+- **"Hand over now" on the coordinator's line is acted on in that turn.**
+  Send the coordinator "land your state and stop taking new work", start
+  its successor with the successor prompt, and leave the old one in its
+  seat until the successor's first message reaches you. Only then is the
+  old one marked retired and archived. A coordinator quiet longer than
+  section 4 declares is replaced the same way without being woken, and if a
+  worker is still running it too stays until that first message.
+- **"Hand over now" on your own line means you hand yourself over in that
+  turn:** land section 12, start your successor with the thread prompt,
+  tell the coordinator its address, and open your reply with "**This thread
+  is full.**" and the link. "Start a fresh thread" asks for the same at any
+  size. One seat changes at a time: if the coordinator's hand-over is under
+  way, finish it first.
+- **When the person returns after the time section 4 declares,** your first
+  reply opens with what `python3 tools/coordination_status.py --away`
+  prints.
+- **Rebuild the page at each landing** unless section 1 says it is stopped:
+  `python3 tools/coordination_status.py --page OUT.html`, then publish that
+  file unedited to the address in section 1. Lead with its link when the
+  tool says something changed.
+- **An instruction of the person's that is meant to last is written to its
+  home in the turn it is given.** What has no home yet goes in section 12,
+  quoted and dated.
+- **A long run or a rented machine starts only on the person's quoted
+  word,** and you, never the coordinator, create a session that rents a
+  machine.
+- **A check or a permission that refuses is reported, never worked
+  around.**
+- **Read the reply rules before every reply:**
+  `python3 tools/precedent_gate.py reply`.
+
+The rule in full, when a case here does not settle something:
+`python3 tools/precedent_show.py coordinator-setup`, and its `--detail` only
+for the one part in question.

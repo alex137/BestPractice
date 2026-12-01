@@ -92,6 +92,12 @@ never need to open.
 
 ### What You Are Asked at Setup
 
+The session you say "Set up a coordinator" to does the setup, or starts a
+helper whose only job that is. When the files are in place it gives you a
+link to a fresh thread, and that thread is the one you talk with from then
+on. The thread you talk with never does the setup itself, so it starts
+short and stays cheap to write to.
+
 A few questions, once:
 
 - **Your name and your city,** so every time you are given is in your own
@@ -116,7 +122,7 @@ A few questions, once:
 Setting up also gathers them, so you answer from one list and stop opening
 each thread to see what it wants.
 
-1. The thread tells you how many threads it found for this project, and
+1. The setup session tells you how many threads it found for this project, and
    which kinds it cannot see. Threads that belong to your other projects are
    left where they are.
 2. It reads the last message and the status of each one, and no more than
@@ -138,7 +144,7 @@ has spent. Where a product lacks one, you do that part by hand: you open
 the sessions yourself and paste the short reports from one to the other.
 The record, the one list of what waits on you and your two lists of
 decisions work the same either way, because they are files in your
-project. At setup the thread tells you in one line which of the eight it
+project. At setup you are told in one line which of the eight the product
 has, so you know before you start what will be yours to do.
 
 ### What It Costs

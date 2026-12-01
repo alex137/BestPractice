@@ -5557,6 +5557,15 @@
       "leads": [],
       "importance": "low"
     },
+    "check_coordinator_tools_hold_their_cases": {
+      "verdict": "keep",
+      "why": "The only place the suite runs the coordinator tools' own cases: the empty seat, a paraphrased rule kept out of the digest, an untimed call never shown as new, and the page passing the publish gate.",
+      "date": "2026-12-01",
+      "by": "agent",
+      "seconds": 0.5,
+      "leads": [],
+      "importance": "medium"
+    },
     "check_branch_cleanup_page_script_parses": {
       "verdict": "keep",
       "why": "The branch cleanup page's script must parse; an unescaped apostrophe once broke every button on it.",

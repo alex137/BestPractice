@@ -72,6 +72,7 @@ as_of: 2026-12-01
 | [`todo-2026-09-09-whatsapp-bridge-research`](todo-2026-09-09-whatsapp-bridge-research.md) | Verify the chat bridge's platform claims against the platforms, or drop it. | 83d | wait | for the WhatsApp half, a Meta Business account, a business entity that clears ve… |
 | [`todo-2026-09-11-consuming-repo-clause-clears-on-vendor-update`](todo-2026-09-11-consuming-repo-clause-clears-on-vendor-update.md) | Confirm the consuming repo's `Source:` clause actually clears, rather than assuming it. | 81d | wait |  |
 | [`todo-2026-11-29-prove-the-setup-script-through-a-restart-of-a-worker-session`](todo-2026-11-29-prove-the-setup-script-through-a-restart-of-a-worker-session.md) | Restart one throwaway hosted session that began inside a repository, with the cloud setup script in its environment, and | 2d | ask |  |
+| [`todo-2026-12-01-read-a-conversation-threads-first-turn-and-set-the-starter-figure-from-it`](todo-2026-12-01-read-a-conversation-threads-first-turn-and-set-the-starter-figure-from-it.md) | - [ ] The starter handover file declares that a conversation thread's first turn is at most half its mark. That is a cei | 0d | wait | a project that starts a conversation thread from the thread prompt as now writte… |
 
 ## Manual (Needs a Person to Act)
 
@@ -141,6 +142,8 @@ as_of: 2026-12-01
 | [`todo-2026-11-24-what-the-tooling-itself-costs-a-session-measured`](todo-2026-11-24-what-the-tooling-itself-costs-a-session-measured.md) | A project's coordinating session measured what Precedent's own tooling costs a session, and proposed four cuts. | 7d | ask | decision -- Alex or Morgan: cut 3, the index |
 | [`todo-2026-11-29-a-fact-cannot-tell-a-copied-environment-from-the-variables-read`](todo-2026-11-29-a-fact-cannot-tell-a-copied-environment-from-the-variables-read.md) | A ledger fact records a script that copies its whole environment as a read of every variable then set, and of none that | 2d | wait | the next change that has to edit READS_HOOK in tools/fact_ledger.py |
 | [`todo-2026-11-30-checks-for-standing-binding-limit-two-routes-and-layer-scoreboard`](todo-2026-11-30-checks-for-standing-binding-limit-two-routes-and-layer-scoreboard.md) | Decide whether the engine's model audit should carry four checks that today exist only as prose, and build the ones it s | 1d | ask |  |
+| [`todo-2026-12-01-a-lander-that-follows-a-script-cannot-follow-a-landing-that-takes-judgment`](todo-2026-12-01-a-lander-that-follows-a-script-cannot-follow-a-landing-that-takes-judgment.md) | - [ ] A lander is told to land through the one merge script and read nothing else. In a repository where a landing is a | 0d | wait |  |
+| [`todo-2026-12-01-sessions-read-clocks-that-differ-by-minutes`](todo-2026-12-01-sessions-read-clocks-that-differ-by-minutes.md) | - [ ] Every message between sessions opens with the clock, read from tools/precedent_time.py. Two sessions in separate c | 0d | wait |  |
 
 ## Unblocked Work
 
@@ -188,6 +191,8 @@ as_of: 2026-12-01
 | [`todo-2026-11-24-what-the-tooling-itself-costs-a-session-measured`](todo-2026-11-24-what-the-tooling-itself-costs-a-session-measured.md) | A project's coordinating session measured what Precedent's own tooling costs a session, and proposed four cuts. | Alex or Morgan |
 | [`todo-2026-11-29-a-fact-cannot-tell-a-copied-environment-from-the-variables-read`](todo-2026-11-29-a-fact-cannot-tell-a-copied-environment-from-the-variables-read.md) | A ledger fact records a script that copies its whole environment as a read of every variable then set, and of none that |  |
 | [`todo-2026-11-30-checks-for-standing-binding-limit-two-routes-and-layer-scoreboard`](todo-2026-11-30-checks-for-standing-binding-limit-two-routes-and-layer-scoreboard.md) | Decide whether the engine's model audit should carry four checks that today exist only as prose, and build the ones it s |  |
+| [`todo-2026-12-01-a-lander-that-follows-a-script-cannot-follow-a-landing-that-takes-judgment`](todo-2026-12-01-a-lander-that-follows-a-script-cannot-follow-a-landing-that-takes-judgment.md) | - [ ] A lander is told to land through the one merge script and read nothing else. In a repository where a landing is a |  |
+| [`todo-2026-12-01-sessions-read-clocks-that-differ-by-minutes`](todo-2026-12-01-sessions-read-clocks-that-differ-by-minutes.md) | - [ ] Every message between sessions opens with the clock, read from tools/precedent_time.py. Two sessions in separate c |  |
 
 ## Due Reminders
 

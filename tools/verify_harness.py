@@ -4832,6 +4832,7 @@ def main():
     check_gates_promise_no_override()
     check_gate_refusals_are_worded_by_their_tools()
     check_publish_gate_passes_the_branch_cleanup_page()
+    check_coordinator_tools_hold_their_cases()
     check_branch_cleanup_page_is_one_page_updated_in_place()
     check_branch_cleanup_page_script_parses()
     check_branch_cleanup_refresh_writes_only_what_it_checked()
