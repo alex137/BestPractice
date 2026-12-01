@@ -70,6 +70,7 @@ Built from every practice's `defines:` frontmatter field -- the terms that pract
 | quick tier | [quick-tier-is-closed](practices/quick-tier-is-closed.md) |
 | reader | [coordinator-setup](practices/coordinator-setup.md) |
 | Reduction pass | [reduction-pass](practices/reduction-pass.md) |
+| register | [undeclared-reader-is-not-technical](practices/undeclared-reader-is-not-technical.md) |
 | repo: | [session-tags](practices/session-tags.md) |
 | result cache | [shared-result-cache](practices/shared-result-cache.md) |
 | retired vocabulary | [migration-scrubs-vocabulary](practices/migration-scrubs-vocabulary.md) |
