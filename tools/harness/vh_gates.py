@@ -2541,6 +2541,84 @@ def check_reply_check_keeps_quiet_while_a_batch_runs():
             '; '.join(f'{n}: {d}' for n, d in bad_cases))
 
 
+def check_turn_start_print_opens_with_what_every_reply_is_refused_without():
+    """The reply gate's turn-start print opens with the few rules every
+    reply is refused without, inside what a session is actually shown.
+
+    2026-11-29, from a consumer: a fresh session had three replies refused
+    in a row for rules that had been printed to it. The print was 12,402
+    bytes, the refusable part started 4,379 bytes in, and the harness showed
+    the session about 2,000 bytes and filed the rest. Alex chose this fix on
+    2026-11-30 (strength: assented): a short core first, and a size the
+    print is held to.
+
+    practice: control-asserts-which-failure -- the real print is read for
+    the block's own heading and for the words the stop hook refuses on; the
+    controls are a source that declares no core (no block, never an empty
+    heading), more core than fits (cut, and the cut said), and a print over
+    its ceiling (said at the end, never at the top).
+    """
+    import contextlib, io
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import precedent_gate as pg
+    import precedent_reply_check as prc
+    cases = []
+    r = subprocess.run([sys.executable, str(ROOT / 'tools' / 'precedent_gate.py'),
+                        'reply', '--brief'], capture_output=True, text=True,
+                       cwd=str(ROOT), timeout=300)
+    out = r.stdout
+    end = out.find('further down')
+    opening = out[:end] if end > 0 else ''
+    cases.append(('the print opens with the core block, ahead of every notice',
+                  out.startswith(pg.CORE_HEADING), out[:200]))
+    cases.append((f'the block ends inside the first {pg.CORE_MAX_BYTES} bytes',
+                  0 < len(opening.encode('utf-8')) + 80 <= pg.CORE_MAX_BYTES,
+                  f'{len(opening.encode("utf-8"))} bytes'))
+    for word in ('Boildown', 'The work of this session is now on:',
+                 "Don't archive this session", "What's blocking",
+                 'states the question'):
+        cases.append((f'the block carries {word!r}', word in opening, opening[-600:]))
+    cases.append(('the full list still follows it',
+                  'Hard requirements' in out[end:], out[end:end + 200]))
+
+    saved = (prc.declared_requirements, pg.main, list(sys.argv))
+    try:
+        prc.declared_requirements = lambda root: (
+            [{'_source': 'a set', 'require_heading_matching': 'x'}], [])
+        cases.append(('CONTROL: no declared core prints no block at all',
+                      pg.core_block(ROOT) == '', pg.core_block(ROOT)[:120]))
+        prc.declared_requirements = lambda root: (
+            [{'_source': 'a set', 'core': f'rule {i} ' + 'word ' * 60}
+             for i in range(12)], [])
+        block = pg.core_block(ROOT)
+        cases.append(('CONTROL: more core than fits is cut inside the limit, and says so',
+                      len(block.encode('utf-8')) <= pg.CORE_MAX_BYTES
+                      and 'more did not fit' in block and 'rule 0 ' in block,
+                      f'{len(block.encode("utf-8"))} bytes: {block[-200:]}'))
+
+        def big():
+            print(pg.CORE_HEADING + '\n' + 'x' * (pg.BRIEF_PRINT_CEILING + 10))
+            return 0
+        pg.main = big
+        sys.argv = ['precedent_gate.py', 'reply', '--brief', pg.POINTER_FLAG]
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            pg._pointer_run()
+        said = buf.getvalue()
+        cases.append(('CONTROL: a print over its ceiling says so, at the end',
+                      said.startswith(pg.CORE_HEADING)
+                      and 'over the' in said[-400:] and 'NOTE: this print is' in said[-400:],
+                      said[-300:]))
+    finally:
+        prc.declared_requirements, pg.main = saved[0], saved[1]
+        sys.argv[:] = saved[2]
+
+    bad = [(c[0], c[2]) for c in cases if not c[1]]
+    check(f'the turn-start print opens with what every reply is refused without '
+          f'({len(cases)} stated cases)',
+          not bad, '; '.join(f"{n} -- {str(d)[:300]}" for n, d in bad))
+
+
 def check_turn_start_rules_are_a_pointer_after_the_first_turn():
     """The reply gate's per-turn list leaves out, after a session's first
     turn, every rule it already printed word for word, and says how many.

@@ -2,7 +2,6 @@
  "about": "What each verify_harness check took, read by --as-ci to deal the suite into parts the same way on every machine. Regenerate with: python3 tools/verify_harness.py --as-ci --record-times --because '<why>'. A check missing here counts as default_seconds. green_full_run is when the last green --all --record-times run finished.",
  "measured": "2026-10-31, 4 cores, --as-ci",
  "default_seconds": 0.23,
- "green_full_run": "2026-10-31T15:31:25-03:00",
  "seconds": {
   "check_a_brought_sets_spoken_trigger_reaches_the_session_at_start": 0.4,
   "check_a_changed_glob_needs_its_reason_looked_at": 0.9,
@@ -770,6 +769,7 @@
   "check_tree_checks_hold_on_every_kind_of_fresh_repo": 65.0,
   "check_trivial_checkin_exempts_the_boildown_gate": 0.2,
   "check_turn_start_names_what_the_last_reply_left_out": 0.0,
+  "check_turn_start_print_opens_with_what_every_reply_is_refused_without": 6.5,
   "check_turn_start_rules_are_a_pointer_after_the_first_turn": 0.0,
   "check_typography_finishes_outward_text_and_every_engine_page": 0.1,
   "check_universal_change_names_the_set_copies_that_override_it": 0.0,
@@ -954,5 +954,6 @@
   "check_worktree_resolves_sources_beside_its_main_checkout": 0.4,
   "check_worktree_snapshot_needs_no_git_identity": 0.2,
   "check_writing_checks_leave_a_declared_record_as_filed": 0.0
- }
+ },
+ "green_full_run": "2026-10-31T15:31:25-03:00"
 }

@@ -1791,6 +1791,9 @@ KNOWN_REQUIREMENT_KEYS = frozenset({
     'practice',
     'why',
     'checks_practice_at',
+    # one short sentence the reply gate prints first, at the start of a
+    # turn, never evaluated here (precedent_gate._print_core, 2026-11-30)
+    'core',
 })
 
 
