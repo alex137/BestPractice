@@ -2268,7 +2268,7 @@ def recorded_individual_sources(root, ref=None):
         return []
     srcs = data.get('sources') if isinstance(data, dict) else None
     return sorted({str(e.get('name')) for e in (srcs or [])
-                   if isinstance(e, dict) and e.get('level') == 'individual'})
+                   if isinstance(e, dict) and _declared_level(e) == 'individual'})
 
 
 class _BlockNotVerifiable(Exception):

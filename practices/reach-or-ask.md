@@ -140,6 +140,16 @@ the sweep as the careful case, and a gate holds it. strength: decided.
 
 **2026-11-24: check before asking.** A session here could not push because one shared set had not loaded. Session start had printed "owner not known here". The session guessed the repository owner's own account, was refused there twice, and asked the person to grant access. He said he had, and nothing changed, because there was nothing to grant: the set is public and lives under another account, which this repository's own files name several times, and the trap was already written up in the gotchas. One search of the clone would have found it. Alex: *"It is publicly readable. You should have checked before asking me. That I think it a preeexisting practice. If not it should be"*. strength: decided.
 
+**2026-11-30: the rule held, and the same failure came back three times.**
+Three more sessions stopped at the same set. Each had been told by session
+start to attach it, "owner not known here", and each asked a person for
+access to a public repository. Alex: "Why can't all these threads see that?
+Why do we keep having a problem here? Don't we already have a bestpractice
+that addresses this?" The rule asked a session to look up the address in the
+repository's own files, and the files gave none; the message it read first
+told it to attach. The address is now declared and session start does the
+plain read itself (Install).
+
 ## Install
 Clause 1's sweep has a gate: [`tools/repo_attach_gate.py`](https://github.com/alex137/BestPractice/blob/staging/tools/repo_attach_gate.py), run at
 every `add_repo` through the fixed hook entry. It counts the attaches the
@@ -149,3 +159,15 @@ rest of the rule has no mechanical check: whether a gap was one a tool
 could close, or needed the person, is the judgment itself. The occasion
 index carries the trigger, so the line reaches every repository with its
 next catalogue refresh.
+
+**"Check that it is not already yours" is mechanism for practice sources,
+since 2026-11-30.** A source kept outside the repository declares its
+address, as `"repo"` in its `precedent.json` entry, and
+`python3 tools/precedent_session_check.py` fails on one that has neither an
+address nor a base URL set on purpose. Session start clones each declared
+address plainly before it prints anything, so a public set loads with no
+attach; the "did not load" notice appears only after that read was tried,
+quotes what git answered, and offers no attach for a set with no address.
+Its test is `check_session_start_says_did_not_load_only_after_cloning`. The
+trap's own page is
+[gotchas/gotcha-2026-11-30-a-public-practice-set-declared-without-its-address-reads-as-unattachable.md](https://github.com/alex137/BestPractice/blob/staging/gotchas/gotcha-2026-11-30-a-public-practice-set-declared-without-its-address-reads-as-unattachable.md).
