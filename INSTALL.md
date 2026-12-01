@@ -366,7 +366,8 @@ not this section.
    indistinguishable from a stale checkout — and a freshly `git init`ed
    project is exactly the repo with none.
 9. **Mention the same optional owner-only settings** as §1 step 10 — this
-   path installs a different layout, not a different GitHub account.
+   path installs a different layout, not a different GitHub account. **Say
+   §1 step 11's two lines about the coordinator** as well.
 10. **Draw the contributor boundary, when the project has people who should
     write its content and not its machinery** — a document project is the
     usual case, and a project whose every collaborator is a maintainer can
@@ -1126,6 +1127,16 @@ design and not oversight:
     The plain-language, step-by-step version is [SETUP.md](SETUP.md)
     step 7, and the reference for every GitHub setting Precedent depends
     on is [documentation/GITHUB_SETTINGS.md](documentation/GITHUB_SETTINGS.md). *(Click-paths as of 2026-09-10.)*
+
+11. **Tell the person, in two lines, that one thread can front for many.**
+    Say the "In Two Lines" section of
+    [templates/coordinator/INTRODUCTION.md](templates/coordinator/INTRODUCTION.md)
+    to them once, in the reply that reports the install: that they can keep
+    talking with one thread while a coordinator runs the others, and that
+    "Set up a coordinator" turns it on. **Do not turn it on, and do not ask
+    whether to**: a small repository with one thread does not need it
+    ([coordinator-setup](practices/coordinator-setup.md)). The rest of that
+    file is shown only when they say the words.
 
 `.gitignore` / `.gitattributes` stanzas for generated artifacts
 ([generated-artifact-provenance](practices/generated-artifact-provenance.md)),

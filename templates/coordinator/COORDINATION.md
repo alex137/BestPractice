@@ -97,4 +97,11 @@ answered, landed or marked overtaken, and says which. **No worker is
 archived and no coordinator hands over while a line is missing**; run
 `python3 tools/coordination_open_check.py` before either.
 
-- `<question, or unlanded branch>`: `<session or branch>`, since `<date>`; `<what an answer changes>`
+- `<question, or unlanded branch>`: `<session or branch, with the thread's link>`, since `<date>`; `<what an answer changes>`
+- `<a question since answered or overtaken>`: `<thread's link>`; overtaken by `<what>`, `<date>`
+
+**Ready to archive, on the person's word.** Threads whose work has landed
+and whose questions are answered, found when the open threads were gathered
+at setup or since:
+
+- `<thread's title and link>`: `<what it did, and where that landed>`
