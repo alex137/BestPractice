@@ -1,6 +1,6 @@
 ---
 slug:              todo-2026-11-29-turn-start-reply-rules-are-cut-off-before-the-session-reads-them
-kind:              decision
+kind:              analysis
 domain:            engine
 severity:          medium
 status:            open
@@ -8,15 +8,15 @@ disposition:       ask
 remind_on:         null
 blocked_on:        null
 batch:             null
-decision:          null
-decision_strength: null
-waiting_on:        "Alex's pick between a short always-shown core and making the-boildown resident"
+decision:          "option 1: a short core first, and a size the print must stay under (Alex, 2026-11-30, to the session's own pick: \"merge and your picks.\")"
+decision_strength: assented
+waiting_on:        null
 noted:             2026-11-29
 closed:            null
 ---
 ## What
 
-- [ ] **The reply rules printed at the start of every turn do not reach the session, so its first replies are refused for rules it was never shown.** Reported 2026-11-29 by a consumer's session: a freshly started session had three replies refused in a row (no Boildown heading, then no What's blocking line, then a question that did not say what each answer does). Measured the same day in a session rooted here: the turn-start print (`precedent_gate.py reply --brief`) is 12,402 bytes in this repository and 14,276 in that consumer, and the part the stop hook refuses on starts 4,379 and 5,981 bytes in. The harness showed that session a preview of about 2,000 bytes of a print of about 11,400 and put the rest in a file; the preview held one notice about an unreachable practice set and none of the requirements. So "printed at the start of every turn" is true of the tool and false of what a session sees. (needs: decision -- Alex)
+- [ ] **The reply rules printed at the start of every turn do not reach the session, so its first replies are refused for rules it was never shown.** Reported 2026-11-29 by a consumer's session: a freshly started session had three replies refused in a row (no Boildown heading, then no What's blocking line, then a question that did not say what each answer does). Measured the same day in a session rooted here: the turn-start print (`precedent_gate.py reply --brief`) is 12,402 bytes in this repository and 14,276 in that consumer, and the part the stop hook refuses on starts 4,379 and 5,981 bytes in. The harness showed that session a preview of about 2,000 bytes of a print of about 11,400 and put the rest in a file; the preview held one notice about an unreachable practice set and none of the requirements. So "printed at the start of every turn" is true of the tool and false of what a session sees. Alex chose option 1 on 2026-11-30 (strength: assented); the session that took the decision is building it.
 
 ## Options
 

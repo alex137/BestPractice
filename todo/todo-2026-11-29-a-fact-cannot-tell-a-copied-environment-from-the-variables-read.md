@@ -4,19 +4,19 @@ kind:              decision
 domain:            engine
 severity:          medium
 status:            open
-disposition:       ask
+disposition:       wait
 remind_on:         null
-blocked_on:        null
+blocked_on:        "the next change that has to edit READS_HOOK in tools/fact_ledger.py"
 batch:             null
-decision:          null
-decision_strength: null
-waiting_on:        "Alex's yes or no on changing the read recorder, which costs every consumer one full re-emit"
+decision:          "later: ship it with the next change that has to touch the recorder anyway (Alex, 2026-11-30, to the session's own pick: \"merge and your picks.\")"
+decision_strength: assented
+waiting_on:        null
 noted:             2026-11-29
 closed:            null
 ---
 ## What
 
-- [ ] **A ledger fact records a script that copies its whole environment as a read of every variable then set, and of none that was unset.** Found 2026-11-29 while fixing a gate run that rewrote a tracked ledger ([fact_ledger.py](../tools/fact_ledger.py), `Ledger.put`). Two things follow, both reproduced in a scratch project. First, such a block is emitted again at every doc_sync run on every machine: the gate sets `EMIT_WORKERS` in the child's environment, the copy records it, and the gate that later tests the fact runs without it, so the fact can never hold. A consumer's ledger has 19 such facts out of 1,605. The same is true of any model that reads `EMIT_WORKERS` on purpose, which is what the variable is for. Second, the obvious repair, leaving `EMIT_WORKERS` out of the recorded reads, was tried and taken back: the fact then holds, and a script that copies its environment and reads a variable from the copy is skipped when that variable is newly set and its output would differ. Today that wrong skip is prevented only by the accident above, and not at all where a child is started without `EMIT_WORKERS` (the owned-figures read in [doc_sync.py](../tools/doc_sync.py), the audit in [model_audit.py](../tools/model_audit.py)). (needs: decision -- Alex)
+- [ ] **A ledger fact records a script that copies its whole environment as a read of every variable then set, and of none that was unset.** Found 2026-11-29 while fixing a gate run that rewrote a tracked ledger ([fact_ledger.py](../tools/fact_ledger.py), `Ledger.put`). Two things follow, both reproduced in a scratch project. First, such a block is emitted again at every doc_sync run on every machine: the gate sets `EMIT_WORKERS` in the child's environment, the copy records it, and the gate that later tests the fact runs without it, so the fact can never hold. A consumer's ledger has 19 such facts out of 1,605. The same is true of any model that reads `EMIT_WORKERS` on purpose, which is what the variable is for. Second, the obvious repair, leaving `EMIT_WORKERS` out of the recorded reads, was tried and taken back: the fact then holds, and a script that copies its environment and reads a variable from the copy is skipped when that variable is newly set and its output would differ. Today that wrong skip is prevented only by the accident above, and not at all where a child is started without `EMIT_WORKERS` (the owned-figures read in [doc_sync.py](../tools/doc_sync.py), the audit in [model_audit.py](../tools/model_audit.py)). Alex chose to do it later, with the next change that touches the recorder (2026-11-30, strength: assented). (needs: the next change to the recorder)
 
 ## The fix, and what it costs
 
