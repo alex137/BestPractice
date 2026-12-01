@@ -148,8 +148,16 @@
     "2026-12-01 (Alex: 'Timezone should be repo specific.'). Where a",
     "repository sets it, tools/precedent_time.py reads it first, ahead of",
     "every person's own zone; `python3 tools/precedent_time.py --declare",
-    "Area/City` writes it. This repository has not set one, so the order",
-    "here is unchanged: the person's zone, then this fallback."
+    "Area/City` writes it. This repository sets it, just below."
+  ],
+  "timezone": "America/New_York",
+  "_timezone_comment": [
+    "The one zone this repository's records, replies and 'done around' times",
+    "carry, whoever is working here. Alex, 2026-12-01, as relayed by the",
+    "thread he was talking to: 'all repos need a timezone because work needs to be coordinated across their users.'",
+    "(strength: decided). Every repository declares one; a session that finds",
+    "none asks once and writes the answer here (practice:",
+    "timestamps-carry-offset)."
   ],
   "writeup_dir": "spec/",
   "_writeup_dir_comment": [
