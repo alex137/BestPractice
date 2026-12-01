@@ -10,7 +10,9 @@ other.** The rule behind it is the practice
 
 Replace every `<...>` and delete this paragraph. A coordinator keeps each
 section true as it works, and a successor is pointed at sections by number,
-so the numbers and headings stay as they are.
+so the twelve numbers and headings stay as they are. A repository may keep
+sections of its own after section 12, and subsections inside a fixed one;
+the checks pass over them.
 
 ## 1. Who Talks to Whom
 
@@ -43,12 +45,18 @@ so the numbers and headings stay as they are.
   `<date and time>`; the successor archives it once the person has written
   in the new thread.
 - **The coordinator** is `<session address>`, on branch `<branch>`, started
-  `<date and time>`, until the conversation thread names its successor. It
-  rewrites section 7 and lands this file before every stop, so a successor
-  can start from the file at any moment.
+  `<date and time>`; its first message to the conversation thread arrived
+  `<date and time, or "not yet">`. It rewrites section 7 and lands this file
+  before every stop, so a successor can start from the file at any moment.
 - **The coordinator's predecessor** was `<session address, or "none">`,
-  retired `<date and time>`, `<for its size, for a long quiet, or the other
-  reason>`.
+  retired `<date and time; "not yet" until the successor's first message has
+  arrived>`, `<for its size, for a long quiet, or the other reason>`. **The
+  seat is never empty with work running:** the predecessor stays, reading
+  reports and spend, until that first message, and the check refuses a
+  retirement recorded before it while a row stands in section 2. One seat
+  changes at a time, the conversation thread's or the coordinator's.
+- **The worker rules** are at `<coordination/worker-rules.md, or the path
+  this repository's scripts already cite>`.
 - **Workers and readers report to the coordinator,** never to the
   conversation thread and never to the person.
 
@@ -57,13 +65,20 @@ so the numbers and headings stay as they are.
 One row for each live worker, reader and lander. A row leaves when the
 session's work has landed and the session is archived.
 
-| Session | Branch | Task, in a line | Hour ceiling | Spend ceiling | Spend read at | Started | Due |
-|---|---|---|---|---|---|---|---|
-| `<address>` | `<branch>` | `<task>` | `<hours>` | `<amount>` | `<time>` | `<date and time>` | `<date and time>` |
+| Session | Branch | Task, in a line | Hour ceiling | Spend ceiling | Spend last read | Spend next read at | Started | Due |
+|---|---|---|---|---|---|---|---|---|
+| `<address>` | `<branch>` | `<task>` | `<hours>` | `<amount>` | `<amount at time, or "not read yet">` | `<time>` | `<date and time>` | `<date and time>` |
+
+**Spend readings are handed over, not dropped.** A coordinator that stops
+leaves each row's last reading and the time the next is due, and its
+successor reads every running worker's spend in its first turn.
 
 ## 3. Landing
 
 - **Landing branch:** `<what python3 tools/precedent_branches.py --landing prints>`.
+- **Record branch:** `<the branch this file is kept on, where that is not
+  the landing branch; otherwise delete this line>`. The open check leaves it
+  out of the branches with unlanded work.
 - **The one merge script:** `<the command that lands a branch here>`.
   Every landing goes through it, run by the reader that passed the branch
   or by a lander; nobody merges by hand, the coordinator included.
@@ -83,7 +98,8 @@ open, never in a task.
 | The agent product and model these sessions run on | `<product and model>`; done by hand here: `<which of the eight capabilities in the practice, or "none">` | `<which session, when>`; on a product or model other than the one the starter values below were measured on, each starter value is asked of the person, never kept |
 | Coordinator hands over at | 250,000 tokens of context | starter value, 2026-11-30; `<confirm or change>` |
 | Conversation thread hands itself over at | 250,000 tokens of context | starter value, 2026-12-01, the same as the coordinator's; `<confirm or change>` |
-| A session's context size is read from | `<where this harness's session record shows it, by tool or screen>` | `<who, when>` |
+| A conversation thread's first turn is at most | 125,000 tokens of context | starter value, 2026-12-01, half the thread's mark; a thread starts from this file as finished and reads named sections only, so lower it to what the first real start is read to cost; `<confirm or change>` |
+| A session's context size is read from | `<where this harness's session record shows it, by tool or screen>`; a record that shows 0 has not been filled yet, which is how it reads until a session's first turn ends, and is written "unknown" | `<who, when>` |
 | A coordinator quiet longer than | 60 minutes is replaced, not woken | starter value, 2026-12-01, the harness keeping a session's context ready for about an hour as of that date; `<confirm or change>` |
 | Current state is at most | 120 words, in one paragraph | starter value, 2026-12-01; `<confirm or change>` |
 | The digest of calls is owed when the person has been away | 4 hours | starter value, 2026-12-01; `<confirm or change>` |
@@ -128,6 +144,20 @@ here; it goes in section 9. The check refuses an entry without quoted words
 and a date.
 
 - **`<rule>` (`<name>`, `<date>`:** "`<their words>`"**).** `<what follows>`.
+
+### Standing, Paraphrased, to Confirm
+
+Rules the person has long worked by that were only ever recorded as a
+paraphrase. They are not entries above, which need their words, and they
+are not the sessions' calls in section 9, which would present them as
+decided while the person was away. Each entry: the rule in a bold phrase,
+where and when the paraphrase was recorded, and "confirm with" followed by
+the quoted words that confirm it. They bind as they always have. The page
+lists them once under their own heading, and no digest counts them. When
+the person says the words, the entry moves up with their words and the
+date; when they say otherwise, it is removed or rewritten as they say.
+
+- **`<rule>`.** Recorded `<date>` in `<where>` as a paraphrase; confirm with "`<the words that confirm it>`".
 
 ## 6. Limits That Are Not the Coordinator's to Lift
 
@@ -190,11 +220,14 @@ at setup or since:
 ## 9. Working Calls, Open to Overruling
 
 Calls the conversation thread or the coordinator made to keep work moving:
-a figure proposed, a default picked, a reading of what the person meant, an
-instruction of theirs that could only be paraphrased. One entry for each,
-newest last: the call, who made it, when to the minute, and whether it is
-large, medium or small; why; the words "open to overruling"; and the exact
-words that overrule it. When the person comes back after the time section 4
+a figure proposed, a default picked, a reading of what the person meant
+this week. A long-standing rule of theirs recorded without their words is
+not a call; it goes under section 5's "Standing, Paraphrased, to Confirm".
+One entry for each, newest last: the call, who made it, when to the minute,
+and whether it is large, medium or small; why; the words "open to
+overruling"; and the exact words that overrule it. A call moved here from
+an older record keeps the time it was first made, and a call with no time
+is never shown to the person as new. When the person comes back after the time section 4
 declares, the conversation thread's first reply lists the calls made since
 they last wrote, largest first: `python3 tools/coordination_status.py --away`. **Nothing moves from here to section 5 without the person's own
 words, quoted and dated.** A "yes" to a proposal moves the call only if the

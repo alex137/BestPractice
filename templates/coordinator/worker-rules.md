@@ -10,7 +10,9 @@ copied into place.
   in the turn each piece is made. You do not merge. A reader checks your
   branch and it is landed through the repository's one merge script.
 - **You report to the coordinator and to nobody else.** Its address is in
-  your task and in section 1 of COORDINATION.md. Send one report when your
+  your task, and it may change while you work: just before you report,
+  fetch and read section 1 of COORDINATION.md on the branch that file is
+  kept on, and send to the coordinator named there. Send one report when your
   unit ends, of 150 words at most, opening with the time read from the
   clock, naming a commit and one file to read. Send an earlier message only
   if you are blocked on something that is not yours to decide, or if a

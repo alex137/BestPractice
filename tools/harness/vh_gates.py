@@ -4887,6 +4887,50 @@ def check_publish_gate_passes_the_branch_cleanup_page():
           not bad, '; '.join(bad))
 
 
+def check_coordinator_tools_hold_their_cases():
+    """The coordinator arrangement's two tools pass their own stated cases,
+    and the starter handover file is one they can read.
+
+    WHY. 2026-12-01, the first project to move onto coordinator-setup: the
+    seat was left empty with workers running, rules of the person's were
+    shown as calls made while they were away, calls with no time were shown
+    as new, and the page could not be published. Each is now a case in
+    tools/coordination_open_check.py or tools/coordination_status.py, and
+    nothing in the suite ran either tool's cases. Planted: both self-tests;
+    the starter file counted section by section; the starter's page built
+    and passed by the publish gate, through the tool's own note."""
+    import tempfile
+    cases = []
+    for tool in ('coordination_open_check.py', 'coordination_status.py'):
+        r = subprocess.run([sys.executable, f'tools/{tool}', '--self-test'],
+                           capture_output=True, text=True, cwd=str(ROOT))
+        cases.append((f'{tool} passes its own cases',
+                      r.returncode == 0 and 'self-test' in r.stdout))
+    starter = 'templates/coordinator/COORDINATION.md'
+    r = subprocess.run([sys.executable, 'tools/coordination_open_check.py', '--file',
+                        starter, '--count'], capture_output=True, text=True, cwd=str(ROOT))
+    cases.append(('the starter file is counted, and holds no entry of its own',
+                  r.returncode == 0 and r.stdout.count('| 0 |') == 9))
+    with tempfile.TemporaryDirectory() as td:
+        page = pathlib.Path(td) / 'needs-you.html'
+        env = dict(os.environ, PRECEDENT_GENERATED_PAGES=str(pathlib.Path(td) / 'ledger.json'))
+        r = subprocess.run([sys.executable, 'tools/coordination_status.py', '--file', starter,
+                            '--page', str(page), '--own-size', '0', '--first-turn'],
+                           capture_output=True, text=True, cwd=str(ROOT), env=env)
+        cases.append(('a size of 0 is unread, for the size and for the first turn',
+                      r.stdout.count('unknown of') == 2 and r.returncode == 1))
+        g = subprocess.run(
+            [sys.executable, '-c',
+             'import sys; sys.path.insert(0, "tools"); import artifact_publish_gate as g; '
+             'sys.exit(1 if g.check([sys.argv[1]], [], g.ROOT) else 0)', str(page)],
+            capture_output=True, text=True, cwd=str(ROOT), env=env)
+        cases.append(("the starter's page, as the tool wrote and noted it, passes "
+                      'the publish gate', page.is_file() and g.returncode == 0))
+    bad = [n for n, ok in cases if not ok]
+    check(f"the coordinator's tools hold their stated cases ({len(cases)} stated cases)",
+          not bad, '; '.join(bad))
+
+
 def check_landed_reduction_quiets_the_reduction_ask():
     """An over-target file whose reduction has already landed on the landing
     branch is reported as waiting on a Promote, not as needing another pass.

@@ -11,7 +11,8 @@ You are the coordinator for <repository>, on branch <branch>. I am the
 conversation thread, <my session address>, and I talk with <the person>.
 You report to me and to nobody else.
 
-Read AGENTS.md, then all of COORDINATION.md, then coordination/worker-rules.md.
+Read AGENTS.md, then all of COORDINATION.md, then the worker rules at the
+path its section 1 names.
 I send you one message a turn, complete in itself.
 Run `python3 tools/precedent_show.py coordinator-setup` and follow it.
 
@@ -75,6 +76,12 @@ A check or a permission that refuses you is reported to me with what it
 said. Never work around one, and never ask a worker or me to disable, skip
 or go around a check.
 
+When I call a hand-over you stay in your seat, reading reports and spend,
+until I tell you your successor's first message has reached me. Before you
+stop, write each running worker's last spend reading and the time the next
+is due into section 2. You are marked retired only after that message.
+
 First: reply with one line saying you have read the three files, and name
-anything in them that is still a placeholder.
+anything in them that is still a placeholder. That reply is your first
+message; I record its time in section 1.
 ```
