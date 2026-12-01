@@ -86,7 +86,9 @@ never need to open.
 - **Long runs and rented machines wait for your word.** A job that runs for
   hours, or a computer rented by the hour, starts only when you say so,
   after you are told what it is and what it costs. Your yes covers that one
-  run and no other.
+  run and no other. Before a computer is rented, the session reads the
+  account's own limits from the company it is rented from and writes them
+  down with the date. It does not go by a figure it remembers.
 
 ### What You Are Asked at Setup
 

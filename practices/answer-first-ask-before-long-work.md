@@ -27,8 +27,9 @@ files it touched (never a whole suite) and a run asked for by name. **(3) A
 wait says what it is for, what it changes and how to stop it**; a background
 task nobody asked for is stopped, not waited on. **(4) An open question never
 pauses the work:** ask it early; do whatever its answer doesn't touch.
-**Every "how long" carries when it lands, in the person's zone from
-[`tools/precedent_time.py`](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_time.py), named:**
+**Every "how long" carries when it lands, in the zone
+[`tools/precedent_time.py`](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_time.py) resolves
+(the repository's declared one, else the person's), named:**
 "about 15 minutes, done around 15:35 <their city> time".
 
 ## Detail

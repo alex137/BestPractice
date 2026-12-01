@@ -2605,6 +2605,15 @@
       "leads": [],
       "importance": "medium"
     },
+    "check_repo_declared_zone_comes_first": {
+      "verdict": "keep",
+      "why": "A repository's declared zone must come ahead of the person's (Alex, 2026-12-01, decided), a fallback-only repository must not change, and an undeclared zone must be asked for, never guessed.",
+      "date": "2026-12-01",
+      "by": "agent",
+      "seconds": 0.6,
+      "leads": [],
+      "importance": "medium"
+    },
     "check_person_zone_wins_in_a_shared_rooted_session": {
       "verdict": "keep",
       "why": "The person's declared zone must beat a repo's fallback (Morgan, 2026-09-25, decided); three -0400 commits reached the individual set.",

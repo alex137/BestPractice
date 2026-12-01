@@ -4652,6 +4652,7 @@ def main():
     check_commit_identity_copies_are_identical()
     check_identity_reaches_a_repo_that_did_not_exist_yet()
     check_person_zone_wins_in_a_shared_rooted_session()
+    check_repo_declared_zone_comes_first()
     check_tier_branches_are_never_a_pull_requests_source()
     check_repo_reference_allowlist()
     check_leak_gate_scans_the_consuming_repo()
