@@ -80,6 +80,7 @@ open, never in a task.
 
 | Limit | Value | Set by, and when |
 |---|---|---|
+| The agent product and model these sessions run on | `<product and model>`; done by hand here: `<which of the eight capabilities in the practice, or "none">` | `<which session, when>`; on a product or model other than the one the starter values below were measured on, each starter value is asked of the person, never kept |
 | Coordinator hands over at | 250,000 tokens of context | starter value, 2026-11-30; `<confirm or change>` |
 | Conversation thread hands itself over at | 250,000 tokens of context | starter value, 2026-12-01, the same as the coordinator's; `<confirm or change>` |
 | A session's context size is read from | `<where this harness's session record shows it, by tool or screen>` | `<who, when>` |
