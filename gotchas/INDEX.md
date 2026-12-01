@@ -205,3 +205,5 @@ Full catalogue, one file per trap. AGENTS.md carries only a pointer to this file
 - **A hosted session that was opened inside one repository starts behaving like a session opened above several, partway through its life:** [story](gotcha-2026-11-29-a-restarted-hosted-session-reopens-above-its-repository.md)
 
 - **After `python3 tools/precedent_run_session_hooks.py` is run by hand in the folder above several clones, the BestPractice clone is on `staging`, at an old commit, where it had been on `main`. Nothing printed says so. Its reflog shows `checkout: moving from main to staging`. Any session that then reads rules from that clone reads old ones.** [story](gotcha-2026-11-29-one-repos-session-start-left-a-sibling-clone-on-another-branch.md)
+
+- **Session start says a practice source "did not load" and asks for an attach, the attach is refused as "not found, or no access", and every push is then refused, although the set is a public repository any session can clone.** [story](gotcha-2026-11-30-a-public-practice-set-declared-without-its-address-reads-as-unattachable.md)

@@ -1965,6 +1965,66 @@ def check_session_start_says_did_not_load_only_after_cloning():
         pr.declared_source_paths, ph._attach_hints = saved
     cases.append(('a set two folders declare is named once',
                   rows == [('precedent-shared-x', 'acct/precedent-shared-x')], str(rows)))
+    # The plain read comes before any attach instruction (2026-11-30: three
+    # sessions were told to attach a public set, "owner not known here").
+    # Negative control, against main at bd3dd249: attach_first takes no
+    # `clone`, so every case below raises or fails there.
+    sys.path.insert(0, str(ROOT / 'tools'))
+    try:
+        import precedent_session_practices as sp
+    finally:
+        sys.path.pop(0)
+    saved_unloaded = ph.unloaded_sources
+    try:
+        state = {'missing': [('set-a', 'acct/set-a')], 'cloned': 0}
+
+        def cloner(_repo):
+            state['cloned'] += 1
+            state['missing'] = []
+        ph.unloaded_sources = lambda *_a, **_k: list(state['missing'])
+        said = sp.attach_first(ROOT, clone=cloner, failures={})
+        cases.append(('a missing set with a known address is cloned before '
+                      'anything is printed, and a set that then loads prints nothing',
+                      state['cloned'] == 1 and said == '', f'{state} {said!r}'))
+
+        state = {'missing': [('set-a', 'acct/set-a')], 'cloned': 0}
+        ph.unloaded_sources = lambda *_a, **_k: list(state['missing'])
+        refused = {'set-a': {'output': 'Cloning...\nfatal: repository not found',
+                             'url': 'https://github.com/acct/set-a', 'when': 'x'}}
+        said = sp.attach_first(ROOT, clone=lambda _r: state.update(cloned=state['cloned'] + 1),
+                               failures=refused)
+        cases.append(('a set whose plain clone was already refused is not cloned '
+                      'again, and the attach line says the read was tried and '
+                      'what git said',
+                      state['cloned'] == 0
+                      and 'a plain clone of https://github.com/acct/set-a was tried' in said
+                      and 'fatal: repository not found' in said
+                      and 'add_repo owner="acct" repo="set-a" access="read"' in said,
+                      said))
+
+        ph.unloaded_sources = lambda *_a, **_k: [('set-b', '')]
+        said = sp.attach_first(ROOT, clone=lambda _r: None, failures={})
+        cases.append(('a set with no address is never given an attach to guess at',
+                      'gives no repository address' in said
+                      and 'add_repo owner' not in said
+                      and 'owner not known' not in said, said))
+    except Exception as exc:                                 # noqa: BLE001
+        cases.append(('attach_first reads plainly before it asks for an attach',
+                      False, f'{type(exc).__name__}: {exc}'))
+    finally:
+        ph.unloaded_sources = saved_unloaded
+    without = getattr(ph, 'sources_without_address', lambda *_a, **_k: None)
+    decl = [{'level': 'shared', 'name': 'bare', 'path': '../bare'},
+            {'level': 'shared', 'name': 'addressed', 'path': '../addressed',
+             'repo': 'https://github.com/acct/addressed'},
+            {'level': 'universal', 'name': 'u', 'path': '.'},
+            {'level': 'repo-local', 'name': 'local', 'path': 'local'}]
+    cases.append(('a set declared outside the repository with no address is the '
+                  'one the session check fails on',
+                  without(decl) == ['bare'], str(without(decl))))
+    cases.append(('...and none is, where a base URL is set on purpose',
+                  without(decl, 'https://github.com/acct') == [],
+                  str(without(decl, 'https://github.com/acct'))))
     bad = [(c[0], c[2] if len(c) > 2 else '') for c in cases if not c[1]]
     return (not bad, f'{len(cases)} stated cases',
             '; '.join(f'{n}: {d}' for n, d in bad))

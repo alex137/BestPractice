@@ -1031,6 +1031,7 @@ def checks(offline=False):
     # session loads against this repository's ceilings
     # (spec/LADDER_OPT_IN_PLAN.md D8).
     out.extend(_brought_sets_rows())
+    out.append(_sources_addressed_row())
     out.append(_off_base_sources_row())
     out.append(_landing_row())
     out.append(_private_repos_listed_row())
@@ -1141,6 +1142,28 @@ def _brought_sets_rows():
              'says so. Fetch it: '
              + ''.join(f'add_repo {o}/{r} (read access), ' for o, r in attach)
              + 'then python3 tools/precedent_source_bootstrap.py --teams-from .')]
+
+
+def _sources_addressed_row():
+    """Every source kept outside this repository says where it is cloned
+    from, so session start can read a public one plainly and an attach
+    instruction can name a private one (precedent_hooks.sources_without_address,
+    2026-11-30)."""
+    name = ('every practice source declared outside this repository says '
+            'where it is cloned from')
+    try:
+        import precedent_hooks as ph
+        bare = ph.unaddressed_sources(ROOT)
+    except Exception as e:                                   # noqa: BLE001
+        return (name, None, f'could not be worked out: {e}')
+    if not bare:
+        return (name, True, '')
+    return (name, False, f'{", ".join(bare)}: declared in precedent.json with a '
+                         f'path and no `repo`, and no base URL is set, so '
+                         f'nothing here can clone it and no attach can name '
+                         f'it. Add its address to the entry, as '
+                         f'"repo": "https://github.com/OWNER/NAME"; ask the '
+                         f'person for it rather than guess the owner')
 
 
 def _off_base_sources_row():
