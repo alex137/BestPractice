@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Contract: reads the handover file and git's list of remote branches, writes nothing; exits 1 naming each
 branch with work not on the landing branch that the handover file's "Open for the Person" section does not
-name, each recorded worker report whose question that section does not carry, and each entry in the person's
-decision list without quoted words and a date; 2 when the file, the section or the branch list cannot be
-read; 0 only when none of those is found.
+name, each recorded worker report whose question that section does not carry, each entry in the person's
+decision list without quoted words and a date, and a "Current State" section longer than one paragraph or
+than its declared word count; 2 when the file, the section or the branch list cannot be read; 0 only when
+none of those is found.
 
 A coordinator runs it before a handover and before archiving a worker (practice: coordinator-setup), so that
 "no unlanded branch and no worker's question goes unrecorded" does not rest on memory.
@@ -24,13 +25,17 @@ A branch counts when its tip is not an ancestor of the landing branch and its la
 (default 14, a flag and not a rule: old branches predate the arrangement; --days 0 reads every branch).
 A branch named in the "Workers Running Now" section is running, not stranded, and is not reported.
 
-    python3 tools/coordination_open_check.py --waiting [DIR ...]
+The "Current State" section is one paragraph, rewritten at each landing; history is the repository's. The
+check counts its paragraphs and its words against the number the Limits table declares on its "Current state"
+row (120 where the row is missing). A file with no such section predates it: the check says so and does not
+fail. A working call with no "overrule with" words is named and does not fail either.
 
---waiting is the read behind "What's waiting for me?" (practice: administrator-requests). For this checkout
-and each directory named, it prints the lines under "Open for the Person" of that repository's handover file
-as one table (repository, item, since, link, the words that answer it), then names each directory it could
-not read and why. It reads only the directories it is given: a repository with no checkout here is read by
-the session and added by hand, or named as not read. Exit 0; 2 when nothing at all could be read.
+    python3 tools/coordination_open_check.py --waiting
+
+--waiting is the read behind "What's waiting for me?" (practice: administrator-requests). It prints the lines
+under "Open for the Person" of THIS repository's handover file as one table (item, since, link, the words
+that answer it). It reads this repository and no other, and takes no directory: nothing crosses from one
+repository's list into another's. Exit 0; 2 when the file or the section could not be read.
 
     python3 tools/coordination_open_check.py --landed BRANCH [BRANCH ...]
 
@@ -59,6 +64,11 @@ MARK = re.compile(r"\bR\d+\b")
 QUOTED = re.compile(r"[\"\u201c][^\"\u201d]{2,}[\"\u201d]")
 DATED = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 PLACEHOLDER = re.compile(r"`?<[^<>\n]+>`?")
+STATE_HEADING = re.compile(r"^#+\s*(?:\d+\.\s*)?current state\b", re.I)
+CALLS_HEADING = re.compile(r"^#+\s*(?:\d+\.\s*)?working calls\b", re.I)
+LIMITS_HEADING = re.compile(r"^#+\s*(?:\d+\.\s*)?limits\s*$", re.I)
+OVERRULE = re.compile(r"overrule with\s*[\"\u201c]([^\"\u201d]+)[\"\u201d]", re.I)
+STATE_WORDS = 120                                          # where the Limits table declares none
 
 
 def section(text, heading):
@@ -133,6 +143,49 @@ def unquoted(text):
     return out
 
 
+def declared(text, label, default=None):
+    """The first number in the value cell of the Limits row whose first cell matches `label`; else default."""
+    for line in (section(text, LIMITS_HEADING) or "").splitlines():
+        row = cells(line) if line.lstrip().startswith("|") else []
+        if len(row) > 1 and re.search(label, row[0], re.I):
+            number = re.search(r"\d[\d,]*", row[1])
+            if number:
+                return int(number.group().replace(",", ""))
+    return default
+
+
+def entries(part):
+    """The "- " entries of a section, each on one line, starter placeholders left out."""
+    out = []
+    for entry in re.split(r"\n(?=- )", part or ""):
+        entry = entry.split("\n\n")[0]
+        if entry.startswith("- ") and not PLACEHOLDER.search(entry):
+            out.append(" ".join(entry[2:].split()))
+    return out
+
+
+def overgrown(text):
+    """Problems with the Current State section; None when the file has none."""
+    part = section(text, STATE_HEADING)
+    if part is None:
+        return None
+    paragraphs = [p for p in re.split(r"\n\s*\n", part.strip()) if p.strip() and not PLACEHOLDER.search(p)]
+    words, most = sum(len(p.split()) for p in paragraphs), declared(text, r"current state", STATE_WORDS)
+    out = []
+    if len(paragraphs) > 1:
+        out.append(f'"Current State" holds {len(paragraphs)} paragraphs; it is one, replaced at each '
+                   "landing, and what it used to say is in the repository's history")
+    if words > most:
+        out.append(f'"Current State" runs to {words} words against the {most} declared; rewrite it, '
+                   "do not add to it")
+    return out
+
+
+def no_overrule(text):
+    """How many working calls carry no "overrule with" words. Named, never failed on."""
+    return sum(1 for entry in entries(section(text, CALLS_HEADING)) if not OVERRULE.search(entry))
+
+
 def waiting_rows(text):
     """(item, since, link, answer) for each line under Open for the Person, down to the ready-to-archive list."""
     part = section(text, OPEN_HEADING)
@@ -151,22 +204,19 @@ def waiting_rows(text):
     return rows
 
 
-def waiting_report(dirs, name):
-    """Print one table across the handover files of this checkout and each directory named."""
-    table, unread = [], []
-    for folder in [ROOT, *(pathlib.Path(d).resolve() for d in dirs)]:
-        try:
-            rows = waiting_rows((folder / name).read_text(encoding="utf-8"))
-        except (OSError, LookupError) as err:
-            unread.append(f"{folder.name}: {err.strerror if isinstance(err, OSError) else err}")
-            continue
-        table += [(folder.name, *row) for row in rows] or [(folder.name, "nothing waiting", "", "", "")]
-    print("| Repository | Item | Since | Link | Words that answer it |\n|---|---|---|---|---|")
-    for row in table:
+def waiting_report(name):
+    """Print this repository's "Open for the Person" as one table. This repository and no other."""
+    try:
+        rows = waiting_rows((ROOT / name).read_text(encoding="utf-8"))
+    except (OSError, LookupError) as err:
+        print(f"coordination_open_check: could not read what waits in {ROOT.name}: "
+              f"{err.strerror if isinstance(err, OSError) else err}", file=sys.stderr)
+        return 2
+    print(f"What waits on the person in {ROOT.name}, and in no other repository:\n")
+    print("| Item | Since | Link | Words that answer it |\n|---|---|---|---|")
+    for row in rows or [("nothing waiting", "", "", "")]:
         print("| " + " | ".join(row) + " |")
-    print("\nCould not read: " + ("; ".join(unread) if unread else "nothing; every directory given was read") + ".")
-    print("Read only the directories named above. A repository with no checkout here is not in this table.")
-    return 0 if table else 2
+    return 0
 
 
 def git(*args):
@@ -259,7 +309,18 @@ def self_test():
                                       "not said"),
                                      ("R2, `claude/held`: which of two, since " + day + '; answer with "the first"',
                                       day, "none given", "the first")]
-    print("coordination_open_check self-test: a report's question with no line, a report with no question "
+    limits = "## 4. Limits\n| Limit | Value |\n|---|---|\n| Current state is at most | 12 words |\n"
+    assert declared(limits, r"current state") == 12 and declared(text, r"current state", 120) == 120
+    state = "## 11. Current State, as of then\n\nTwo workers run and one branch waits on a yes.\n"
+    assert overgrown(text) is None and overgrown(state) == [] and overgrown(limits + state) == []
+    assert "paragraphs" in overgrown(state + "\nAnd an older paragraph kept.\n")[0]
+    assert "words" in overgrown(limits + state + "and four more words here\n")[0]
+    assert overgrown("## 11. Current State\n\n`<one paragraph>`\n") == []          # the starter's own
+    calls = ('## 9. Working Calls, Open to Overruling\n- **Two at a time.** Open to overruling; overrule '
+             'with "run three".\n- **Small model for counts.** Open to overruling.\n')
+    assert no_overrule(calls) == 1 and no_overrule(text) == 0
+    print("coordination_open_check self-test: a second paragraph and a word too many in the current state "
+          "are each caught, and a call with no overruling words is counted; a report's question with no line, a report with no question "
           "line, an empty one and an unquoted or undated entry in the person's list are each caught; "
           "recorded branches pass; a stranded one, a wrong-section one, "
           "a prefix and a missing section are each caught; the four --landed verdicts read as written")
@@ -273,14 +334,14 @@ def main(argv=None):
     parser.add_argument("--days", type=int, default=14)
     parser.add_argument("--landed", nargs="+", metavar="BRANCH",
                         help="say for each branch whether its work is on the landing branch; reads no file")
-    parser.add_argument("--waiting", nargs="*", metavar="DIR",
-                        help='one table of "Open for the Person" across this checkout and each DIR')
+    parser.add_argument("--waiting", action="store_true",
+                        help='this repository\'s "Open for the Person" as one table; no other repository')
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
     if args.self_test:
         return self_test()
-    if args.waiting is not None:
-        return waiting_report(args.waiting, args.file)
+    if args.waiting:
+        return waiting_report(args.file)
     path = ROOT / args.file
     try:
         text = "" if args.landed else path.read_text(encoding="utf-8")
@@ -296,7 +357,9 @@ def main(argv=None):
         branches = unlanded(landing, args.days)
         missing = unrecorded(branches, text)
         questions = unasked(text)
-        other = (questions or []) + unquoted(text)
+        state = overgrown(text)
+        other = (questions or []) + unquoted(text) + (state or [])
+        bare = no_overrule(text)
     except (OSError, RuntimeError, LookupError) as err:
         print(f"coordination_open_check: could not check, so nothing is confirmed: {err}", file=sys.stderr)
         return 2
@@ -312,6 +375,12 @@ def main(argv=None):
     elif not questions:
         print("coordination_open_check: every recorded report's question is on the list; a report never "
               "recorded, or a question asked outside its closing line, cannot be seen from here")
+    if state is None:
+        print(f'coordination_open_check: {args.file} has no "Current State" section, so its length was NOT '
+              "checked; add the section from the starter file")
+    if bare:
+        print(f'coordination_open_check: {bare} working call(s) carry no "overrule with" words; the digest '
+              "shows them without, so add the words")
     return 1 if missing or other else 0
 
 

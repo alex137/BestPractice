@@ -11,13 +11,13 @@ gates_why:   "Both requests are answered in the conversation, step by step, in p
 index_clause: "list what waits, with stakes and collisions; or guide adding a member"
 checked_by:  null
 defines:     ["What's waiting for me?", "Add project members"]
-command:     {"What's waiting for me?": "List the changes waiting for your review, in plain words, take your verdict on each, and gather what waits on you in every repository into one table.", "Add project members": "Guide you through giving someone access to this project, and write their welcome message."}
+command:     {"What's waiting for me?": "List the changes waiting for your review, in plain words, take your verdict on each, and show what waits on you in this repository as one table.", "Add project members": "Guide you through giving someone access to this project, and write their welcome message."}
 status:      active
 in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-10-31"
-approved_by: "Morgan, 2026-10-31 (strength: decided): moved from the AGENTS.md template's \"Administrator requests\" section into a practice -- \"With all this approved, act booked.\"; Alex, 2026-11-30 (strength: assented): the waiting list gathered across repositories, one of five additions to the coordinator arrangement -- \"Yes, add all five suggestions.\""
+approved_by: "Morgan, 2026-10-31 (strength: decided): moved from the AGENTS.md template's \"Administrator requests\" section into a practice -- \"With all this approved, act booked.\"; Alex, 2026-11-30 (strength: assented): the waiting list gathered across repositories, one of five additions to the coordinator arrangement -- \"Yes, add all five suggestions.\"; Alex, 2026-12-01 (strength: decided): that gathering undone, this repository only -- \"what's waiting for me should only be the repo in which it is working. I don't want cross-repo contamination.\""
 ---
 ## Rule
 These are conversational workflows the administrator triggers by plain
@@ -38,18 +38,17 @@ programmer.
      reasoning in the PR conversation either way.
   4. Merge only what the administrator has approved in conversation,
      unless they have told you a category of change is routine for them.
-  5. **Gather what waits on them in every repository into one table.**
-     Where a repository runs a coordinator
+  5. **Show what waits on them in this repository, and in no other.**
+     Where the repository runs a coordinator
      ([coordinator-setup](coordinator-setup.md)), its handover file has an
-     "Open for the Person" section. Read that section in this repository,
-     in each checkout beside it and in any repository the person names:
-     `python3 tools/coordination_open_check.py --waiting DIR ...` prints
-     the checkouts as one table, and a repository with no checkout is read
-     from its own address. One row an item: repository, item, since when,
-     link, and the words that answer it. **Say which repositories could
-     not be read, and why;** an unread repository is never shown as having
-     nothing waiting. Read each list from its landing branch after a
-     fetch, since a list is as old as the checkout.
+     "Open for the Person" section:
+     `python3 tools/coordination_open_check.py --waiting` prints it as one
+     table. One row an item: the item, since when, link, and the words that
+     answer it. Read it from the landing branch after a fetch, since a list
+     is as old as the checkout. **Nothing crosses repositories:** no other
+     repository's list, pull requests or branches are read or shown, even
+     when a checkout of one sits beside this one. A person who wants
+     another repository's list asks there.
 - **"Add project members"** -- guide the administrator through the whole
   thing:
   1. Ask, in one message: the member's GitHub username (or email), what
@@ -77,9 +76,10 @@ in. Both are a handful of GitHub screens that are easy to get wrong alone,
 so the assistant walks them through in conversation, and the record of
 each verdict stays on the pull request where the next reader finds it.
 
-The same question has a second half for anyone working in more than one
-repository: each keeps its own list of what waits on them, and nobody
-should have to open each one to find out.
+The answer stays inside the repository it is asked in. A table that mixes
+repositories puts one project's questions in front of a person who came to
+work on another, and has a session in one repository reading what belongs
+to the next.
 
 ## Story
 This was the AGENTS.md template's "Administrator requests you must know
@@ -95,6 +95,10 @@ Step 5 was added on 2026-11-30, when the coordinator arrangement gave each
 repository an "Open for the Person" list and a person working across
 several had no single place to read them. Alex: "Yes, add all five
 suggestions."
+
+It was cut back to the one repository the next day. Alex, 2026-12-01:
+"what's waiting for me should only be the repo in which it is working. I
+don't want cross-repo contamination."
 
 ## Install
 Nothing to install. An installed repository's copy of the old template
