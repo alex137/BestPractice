@@ -31,13 +31,24 @@ so the numbers and headings stay as they are.
   landing it reads the coordinator's context size from outside and runs
   `python3 tools/coordination_status.py --size <what it read>`; the line
   that prints goes in its reply, and "hand over now" is acted on in that
-  turn.
+  turn. **It reads its own size in the same run,** with `--own-size`, at
+  every reply that relays a landing and at least once in an hour of
+  activity. Past its mark in section 4 it hands itself over in that turn,
+  unasked: it lands section 12, starts its successor with the conversation
+  thread's successor prompt, tells the coordinator the new address in one
+  message, and opens its reply with "**This thread is full.**" and the link.
+  After that it answers only by repeating the link. The person says "Start
+  a fresh thread" to have the same done at any time.
+- **Its predecessor** was `<session address, or "none">`, handed over
+  `<date and time>`; the successor archives it once the person has written
+  in the new thread.
 - **The coordinator** is `<session address>`, on branch `<branch>`, started
   `<date and time>`, until the conversation thread names its successor. It
   rewrites section 7 and lands this file before every stop, so a successor
   can start from the file at any moment.
-- **Its predecessor** was `<session address, or "none">`, retired
-  `<date and time>`, `<for its size, for a long quiet, or the other reason>`.
+- **The coordinator's predecessor** was `<session address, or "none">`,
+  retired `<date and time>`, `<for its size, for a long quiet, or the other
+  reason>`.
 - **Workers and readers report to the coordinator,** never to the
   conversation thread and never to the person.
 
@@ -70,6 +81,8 @@ open, never in a task.
 | Limit | Value | Set by, and when |
 |---|---|---|
 | Coordinator hands over at | 250,000 tokens of context | starter value, 2026-11-30; `<confirm or change>` |
+| Conversation thread hands itself over at | 250,000 tokens of context | starter value, 2026-12-01, the same as the coordinator's; `<confirm or change>` |
+| A session's context size is read from | `<where this harness's session record shows it, by tool or screen>` | `<who, when>` |
 | A coordinator quiet longer than | 60 minutes is replaced, not woken | starter value, 2026-12-01, the harness keeping a session's context ready for about an hour as of that date; `<confirm or change>` |
 | Current state is at most | 120 words, in one paragraph | starter value, 2026-12-01; `<confirm or change>` |
 | The digest of calls is owed when the person has been away | 4 hours | starter value, 2026-12-01; `<confirm or change>` |
@@ -80,6 +93,12 @@ open, never in a task.
 | Spend ceiling, a count or a document pass | `<amount>` | `<who, when>` |
 | Spend is read | at about half the task's hour ceiling | starter value, 2026-11-30; `<confirm or change>` |
 | Spend is read from | `<where this harness shows a session's running total, by command or screen>` | `<who, when>` |
+| Rented machines at one time | `<count, or "none may be rented">` | `<the person, when>` |
+| A rented machine is at most | `<size or type>`, at `<price>` an hour | `<the person, when>` |
+| A rented machine shuts itself down after | `<hours>`, set on the machine when it starts, not left to a session | `<the person, when>` |
+| Before a machine starts the person is told | its type, its price an hour, how long it is to run and what that comes to | starter value, 2026-12-01; `<confirm or change>` |
+| After a machine's work ends | the session that rented it shuts it down and reads the account's list of machines; the conversation thread reads that list again before it tells the person, and none is left running | starter value, 2026-12-01; `<confirm or change>` |
+| The account's machines are listed at | `<where the rental account shows every machine and its state, by command or screen>` | `<who, when>` |
 
 **Ceilings passed,** each with the task, the ceiling, the total and why it
 could not be stopped sooner: `<none yet>`.
@@ -111,9 +130,17 @@ and a date.
 - **Long runs and simulations** start only on the person's quoted word in
   section 5.
 - **Rented machines** start only on the person's quoted word, after they are
-  told the machine's type and hourly price. The session that rents one is
-  created by the conversation thread. `<the most machines, the largest size,
-  the highest hourly price and the latest shutdown the person has set>`.
+  told what section 4 says they are told. The session that rents one is
+  created by the conversation thread. How many, how large, the price an
+  hour and the automatic shutdown are the person's figures in section 4.
+  **Checking after is a step, not a courtesy:** the renting session shuts
+  the machine down and reports the account's list of machines; the
+  conversation thread reads that list itself before it says the work is
+  done. A machine found running is shut down and reported in that turn.
+- **A check or a permission that refuses is reported, never worked
+  around.** No session asks another to disable, skip or go around a check,
+  and none does it on another's asking; the refusal goes up with what it
+  said.
 - **Spending money** needs the person's own word.
 - **Permission and settings changes** need the person's own word.
 - **Nothing private goes to an outside service.**
@@ -190,3 +217,38 @@ landed; the repository's history keeps the rest.
 | When | What landed, in a line | Link |
 |---|---|---|
 | `<date and time>` | `<what>` | `<the commit's or pull request's address>` |
+
+## 12. For the Conversation Thread
+
+What a fresh conversation thread needs that no other section holds. The
+conversation thread writes this section and no other, and lands it in the
+turn it hands itself over; the coordinator leaves it alone. **An
+instruction the person gives the conversation thread that is meant to last
+is written to its proper home in the turn it is given:** a generic one is
+proposed for a practice, a personal one goes to the person's individual
+practice set, a project one to this repository's files (a decision about
+the work to section 5). Only what has no other home yet is kept here, so a
+fresh thread can start from the repository alone.
+
+- **The person's reply preferences are declared in:** `<their individual
+  practice set, by name; or "here, below", if they have none>`.
+- **Addresses:** the coordinator's and the page's are in section 1, kept
+  true there and read from there.
+- **This section was last landed:** `<date and time>`, at commit `<commit>`.
+
+### Standing Instructions With No Other Home Yet
+
+One entry for each, newest last: the instruction in a bold phrase, who said
+it and when, their words quoted exactly, then where it is proposed to move.
+The check refuses an entry without quoted words and a date.
+
+- **`<instruction>` (`<name>`, `<date>`:** "`<their words>`"**).** `<the home proposed for it, and what it waits on>`.
+
+### What the Thread Itself Had Open
+
+What was in the thread's hands and nowhere else when it handed over: a
+question it was about to put to the person, a ruling it was holding, an
+answer it had not yet passed down. A question already put is in section 8
+and is not repeated here.
+
+- `<what it is>`: `<what the successor does with it>`

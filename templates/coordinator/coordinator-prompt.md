@@ -66,6 +66,15 @@ time, land the file, archive the sessions whose work has landed, and tell
 me it is done. If you are quiet for longer than section 4 declares I will
 not wake you: a successor starts from the file as you last landed it.
 
+I am replaced too, when my own context passes its mark in section 4. One
+message from me will name the new conversation thread's address: set it in
+section 1 at your next landing and report there from then on. Section 12
+of COORDINATION.md is mine to write; leave it as it is.
+
+A check or a permission that refuses you is reported to me with what it
+said. Never work around one, and never ask a worker or me to disable, skip
+or go around a check.
+
 First: reply with one line saying you have read the three files, and name
 anything in them that is still a placeholder.
 ```

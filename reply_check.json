@@ -603,10 +603,20 @@
         "if_matches": "^\\s*(?:[-*]\\s+)?\\*\\*Coordinator landed:\\*\\*",
         "must_also_match": "^\\s*(?:[-*]\\s+)?\\*\\*Spend today:\\*\\*\\s*\\S",
         "why": "a reply that relays a coordinator's landing carries the day's spend on a line opening \"**Spend today:**\" -- the total, or \"unknown\" and which part was not read; never an estimate"
+      },
+      {
+        "if_matches": "^\\s*(?:[-*]\\s+)?\\*\\*Coordinator landed:\\*\\*",
+        "must_also_match": "^\\s*(?:[-*]\\s+)?\\*\\*Thread size:\\*\\*\\s*(?:[\\d,]+|unknown) of [\\d,]+ tokens",
+        "why": "a reply that relays a coordinator's landing carries this thread's OWN context size beside the coordinator's, as `python3 tools/coordination_status.py --size N --own-size M` printed it -- read both from the session record, run the tool once, paste both lines"
+      },
+      {
+        "if_matches": "^\\s*(?:[-*]\\s+)?\\*\\*Thread size:\\*\\*[^\\n]*hand over now",
+        "must_also_match": "\\A\\s*\\*\\*This thread is full\\.\\*\\*[^\\n]*(?:https?://|could not start)",
+        "why": "a conversation thread past its own size mark hands itself over in this turn: land its section of the handover file, start the successor, tell the coordinator the address, and open the reply with one line -- \"**This thread is full.**\", continue in the new one, and its link (or, where the successor could not be started, \"could not start\" and what refused)"
       }
     ],
-    "why": "The conversation thread reads the coordinator's context size and reports the day's spend each time it relays a landing. Both rested on memory. The reply's own opening line for a landing, \"**Coordinator landed:**\", is what marks such a reply here; the checker cannot see the message it answers, so a landing relayed without that line is not caught.",
-    "_story": "Alex, 2026-12-01 (strength: assented): on the first project the size reading was missed twice, with coordinators running to 316,000 and 318,000 tokens against a 250,000 mark, and the spend line rested on the rule alone. \"Yes, I like your ideas here too.\"",
+    "why": "The conversation thread reads the coordinator's context size and reports the day's spend each time it relays a landing. Both rested on memory. The reply's own opening line for a landing, \"**Coordinator landed:**\", is what marks such a reply here; the checker cannot see the message it answers, so a landing relayed without that line is not caught. The thread's own size sits beside the coordinator's, and a size line that says \"hand over now\" needs the reply to open with the line that sends the person to the new thread.",
+    "_story": "Alex, 2026-12-01 (strength: assented): on the first project the size reading was missed twice, with coordinators running to 316,000 and 318,000 tokens against a 250,000 mark, and the spend line rested on the rule alone. \"Yes, I like your ideas here too.\" The thread's own size was added the same day: on that project the conversation thread held its coordinators to the mark and never read its own, and reached about 450,000 tokens. Alex, 2026-12-01 (strength: decided): \"Can we make starting a fresh thread automatic when its context gets too long as part of the bestpractice?\"",
     "checks_practice_at": "practices/coordinator-setup.md",
     "_examples": [
       {
@@ -619,7 +629,23 @@
       },
       {
         "reply": "**Coordinator landed:** the count, [commit](https://example.com/c1).\n\n**Coordinator size:** 212,000 of 250,000 tokens; carry on.\n**Spend today:** unknown: one worker's total was not read.\n",
+        "refused": true
+      },
+      {
+        "reply": "**Coordinator landed:** the count, [commit](https://example.com/c1).\n\n**Coordinator size:** 212,000 of 250,000 tokens; carry on.\n**Thread size:** 180,000 of 250,000 tokens; carry on.\n**Spend today:** unknown: one worker's total was not read.\n",
         "refused": false
+      },
+      {
+        "reply": "**Coordinator landed:** the count, [commit](https://example.com/c1).\n\n**Coordinator size:** 212,000 of 250,000 tokens; carry on.\n**Thread size:** 450,000 of 250,000 tokens; hand over now: land your section of the handover file, start your successor, tell the coordinator its address, and open this reply with the line and the link.\n**Spend today:** $12.\n",
+        "refused": true
+      },
+      {
+        "reply": "**This thread is full.** Continue in the new one: https://example.com/session/new\n\n**Coordinator landed:** the count, [commit](https://example.com/c1).\n\n**Coordinator size:** 212,000 of 250,000 tokens; carry on.\n**Thread size:** 450,000 of 250,000 tokens; hand over now: land your section of the handover file, start your successor, tell the coordinator its address, and open this reply with the line and the link.\n**Spend today:** $12.\n",
+        "refused": false
+      },
+      {
+        "reply": "**Thread size:** 450,000 of 250,000 tokens; hand over now: land your section of the handover file, start your successor, tell the coordinator its address, and open this reply with the line and the link.\n",
+        "refused": true
       },
       {
         "reply": "The coordinator landed the count this morning.\n",

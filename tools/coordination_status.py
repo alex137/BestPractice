@@ -14,6 +14,14 @@ against the mark the Limits table declares on its "hands over at" row, and print
 the exit is 1. A size that was not read is passed as "unknown", printed as unknown, and exits 1: an unread
 size is never a pass.
 
+    python3 tools/coordination_status.py --own-size 180000    # or --own-size unknown
+
+--own-size takes the conversation thread's OWN context size, read from the same session record, and sets it
+against the Limits row "Conversation thread hands itself over at". It prints "**Thread size:** 180,000 of
+250,000 tokens; carry on."; past the mark the line ends with the hand-over's four steps and the exit is 1. The
+thread runs it at every reply that relays a landing and at least once in an hour of activity, and gives both
+flags in one run. An unread size is "unknown" and exits 1, as above.
+
     python3 tools/coordination_status.py --quiet 75
 
 --quiet takes the minutes since the coordinator last did anything and sets them against the Limits row
@@ -57,6 +65,7 @@ PASSED = re.compile(r"\*\*Ceilings passed,?\*\*(.*?)(?=\n\s*\n|\Z)", re.I | re.S
 LAST_WROTE = re.compile(r"the person last wrote\W*?(\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2})?)", re.I)
 MOMENT = re.compile(r"\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2})?")
 SIZES = ("large", "medium", "small")
+OWN_MARK = r"thread hands itself over at"
 PAGE_CODE = re.compile(r'data-build="([0-9a-f]+)"')
 
 
@@ -68,6 +77,24 @@ def size_line(read, mark):
     over = read >= mark
     return (f"**Coordinator size:** {read:,} of {mark:,} tokens; "
             + ("hand over now." if over else "carry on."), over)
+
+
+def own_size_line(read, mark):
+    """(the reply's line for the conversation thread's own size, True when it hands itself over)."""
+    if read is None:
+        return (f"**Thread size:** unknown of {mark:,} tokens; not read, so read it before the next reply.",
+                True)
+    over = read >= mark
+    return (f"**Thread size:** {read:,} of {mark:,} tokens; "
+            + ("hand over now: land your section of the handover file, start your successor, tell the "
+               "coordinator its address, and open this reply with the line and the link."
+               if over else "carry on."), over)
+
+
+def count_or_none(given):
+    """(True when `given` is a count or "unknown", the count or None)."""
+    digits = re.sub(r"[,_\s]", "", given)
+    return digits.isdigit() or digits.lower() == "unknown", int(digits) if digits.isdigit() else None
 
 
 def quiet_line(minutes, most):
@@ -219,12 +246,18 @@ def self_test():
     assert size_line(212000, 250000) == ("**Coordinator size:** 212,000 of 250,000 tokens; carry on.", False)
     assert size_line(316000, 250000)[0].endswith("hand over now.") and size_line(250000, 250000)[1]
     assert size_line(None, 250000)[1] and "unknown of 250,000" in size_line(None, 250000)[0]
+    assert own_size_line(180000, 250000) == ("**Thread size:** 180,000 of 250,000 tokens; carry on.", False)
+    assert own_size_line(450000, 250000)[1] and "hand over now: land your" in own_size_line(450000, 250000)[0]
+    assert own_size_line(None, 250000)[1] and "unknown of 250,000" in own_size_line(None, 250000)[0]
+    assert count_or_none("212,000") == (True, 212000) and count_or_none("unknown") == (True, None)
+    assert count_or_none("about 200k") == (False, None)
     assert quiet_line(75, 60)[1] and not quiet_line(60, 60)[1]
     day = "-".join(("2026", "01", "02"))                   # assembled: a fixture's date, not a stamp
     text = (f"## 1. Who Talks to Whom\n- **The person last wrote:** `{day} 21:40`\n"
             "## 2. Workers Running Now\n| Session | Task | Due |\n|---|---|---|\n| s1 | count rows | 23:00 |\n"
             "| `<address>` | `<task>` | `<due>` |\n"
-            "## 4. Limits\n| Limit | Value |\n|---|---|\n| Coordinator hands over at | 250,000 tokens |\n"
+            "## 4. Limits\n| Limit | Value |\n|---|---|\n| Conversation thread hands itself over at | 300,000 tokens |\n"
+            "| Coordinator hands over at | 250,000 tokens |\n"
             "| A coordinator quiet longer than | 60 minutes |\n\n**Ceilings passed,** each named: `<none yet>`.\n\n"
             "| Day | Total |\n|---|---|\n| d1 | unknown: one worker not read |\n"
             f'## 8. Open for the Person\n- R2: which of two, since {day}; answer with "the first"\n'
@@ -237,6 +270,7 @@ def self_test():
             "- **A call nobody dated.** Open to overruling.\n"
             f"## 12. Landed Since the Person Last Wrote\n| When | What | Link |\n|---|---|---|\n"
             f"| {day} 22:30 | the count | https://example.com/c1 |\n| {day} 08:00 | old | https://example.com/c0 |\n")
+    assert check.declared(text, OWN_MARK) == 300000        # each mark is read from its own row, in any order
     assert check.declared(text, r"hands over at") == 250000 and check.declared(text, r"quiet longer") == 60
     assert last_wrote(text) == day + " 21:40"
     found = calls(text, last_wrote(text))
@@ -255,7 +289,7 @@ def self_test():
     assert inline("a <b> [x](https://example.com/a?b=1&c=2)") == \
         'a &lt;b&gt; <a href="https://example.com/a?b=1&amp;c=2">x</a>'
     print("coordination_status self-test: a size under, at and past the mark and an unread one each read as "
-          "written; a quiet past the declared minutes starts a successor; calls since the person last wrote "
+          "written, for the coordinator and for the conversation thread's own, each against its own row; a quiet past the declared minutes starts a successor; calls since the person last wrote "
           "come largest first with their overruling words, an undated one kept; the page shows what waits, "
           "what landed since and what runs, carries no script, and its build code moves with its content "
           "and not with the clock")
@@ -266,6 +300,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--file", default="COORDINATION.md")
     parser.add_argument("--size", metavar="TOKENS", help='the coordinator\'s context size as read, or "unknown"')
+    parser.add_argument("--own-size", metavar="TOKENS",
+                        help='the conversation thread\'s own context size as read, or "unknown"')
     parser.add_argument("--quiet", type=int, metavar="MINUTES", help="minutes since the coordinator last acted")
     parser.add_argument("--away", action="store_true", help="the working calls made since the person last wrote")
     parser.add_argument("--since", help='with --away: a moment other than the file\'s, as "YYYY-MM-DD HH:MM"')
@@ -280,14 +316,18 @@ def main(argv=None):
         print(f"coordination_status: could not read {args.file}: {err.strerror}", file=sys.stderr)
         return 2
     worst = 0
-    if args.size is not None:
-        mark = check.declared(text, r"hands over at")
-        digits = re.sub(r"[,_\s]", "", args.size)
-        if mark is None or not (digits.isdigit() or digits.lower() == "unknown"):
-            print('coordination_status: no "hands over at" number in the Limits table, or --size is neither '
-                  'a count nor "unknown"; nothing is confirmed', file=sys.stderr)
+    for given, label, name, line_for in ((args.size, r"hands over at", "--size", size_line),
+                                         (args.own_size, OWN_MARK, "--own-size", own_size_line)):
+        if given is None:
+            continue
+        mark = check.declared(text, label)
+        fine, count = count_or_none(given)
+        if mark is None or not fine:
+            print(f'coordination_status: no "{label}" number in the Limits table (copy the row in from the '
+                  f'starter file), or {name} is neither a count nor "unknown"; nothing is confirmed',
+                  file=sys.stderr)
             return 2
-        line, over = size_line(int(digits) if digits.isdigit() else None, mark)
+        line, over = line_for(count, mark)
         print(line)
         worst = max(worst, int(over))
     if args.quiet is not None:
@@ -317,8 +357,8 @@ def main(argv=None):
         print(f"wrote {out}: {len(page.encode('utf-8')):,} bytes, build {code}; "
               + ("changed since the page that was there, so the reply opens with its link"
                  if changed else "nothing on it changed, so the reply does not lead with it"))
-    if args.size is None and args.quiet is None and not args.away and not args.page:
-        parser.error("say one of --size, --quiet, --away or --page")
+    if args.size is None and args.own_size is None and args.quiet is None and not args.away and not args.page:
+        parser.error("say one of --size, --own-size, --quiet, --away or --page")
     return worst
 
 
