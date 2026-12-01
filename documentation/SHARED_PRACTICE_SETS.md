@@ -1,5 +1,3 @@
-<!-- Last updated: 2026-10-31 (Buenos Aires), a set runs no CI; what every session reads is the resident practices and the index -->
-
 # Shared Practice Sets
 
 *The question this document answers:* **I have a rule I want in some of my
@@ -72,8 +70,7 @@ that project's `precedent.json`:
 A project that does not list it does not get it. That is the whole
 control.
 
-**The old spelling, `--level team`, still works** and means the same thing
-— it was the spelling until 2026-09-18. Everything the engine prints says `shared`.
+**The old spelling, `--level team`, still works** and means the same thing. Everything the engine prints says `shared`.
 
 ## Name It for Its Subject, Not for a Group of People
 
@@ -152,7 +149,7 @@ project installed by two people resolves two different sets of
 practices**. That is the design, not a bug — but it is worth being able to
 see.
 
-Since 2026-09-21 the generated loader block says so, in the projects where
+The generated loader block says so, in the projects where
 it is true: it names how many practices came from an individual source and
 states plainly that the tree is machine-dependent. A project with no
 individual practice in force — every public set, every CI checkout —

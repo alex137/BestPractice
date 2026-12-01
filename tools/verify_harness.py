@@ -4221,6 +4221,7 @@ def main():
     check_engine_capability_holds_a_practice_back()
     check_new_rule_shows_its_debt_and_booked_names_it()
     check_bot_authored_commits_are_warned_where_no_person_is_declared()
+    check_commit_author_passes_the_merge_github_itself_writes()
     check_harness_drops_inherited_git_repository_variables()
     check_a_check_leaves_no_foreign_engine_module_behind()
     check_harness_fixtures_run_no_background_maintenance()
@@ -4480,6 +4481,8 @@ def main():
           *check_reply_check_keeps_practice_ideas_at_the_close())
     check('the reply check keeps quiet while a batch of background jobs runs',
           *check_reply_check_keeps_quiet_while_a_batch_runs())
+    check('the reply rules at the start of a turn are a pointer after the first turn',
+          *check_turn_start_rules_are_a_pointer_after_the_first_turn())
     check('a code-owners-only practice reaches only code owners',
           *check_code_owners_only_practices_reach_only_code_owners())
     check('a person with no individual set is known by --admin or their GitHub account',
@@ -4663,6 +4666,10 @@ def main():
     check_bootstrap_writes_what_real_sets_converged_on()
     check_bootstrap_does_what_a_first_update_vendors_adds()
     check_session_hooks_run_for_a_session_opened_above_the_repos()
+    check_session_hooks_install_the_reply_check_stop_hook_at_user_level()
+    check_reply_check_runs_for_a_session_opened_above_the_repos()
+    check_a_restarted_session_keeps_the_repo_it_began_in()
+    check_session_hooks_put_back_a_repo_another_repos_hook_moved()
     check_freshness_quiet_says_when_a_source_is_unverified()
     check_catalogue_hook_runs_the_freshness_notice()
     check_push_check_streams_a_gate_progress_live()
@@ -4686,6 +4693,7 @@ def main():
     check_refresh_sources_leaves_an_attached_consumer_alone()
     check_refresh_sources_path_names_the_whole_target()
     check_refresh_sources_pulls_a_set_behind_its_own_origin()
+    check_refresh_sources_says_a_clean_refresh_in_one_line()
     check_refresh_sources_never_fetches_the_branch_a_clone_sits_on()
     check_refresh_sources_branch_line_only_when_the_tree_is_older()
     check_refresh_sources_reads_a_fetched_main()
@@ -4739,6 +4747,7 @@ def main():
     check_repo_attach_gate_refuses_a_sweep_nobody_asked_for()
     check_outbound_privacy_gate_refuses_and_scan_finds()
     check_reach_key_self_check()
+    check_precedent_python_self_check()
     check_ledger_ignores_checkout_layout()
     check_content_record_self_check()
     check_doc_sync_ledger()

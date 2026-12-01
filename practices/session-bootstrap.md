@@ -30,11 +30,15 @@ its own git hygiene before stopping — a stop hook that blocks on
 uncommitted, untracked, or unpushed work makes that guarantee automatic
 instead.
 
+**A change every session of a person inherits (a shared environment,
+user-level settings) is proven on one throwaway session first, through a
+restart, before it is proposed for all of them.** Running its tools in a
+folder is not that proof ("Proving a shared change, in full").
+
 ## Detail
 **A hook that needs privileged access the session must acquire for itself
 is a stronger case of this rule, not an exception to it — and the
-strength of the case is easy to misjudge, corrected here 2026-09-06 after
-getting it wrong once already.** Setup that only touches what's already
+strength of the case is easy to misjudge.** Setup that only touches what's already
 inside the container (installing a package, initializing a submodule) can
 run once at session start and be done. A hook that clones a
 **privately-scoped** source — an individual or shared practice repo the
@@ -69,46 +73,50 @@ riding on it, cannot make an agent's own tool call precede a hook the
 harness already started running. Only re-running the hook *after* that
 tool call, not more times *before* it, closes the gap.
 
-**Continuation, 2026-09-06: the same follow-up testing pass found the
-matching gap on the *read* side.** The self-heal above means a source can
-now resolve successfully in one session and still fail to resolve in a
-later one (a genuinely unreachable individual repo, say) — and
-`tools/precedent_show.py`, in a consumer repo where `practices/` is a
-`tools/precedent_materialize.py`-produced snapshot, had no way to tell a
-caller "resolved fresh, source confirmed live" from "reading old
-materialized bytes, source status unknown this session." A clean Rule
-printout read as proof the source was working, when it only proved a
-past materialize run had once worked. Fixed the same way as the write
-side — checking the state actually wanted, not the read that succeeded
-([verify-postcondition](verify-postcondition.md)) — by having `precedent_show.py` probe
+**The matching gap is on the *read* side.** The self-heal above means a
+source can resolve successfully in one session and still fail to resolve
+in a later one (a genuinely unreachable individual repo, say). In a
+consumer repo where `practices/` is a
+[`tools/precedent_materialize.py`](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_materialize.py)-produced snapshot, a clean Rule printout
+from [`tools/precedent_show.py`](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_show.py) proves only that a past materialize run
+once worked, never that the source is working this session: "resolved
+fresh, source confirmed live" and "reading old materialized bytes, source
+status unknown this session" look the same. So the tool checks
+the state actually wanted, not the read that succeeded
+([verify-postcondition](verify-postcondition.md)): it probes
 whether a materialized slug's own declared source is still reachable and
-say so when it isn't, rather than silently reading whatever is on disk.
+says so when it isn't, rather than silently reading whatever is on disk.
 See `tools/precedent_show.py`'s own module docstring for the mechanism
 and its deliberate limits (a cheap directory probe, not a full re-resolve
 or a content-drift check).
 
-**A third variant, found 2026-09-18, working across this repo and two
-private consumer repos in one session** (not named here — which private
-repo hit this is not this file's business to carry; see
-[environment-gotchas](environment-gotchas.md)'s own convention for why).
+**A third variant: a session scoped to several repos from the start.**
 The Detail above covers a repo *attached mid-session* never getting its
 SessionStart hook. The unrelated case: a session scoped to **more than one
-repo from the very start** — every repo in that session was declared up
-front, none attached later — still never got any of their own
+repo from the very start**, every repo declared up front and none attached
+later, still never gets any of their own
 `.claude/settings.json` `env` blocks or hooks (`commit-identity.sh` among
 them), for the session's *entire* duration, because a harness only loads a
 repo's own settings for its *primary* project directory, and a multi-repo
 session's primary directory is neither a git repository nor any one of the
-repos it works in. Every commit made in any of them fell through to the
-container's own bot identity instead of the declared one — confirmed
-directly against `~/.gitconfig`, not guessed at. `commit-author`'s own
-check caught it in one repo before a bad commit reached its trunk;
-in another it did not, and the wrong-author commit had to be
-grandfathered by SHA rather than rewritten (`no-rewrite-for-warnings`) —
-see that repo's own `identity.json` for the accounting, private and not
-this file's to link. Same family of gap as the two variants above (a hook
+repos it works in. Every commit made in any of them falls through to the
+container's own bot identity instead of the declared one. Same family of gap as the two variants above (a hook
 the harness's own timing model cannot guarantee runs), same fix in kind:
 don't wait for the harness, run it by hand. See Install below.
+
+**Proving a shared change, in full.** A shared change is one to an
+environment's variables or setup script, or to user-level settings or
+hooks. Running its tools in a folder shows what they do where they were
+run, never what a live session does when it resumes, restarts or is
+reopened somewhere else. The proof is one session nobody is
+working in, started in the environment or with the settings as changed. It
+does the kind of work the real sessions do, opened where they are opened,
+and is then restarted. What is compared is what it receives before and
+after: the session-start text, what arrives with a prompt, what the end of
+a reply does. Only then is the change proposed for the environment the
+other sessions share, with what was seen. A change that cannot be tried
+this way, because there is no second environment to try it in, is proposed
+with that said, and with how to take it back out.
 
 ## Why
 The gotchas of [environment-gotchas](environment-gotchas.md), applied: writing the fix down is good;
@@ -196,6 +204,48 @@ behind the same `CLAUDE_CODE_REMOTE=true` test as the `pip install`, so it
 never ran on a local machine at all. The reason to gate a package install —
 do not touch a developer's own environment — does not extend to reading and
 repairing git state.
+
+**Continuation, 2026-09-06: the same follow-up testing pass found the
+matching gap on the *read* side**, the Detail's read-side paragraph. The
+self-heal meant a source could now resolve successfully in one session and
+still fail to resolve in a later one (a genuinely unreachable individual
+repo, say), and [`tools/precedent_show.py`](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_show.py), in a consumer repo where
+`practices/` is a [`tools/precedent_materialize.py`](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_materialize.py)-produced snapshot, had
+no way to tell a caller "resolved fresh, source confirmed live" from
+"reading old materialized bytes, source status unknown this session." A
+clean Rule printout read as proof the source was working, when it only
+proved a past materialize run had once worked. Fixed the same way as the
+write side, by having the tool probe whether a materialized
+slug's own declared source is still reachable and say so when it isn't.
+
+**The third variant, found 2026-09-18, working across this repo and two
+private consumer repos in one session** (not named here: which private
+repo hit this is not this file's business to carry; see
+[environment-gotchas](environment-gotchas.md)'s own convention for why).
+Every repo in that session was declared up front, none attached later, and
+none of them got its own settings or hooks. Every commit made in any of
+them fell through to the container's own bot identity instead of the
+declared one, confirmed directly against `~/.gitconfig`, not guessed at.
+`commit-author`'s own check caught it in one repo before a bad commit
+reached its trunk; in another it did not, and the wrong-author commit had
+to be grandfathered by SHA rather than rewritten
+(`no-rewrite-for-warnings`). See that repo's own `identity.json` for the
+accounting, private and not this file's to link.
+
+**A setup script tested in three folders, and not through a restart**
+(2026-11-29, a dependent repo). A session added the user-level hooks that
+[documentation/CLOUD_SETUP.md](https://github.com/alex137/BestPractice/blob/staging/documentation/CLOUD_SETUP.md)
+recommended to an environment every session of one person shared. It had
+run the tools inside a repository, above the repositories and in a third
+folder, and each did what the page said. A hosted session that began inside
+a repository is reopened one folder up when it restarts, and no folder test
+can show that. The worker sessions were then treated as sessions above
+their repositories: the end-of-reply check refused 9 of one coordinating
+session's first 12 replies, and two sessions filled their context in about
+an hour where the one before had lasted five and a half. The script came
+out about two hours later. One throwaway session, restarted once, would
+have shown all of it before anyone else inherited it
+([the gotcha](https://github.com/alex137/BestPractice/blob/staging/gotchas/gotcha-2026-11-29-a-restarted-hosted-session-reopens-above-its-repository.md)).
 
 ## Install
 [templates/bootstrap.sh](https://github.com/alex137/BestPractice/blob/staging/templates/bootstrap.sh) →

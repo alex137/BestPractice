@@ -30,7 +30,24 @@ end of a reply runs this repository's hooks, whose reply rules are the
 universal ones.
 
 Inside a repository with its own settings, its hooks already run natively,
-so this does nothing. Its own failures never block: an unreadable input or
+so this does nothing.
+
+A SESSION THAT BEGAN INSIDE A REPOSITORY STAYS THAT REPOSITORY'S (2026-11-29).
+A hosted session opened in /home/user/<repo> that restarts is reopened in
+/home/user, above it. From then on this switchboard read a worker session as
+one opened above its repositories: session start ran for every repository a
+second time, a prompt in no repository fell back to this repository's reply
+rules, and an end-of-reply check written for a thread that talks with a
+person refused a coordinating session's replies
+(gotcha-2026-11-29-a-restarted-hosted-session-reopens-above-its-repository).
+Claude Code keeps one transcript folder per folder a session ran in, named
+for that folder, and the session id survives the restart: began_inside()
+reads that. For such a session every event runs the hooks of the repository
+it began in, as that repository's own settings would have, and nothing else.
+Seen on one hosted container, where one session id has a transcript under
+both folders; not yet seen through a restart with this code in place.
+
+Its own failures never block: an unreadable input or
 settings file runs nothing and exits 0.
 
     python3 tools/precedent_run_repo_hooks.py UserPromptSubmit|PreToolUse|PostToolUse|Stop
@@ -127,6 +144,55 @@ def target_repo(event, payload, root):
     return _toplevel(cwd) if cwd else None
 
 
+def _folder_name(path):
+    """-> the name Claude Code gives the transcript folder of a session
+    opened in `path`: every character that is not a letter or a digit
+    becomes a hyphen (/home/user/two_am -> -home-user-two-am)."""
+    return re.sub(r'[^A-Za-z0-9]', '-', str(path))
+
+
+def began_inside(payload, root, projects=None):
+    """-> the repository directly under `root` this session was first opened
+    in, or None.
+
+    CONTRACT: a repository is returned only when a transcript of THIS
+    session id sits in the transcript folder named for that repository;
+    anything unreadable, missing or malformed is None, which leaves the
+    session treated as opened where it is now.
+
+    The session id is the hook input's `session_id`, else
+    $CLAUDE_CODE_SESSION_ID (a run by hand has no hook input). The
+    transcript folders are beside the one the hook input's `transcript_path`
+    is in, else under $CLAUDE_CONFIG_DIR or ~/.claude."""
+    payload = payload if isinstance(payload, dict) else {}
+    sid = payload.get('session_id') or os.environ.get('CLAUDE_CODE_SESSION_ID') or ''
+    if not isinstance(sid, str) or not re.fullmatch(r'[A-Za-z0-9_-]+', sid):
+        return None
+    try:
+        root = pathlib.Path(root)
+        if projects is None:
+            tp = payload.get('transcript_path')
+            if isinstance(tp, str) and tp.endswith('.jsonl') \
+                    and pathlib.Path(tp).expanduser().parent.parent.is_dir():
+                projects = pathlib.Path(tp).expanduser().parent.parent
+            else:
+                projects = pathlib.Path(os.environ.get('CLAUDE_CONFIG_DIR')
+                                        or pathlib.Path.home() / '.claude') / 'projects'
+        projects = pathlib.Path(projects)
+        found = []
+        for child in sorted(root.iterdir()):
+            if not ((child / '.git').exists()
+                    and (child / '.claude' / 'settings.json').is_file()):
+                continue
+            for name in {_folder_name(child), _folder_name(child.resolve())}:
+                t = projects / name / f'{sid}.jsonl'
+                if t.is_file():
+                    found.append((t.stat().st_mtime, child.resolve()))
+    except OSError:
+        return None
+    return max(found)[1] if found else None
+
+
 def _matches(matcher, tool_name):
     if not matcher or matcher == '*':
         return True
@@ -153,12 +219,17 @@ def hooks_for(repo, event, tool_name):
     return out
 
 
-def run(event, raw, project):
+def run(event, raw, project, repo=None, only=None):
     """-> (exit code, stdout, stderr) for the switchboard's answer: the
     target repository's hooks run at once and their answers merged by
     precedent_hooks.combine, the one place the engine turns several hooks'
     answers into the one Claude Code reads (a refusal or denial from any of
-    them wins; context is joined)."""
+    them wins; context is joined).
+
+    `repo` names the repository instead of working it out from the action,
+    and `only` keeps the hooks whose command names one of those scripts:
+    precedent_run_session_hooks.py's user-level Stop hook passes both, to
+    run each repository's end-of-reply check and nothing else it wires."""
     try:
         payload = json.loads(raw) if raw.strip() else {}
     except ValueError:
@@ -169,8 +240,15 @@ def run(event, raw, project):
     if (project / '.git').exists() and (project / '.claude' / 'settings.json').is_file():
         return 0, '', ''        # the repository's own hooks run natively
     tool_name = payload.get('tool_name') or ''
-    repo = target_repo(event, payload, project)
-    only = None
+    # A session that began inside a repository and was reopened above it
+    # gets that repository's hooks, for every event, and no other's.
+    home = began_inside(payload, project)
+    if home is not None:
+        if repo is not None and pathlib.Path(repo).resolve() != home:
+            return 0, '', ''
+        repo = home
+    if repo is None:
+        repo = target_repo(event, payload, project)
     if repo is None:
         repo = ENGINE_REPO
         if event in TOOL_EVENTS:
@@ -191,6 +269,9 @@ def run(event, raw, project):
     # practice source on its tier where consumers read it (2026-11-01).
     env = dict(os.environ, CLAUDE_PROJECT_DIR=str(repo),
                PRECEDENT_SESSION_ROOT=str(project))
+    if home is not None:
+        # Rooted there as far as its hooks are concerned, as before the restart.
+        env.pop('PRECEDENT_SESSION_ROOT', None)
     cwd = os.getcwd()
     os.chdir(repo)          # each hook runs from its repository, as natively
     try:

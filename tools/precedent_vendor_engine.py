@@ -548,6 +548,9 @@ ENGINE_FILES = [
     # one-python: what makes python3 the declared Python in a session, and
     # says so when it is not (added 2026-10-15)
     'precedent_python.py',
+    # the launcher every document and runbook runs a file with: reads the
+    # declared Python itself, so it needs no PATH line (added 2026-11-22)
+    'py',
     'precedent_time.py',
     # Files a failure an unattended job could not report anywhere else as an
     # open item under todo/, and lists the open ones at session start
@@ -1248,11 +1251,11 @@ RETIRED_ENGINE_FILES = {
         'moved to the ladder set as tools/ladder/upstream_review.py, 2026-10-17; '
         'the engine finds a set\'s step_review through precedent_resolve.load_set_tool',
     'precedent_switchboard_offer.py':
-        'retired 2026-10-20 with its SessionStart hook: one master maintainer per '
+        'retired with its SessionStart hook: one master maintainer per '
         'repository replaces the per-person switchboard offer (practice '
         'master-maintainer; S. Alexander Jacobson, decided)',
     'switchboard-offer.sh':
-        'retired 2026-10-20 with precedent_switchboard_offer.py; '
+        'retired with precedent_switchboard_offer.py; '
         'maintainer-heartbeat.sh holds its SessionStart slot',
 }
 _SECOND_PASS_ENV = 'PRECEDENT_VENDOR_ENGINE_SECOND_PASS'
@@ -4100,13 +4103,14 @@ def _remove_retired_ci_workflow_files(dest_root, manifest, kind=None):
 # refresh deletion: a consumer's materialized practices/ names every retired
 # workflow by design, so that refusal would fire every time and delete
 # nothing. The references are reported instead.
+# Retired 2026-09-24 (Morgan: "this needs to be deleted from ALL installs").
+# Its schedule came off 2026-09-14.
 LEGACY_REASON_UPSTREAM_SYNC = (
-    'the pre-Precedent scheduled upstream sync, retired 2026-09-24 (Morgan: '
-    '"this needs to be deleted from ALL installs"). Its schedule came off '
-    '2026-09-14 and "Update Vendors" replaced it; the manual trigger it kept '
-    'ran a job nothing uses')
+    'the pre-Precedent scheduled upstream sync, which is retired: "Update '
+    'Vendors" replaced it, and the manual trigger it kept ran a job nothing '
+    'uses')
 LEGACY_REASON_DOCS = (
-    'the Markdown-lint workflow, retired 2026-09-21 -- doc_lint.py already '
+    'the Markdown-lint workflow, which is retired -- doc_lint.py already '
     'gates every commit as the light check (spec/BILLING_FLOOR.md)')
 LEGACY_REASON_VIEWS_DRIFT = (
     'folded into the practice-set check workflow as its own job, 2026-09-19 '
@@ -4272,7 +4276,7 @@ def _retire_engine_written_files(dest_root, pd, written=()):
 # Config fields nothing reads any more, deleted from these files on refresh.
 RETIRED_CONFIG_FIELDS = {
     'ci_debounce_minutes':
-        'retired 2026-09-20 -- the debounce job cost the minute it was '
+        'retired -- the debounce job cost the minute it was '
         'deciding whether to spend (spec/BILLING_FLOOR.md)',
 }
 _CONFIG_FILES = ('precedent.json', 'identity.json')
@@ -4619,8 +4623,8 @@ def _remove_unapproved_workflows(dest_root, manifest, kind, pd):
         _uses, scripts = _workflow_facts(text)
         reason = ('upstream does not ship it, and github_ci_approved carries '
                   'no approval of it in the person\'s words -- a repo\'s CI '
-                  'converges to upstream (a consumer since 2026-09-27, a '
-                  'practice set since 2026-10-01). Its content stays '
+                  'converges to upstream, in a consumer and in a '
+                  'practice set alike. Its content stays '
                   'in git history'
                   + (f'. It ran {", ".join(sorted(scripts))}: the local push '
                      f'check runs that already' if scripts else ''))
@@ -6188,6 +6192,7 @@ def _rev_text(repo_dir, *args):
 # under the standing rule rather than on the person's answer to a close call
 # (repin_kept_section's by_rule; vendor-update-runbook, "Upstream's version
 # is the default").
+# record-not-instruction: the record -- the decision a kept entry records.
 STANDING_KEEP_RULE = ('standing rule, Morgan 2026-10-14 (decided): "the '
                       'default action you take is to always take the upstream '
                       'version and keep only what is unique or necessary or '
@@ -6717,6 +6722,7 @@ def _record_kept_workflow_todo(dest_root, rel, lost, verb):
         return None       # no trustworthy date; the banner still says it
     slug = f'todo-{day}-{tail}'
     done = 'replaced' if verb == 'replacing' else 'removed'
+    # record-not-instruction: the record -- the item's Story.
     body = f"""---
 slug:              {slug}
 kind:              manual
@@ -8510,6 +8516,7 @@ def _apply_retired_agents_md(dest_root, plan):
                                   encoding='utf-8')
             else:
                 target.parent.mkdir(parents=True, exist_ok=True)
+                # record-not-instruction: the record -- an approval line.
                 target.write_text(
                     '---\n'
                     f'slug:        {slug}-in-this-repo\n'

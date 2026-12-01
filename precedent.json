@@ -849,12 +849,12 @@
       "approved_by": "Morgan, 2026-10-11: \"Both yml are fine and approved.\" (the structural leak gate on each push to main, and by hand; a merge made on GitHub never passes the session's own push gate) Morgan, 2026-10-14: \"Yes on fix 6\" (actions/checkout v4 -> v5 and actions/setup-python v5 -> v6, the releases that run on Node 24; no CI work added)."
     },
     ".github/workflows/precedent-branch-cleanup.yml": {
-      "sha256": "2c6dd036beb59b592f72a7f7741be4e300b2745e80d1f14811b1ef206291455c",
-      "approved_by": "Morgan, 2026-10-16: \"on both [private] and public, NEVER run the cleanup automatically. In both cases, [put] the buttons on the branch cleanup page\" and \"This is great. Build it, please, and then Booked.\" (spec/BRANCH_CLEANUP_BUTTON_PLAN.md: one job, started only by hand with workflow_dispatch from the branch cleanup page's button; it deletes the branches already in main; about one billed minute a click in a private repository, none in a public one, nothing while it sits unclicked). Morgan, 2026-10-31 (strength: assented): \"do your recommendations for all\" -- re-approved at its current content after the 2026-10-30 very deep check found it edited on 2026-10-17 (a comment changed; no CI work added)."
+      "sha256": "b2ca7c818c0d99a2dbe570f8c207cdbd201a2e62ea32177939a971bd3967d991",
+      "approved_by": "Morgan, 2026-10-16: \"on both [private] and public, NEVER run the cleanup automatically. In both cases, [put] the buttons on the branch cleanup page\" and \"This is great. Build it, please, and then Booked.\" (spec/BRANCH_CLEANUP_BUTTON_PLAN.md: one job, started only by hand with workflow_dispatch from the branch cleanup page's button; it deletes the branches already in main; about one billed minute a click in a private repository, none in a public one, nothing while it sits unclicked). Morgan, 2026-10-31 (strength: assented): \"do your recommendations for all\" -- re-approved at its current content after the 2026-10-30 very deep check found it edited on 2026-10-17 (a comment changed; no CI work added). Alex, 2026-11-27 (strength: assented): \"your picks.\", to cleaning the names and dates out of the hook stub and the workflow templates at the price of a fresh approval -- re-approved at its current content (one comment reworded; no CI work added)."
     },
     "templates/github-actions/branch-cleanup.yml.template": {
-      "sha256": "2c6dd036beb59b592f72a7f7741be4e300b2745e80d1f14811b1ef206291455c",
-      "approved_by": "Morgan, 2026-10-16: \"on both [private] and public, NEVER run the cleanup automatically. In both cases, [put] the buttons on the branch cleanup page\" and \"This is great. Build it, please, and then Booked.\" (spec/BRANCH_CLEANUP_BUTTON_PLAN.md: one job, started only by hand with workflow_dispatch from the branch cleanup page's button; it deletes the branches already in main; about one billed minute a click in a private repository, none in a public one, nothing while it sits unclicked). Morgan, 2026-10-31 (strength: assented): \"do your recommendations for all\" -- re-approved at its current content with the workflow it installs (a comment changed on 2026-10-17; no CI work added)."
+      "sha256": "b2ca7c818c0d99a2dbe570f8c207cdbd201a2e62ea32177939a971bd3967d991",
+      "approved_by": "Morgan, 2026-10-16: \"on both [private] and public, NEVER run the cleanup automatically. In both cases, [put] the buttons on the branch cleanup page\" and \"This is great. Build it, please, and then Booked.\" (spec/BRANCH_CLEANUP_BUTTON_PLAN.md: one job, started only by hand with workflow_dispatch from the branch cleanup page's button; it deletes the branches already in main; about one billed minute a click in a private repository, none in a public one, nothing while it sits unclicked). Morgan, 2026-10-31 (strength: assented): \"do your recommendations for all\" -- re-approved at its current content with the workflow it installs (a comment changed on 2026-10-17; no CI work added). Alex, 2026-11-27 (strength: assented): \"your picks.\", to cleaning the names and dates out of the hook stub and the workflow templates at the price of a fresh approval -- re-approved at its current content (one comment reworded; no CI work added)."
     }
   },
   "landing_branch": "staging",
@@ -864,5 +864,34 @@
     "staging into main fast, and GitHub's test runs after the merge. Anyone off",
     "the ladder lands on main, as before. Set 2026-10-09 (Morgan: \"Please update",
     "BP so it uses the new system\")."
-  ]
+  ],
+  "_record_in_instructions_before_the_rule_comment": [
+    "How many pieces of the record -- a name and a date, a strength marker, a",
+    "dated history opener -- each instruction file carried when",
+    "record-not-instruction landed. The check lets a file fall below its count",
+    "and never rise above it; a file not listed may carry none. Cleaning a",
+    "file lowers or removes its entry in the same commit, and the check says",
+    "so when an entry is higher than the file. The list is meant to reach {}.",
+    "It reached {} once, for the shapes the check then saw. The counts below",
+    "are history that opens in lower case (\"retired <date>\", \"since <date>\"),",
+    "which the check began to see afterwards: the templates wait for one",
+    "update that ships them together."
+  ],
+  "record_in_instructions_before_the_rule": {
+    "templates/bootstrap.sh": 1,
+    "templates/document-project/.claude/settings.json": 1,
+    "templates/github-actions/README.md": 3,
+    "templates/github-actions/light-check.yml.template": 1,
+    "templates/gitignore.template": 1,
+    "templates/harness/PARALLELS.md": 12,
+    "templates/harness/README.md": 7,
+    "templates/harness/claude-code/CLAUDE.md": 1,
+    "templates/harness/claude-code/settings.json": 2,
+    "templates/harness/codex/README.md": 2,
+    "templates/harness/gemini-cli/README.md": 1,
+    "templates/harness/grok-build/README.md": 2,
+    "templates/local-practices/project-visual-identity.md.template": 1,
+    "templates/local-practices/project-voice.md.template": 1,
+    "templates/practice-set-individual/identity.json.template": 1
+  }
 }

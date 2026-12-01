@@ -2,6 +2,7 @@
  "about": "What each verify_harness check took, read by --as-ci to deal the suite into parts the same way on every machine. Regenerate with: python3 tools/verify_harness.py --as-ci --record-times --because '<why>'. A check missing here counts as default_seconds. green_full_run is when the last green --all --record-times run finished.",
  "measured": "2026-10-31, 4 cores, --as-ci",
  "default_seconds": 0.23,
+ "green_full_run": "2026-10-31T15:31:25-03:00",
  "seconds": {
   "check_a_brought_sets_spoken_trigger_reaches_the_session_at_start": 0.4,
   "check_a_changed_glob_needs_its_reason_looked_at": 0.9,
@@ -24,6 +25,7 @@
   "check_a_registry_file_can_be_a_checks_own_opt_in": 0.0,
   "check_a_renamed_engine_file_never_survives_a_reseed": 1.4,
   "check_a_replacing_rule_inherits_what_it_does_not_restate": 0.0,
+  "check_a_restarted_session_keeps_the_repo_it_began_in": 0.2,
   "check_a_sessions_own_merge_rebuilds_generated_conflicts": 0.4,
   "check_a_set_exports_only_its_own_rules": 0.0,
   "check_a_set_in_a_linked_worktree_does_not_load_itself_twice": 0.1,
@@ -146,6 +148,7 @@
   "check_codeowners_check_is_a_check": 0.7,
   "check_codeowners_stamp_hashes_only_the_registry": 0.0,
   "check_codex_hooks_template_runs_the_claude_gates": 0.5,
+  "check_commit_author_passes_the_merge_github_itself_writes": 0.5,
   "check_commit_backstop_points_shipped_links_at_github": 0.1,
   "check_commit_identity_ci_cadence": 11.6,
   "check_commit_identity_copies_are_identical": 0.0,
@@ -488,6 +491,7 @@
   "check_practice_ships_its_files": 12.3,
   "check_precedent_check_degrades_in_a_source_set": 4.4,
   "check_precedent_check_fires": 395.5,
+  "check_precedent_python_self_check": 0.5,
   "check_pretooluse_hook_fires": 1.6,
   "check_private_copies_are_checked_at_update_vendors": 2.9,
   "check_private_repo_skipped_gate_is_not_main_test": 0.2,
@@ -545,6 +549,7 @@
   "check_refresh_sources_path_names_the_whole_target": 0.1,
   "check_refresh_sources_pulls_a_set_behind_its_own_origin": 1.1,
   "check_refresh_sources_reads_a_fetched_main": 0.2,
+  "check_refresh_sources_says_a_clean_refresh_in_one_line": 0.1,
   "check_refresh_survives_an_upstream_rename": 4.4,
   "check_refresh_wired_settings_is_not_lost_work": 0.2,
   "check_refreshed_agents_block_is_not_lost_work": 0.4,
@@ -573,6 +578,7 @@
   "check_reply_check_refuses_an_unlinked_branch_or_file": 0.0,
   "check_reply_check_requires_a_destination_for_a_fence_block": 3.1,
   "check_reply_check_requires_the_boildown_first_line": 0.6,
+  "check_reply_check_runs_for_a_session_opened_above_the_repos": 0.3,
   "check_reply_check_wants_a_finished_plan_to_ask_and_a_hold_to_say_why": 0.0,
   "check_reply_check_wants_a_prompt_block_to_name_both_ends": 0.0,
   "check_reply_check_wants_an_ask_to_state_its_question": 5.3,
@@ -640,6 +646,8 @@
   "check_session_file_says_each_command_once": 0.1,
   "check_session_file_warning_does_not_count_against_its_ceiling": 0.0,
   "check_session_hooks_allow_read_only_tools_at_user_level": 0.0,
+  "check_session_hooks_install_the_reply_check_stop_hook_at_user_level": 0.1,
+  "check_session_hooks_put_back_a_repo_another_repos_hook_moved": 0.6,
   "check_session_hooks_run_for_a_session_opened_above_the_repos": 0.0,
   "check_session_load_reports_a_file_over_its_own_declared_ceiling": 0.0,
   "check_session_load_target_is_reported_each_reply": 0.2,
@@ -762,6 +770,7 @@
   "check_tree_checks_hold_on_every_kind_of_fresh_repo": 65.0,
   "check_trivial_checkin_exempts_the_boildown_gate": 0.2,
   "check_turn_start_names_what_the_last_reply_left_out": 0.0,
+  "check_turn_start_rules_are_a_pointer_after_the_first_turn": 0.0,
   "check_typography_finishes_outward_text_and_every_engine_page": 0.1,
   "check_universal_change_names_the_set_copies_that_override_it": 0.0,
   "check_universal_occasion_share_is_capped": 6.7,
@@ -945,6 +954,5 @@
   "check_worktree_resolves_sources_beside_its_main_checkout": 0.4,
   "check_worktree_snapshot_needs_no_git_identity": 0.2,
   "check_writing_checks_leave_a_declared_record_as_filed": 0.0
- },
- "green_full_run": "2026-10-31T15:31:25-03:00"
+ }
 }

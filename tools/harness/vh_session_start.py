@@ -3252,6 +3252,564 @@ def check_session_hooks_run_for_a_session_opened_above_the_repos():
           not bad, '; '.join(f"{n} -- {d[:300]}" for n, d in bad))
 
 
+def _plant_reply_check_repo(repo, wires_reply_check=True):
+    """A repository whose Stop hooks are planted scripts: its reply check
+    records the project it was run for and the input it got, then refuses
+    with the words in `refuse` or crashes when `crash` is there; its git
+    check records that it ran, which it never should from above."""
+    subprocess.run(['git', 'init', '-q', str(repo)], check=True)
+    hooks = repo / '.claude' / 'hooks'
+    hooks.mkdir(parents=True)
+    (hooks / 'stop-reply-check.sh').write_text(
+        '#!/bin/bash\n'
+        'cat > "$CLAUDE_PROJECT_DIR/ran-input"\n'
+        'echo "$CLAUDE_PROJECT_DIR ${PRECEDENT_STOP_NO_ADVISORY:-unset}" '
+        '> "$CLAUDE_PROJECT_DIR/ran"\n'
+        'if [ -f "$CLAUDE_PROJECT_DIR/refuse" ]; then '
+        'cat "$CLAUDE_PROJECT_DIR/refuse" >&2; exit 2; fi\n'
+        'if [ -f "$CLAUDE_PROJECT_DIR/crash" ]; then echo boom >&2; exit 1; fi\n'
+        'exit 0\n', encoding='utf-8')
+    (hooks / 'stop-git-check.sh').write_text(
+        '#!/bin/bash\ncat >/dev/null; touch "$CLAUDE_PROJECT_DIR/git-check-ran"; '
+        'echo "uncommitted work" >&2; exit 2\n', encoding='utf-8')
+    for f in hooks.iterdir():
+        f.chmod(0o755)
+    stop = [{'type': 'command',
+             'command': '$CLAUDE_PROJECT_DIR/.claude/hooks/stop-git-check.sh'}]
+    if wires_reply_check:
+        stop.append({'type': 'command',
+                     'command': '$CLAUDE_PROJECT_DIR/.claude/hooks/stop-reply-check.sh'})
+    (repo / '.claude' / 'settings.json').write_text(
+        json.dumps({'hooks': {'Stop': [{'hooks': stop}]}}), encoding='utf-8')
+
+
+def check_session_hooks_install_the_reply_check_stop_hook_at_user_level():
+    """A session opened above its repositories runs none of their Stop
+    hooks, so precedent_run_session_hooks.py writes one Stop hook into the
+    user-level settings that runs their end-of-reply checks (Alex,
+    2026-11-29: "yes install the end-of-reply check for threads above their
+    repositories"). CONTRACT: one entry of its own, found again by its mark,
+    and no entry it did not write is ever edited, moved or removed. Planted:
+    a user file holding a person's own Stop and SessionStart hooks."""
+    import copy, tempfile
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import precedent_run_session_hooks as rsh
+    cases = []
+    with tempfile.TemporaryDirectory() as td:
+        td = pathlib.Path(td)
+        root = td / 'home'
+        _plant_reply_check_repo(root / 'alpha')
+        user = td / 'userdir' / 'settings.json'
+        user.parent.mkdir()
+        mine = {'hooks': {
+            'SessionStart': [{'hooks': [{'type': 'command', 'command': 'true'}]}],
+            'Stop': [{'hooks': [{'type': 'command', 'command': 'echo my own stop hook',
+                                 'timeout': 5}]}]},
+            'permissions': {'allow': ['Bash(ls)']}}
+        user.write_text(json.dumps(mine), encoding='utf-8')
+
+        def ours(path=user):
+            return [c for c in rsh._stop_commands(json.loads(path.read_text(
+                encoding='utf-8'))) if rsh.STOP_MARK in c]
+
+        def start():
+            said = []
+            rsh.run(root, log=td / 'log', say=said.append, user_settings=user)
+            return said
+        said = start()
+        got = json.loads(user.read_text(encoding='utf-8'))
+        cases.append(('THE DISCRIMINATING CASE: one Stop hook of the runner\'s '
+                      'own is installed, running this tool with --stop',
+                      len(ours()) == 1 and '--stop' in ours()[0]
+                      and 'precedent_run_session_hooks.py' in ours()[0], got))
+        cases.append(('the person\'s own Stop and SessionStart hooks are '
+                      'exactly as they were, and still first',
+                      got['hooks']['Stop'][0] == mine['hooks']['Stop'][0]
+                      and got['hooks']['SessionStart'] == mine['hooks']['SessionStart']
+                      and len(got['hooks']['Stop']) == 2, got))
+        cases.append(('the session is told the check is installed, how to '
+                      'remove it, and which half is still its own',
+                      any('--remove-stop-hook' in m for m in said)
+                      and rsh.REPLY_CHECK_INSTALLED in said
+                      and rsh.REPLY_GATE_BY_HAND not in said, said))
+        before = user.read_text(encoding='utf-8')
+        said = start()
+        cases.append(('THE DISCRIMINATING CASE: a second session start leaves '
+                      'the file byte for byte, and one entry',
+                      user.read_text(encoding='utf-8') == before and len(ours()) == 1
+                      and rsh.REPLY_CHECK_INSTALLED in said, said))
+        state = rsh.install_stop_hook(user, tool=td / 'elsewhere' / 'tool.py')
+        cases.append(('its own entry naming a tool that moved is updated in '
+                      'place, never doubled',
+                      state == 'updated' and len(ours()) == 1
+                      and 'elsewhere' in ours()[0]
+                      and json.loads(user.read_text(encoding='utf-8'))['hooks']['Stop'][0]
+                      == mine['hooks']['Stop'][0], (state, ours())))
+        removed = rsh.remove_stop_hook(user)
+        after = json.loads(user.read_text(encoding='utf-8'))
+        cases.append(('THE DISCRIMINATING CASE: removing it takes out its own '
+                      'entry and nothing else',
+                      removed == 1 and after['hooks'] == mine['hooks'],
+                      after.get('hooks')))
+        said = start()
+        cases.append(('once removed it stays out, and the session is told the '
+                      'reply gate is its own to run',
+                      ours() == [] and rsh.REPLY_GATE_BY_HAND in said
+                      and rsh.REPLY_CHECK_INSTALLED not in said, said))
+        (user.parent / rsh.OPT_OUT_NAME).unlink()
+        # Its entry sharing a group with a person's hook: only its own goes.
+        shared = copy.deepcopy(mine)
+        shared['hooks']['Stop'][0]['hooks'].append(
+            {'type': 'command', 'command': rsh.stop_command()})
+        user.write_text(json.dumps(shared), encoding='utf-8')
+        rsh.remove_stop_hook(user, keep_out=False)
+        cases.append(('removed from a group it shares with a person\'s hook, '
+                      'that hook stays',
+                      json.loads(user.read_text(encoding='utf-8')) == mine,
+                      user.read_text(encoding='utf-8')))
+        # The setup script's switchboard already wired for Stop.
+        board = copy.deepcopy(mine)
+        board['hooks']['Stop'].append({'hooks': [{'type': 'command', 'command':
+            'f=$(ls -d /home/user/*/tools/precedent_run_repo_hooks.py | head -1); '
+            '[ -z "$f" ] || python3 "$f" Stop'}]})
+        user.write_text(json.dumps(board), encoding='utf-8')
+        said = start()
+        cases.append(('where the setup script\'s Stop line is wired, no second '
+                      'end-of-reply hook is added',
+                      ours() == [] and json.loads(user.read_text(encoding='utf-8'))
+                      ['hooks'] == board['hooks'], said))
+        user.write_text('{oops', encoding='utf-8')
+        start()
+        cases.append(('a user file that does not parse is left as it was',
+                      user.read_text(encoding='utf-8') == '{oops', ''))
+        user.write_text(json.dumps({'hooks': {'Stop': 'not a list'}}), encoding='utf-8')
+        state = rsh.install_stop_hook(user)
+        cases.append(('a Stop entry of a shape it does not know is left alone',
+                      state == 'unreadable' and json.loads(user.read_text(
+                          encoding='utf-8')) == {'hooks': {'Stop': 'not a list'}}, state))
+        # No file yet, and a repository that does not wire the reply check.
+        fresh = td / 'fresh' / 'settings.json'
+        bare = td / 'bare-home'
+        _plant_reply_check_repo(bare / 'gamma', wires_reply_check=False)
+        rsh.run(bare, log=td / 'log', say=lambda m: None, user_settings=fresh)
+        none_yet = not fresh.exists() or ours(fresh) == []
+        rsh.run(root, log=td / 'log', say=lambda m: None, user_settings=fresh)
+        cases.append(('nothing is installed when no repository under the '
+                      'session wires the reply check, and a missing user file '
+                      'is created when one does',
+                      none_yet and len(ours(fresh)) == 1, fresh.exists()))
+    bad = [(n, d) for n, ok, d in cases if not ok]
+    check(f'session start installs the end-of-reply check as one user-level '
+          f'Stop hook ({len(cases)} stated cases)', not bad,
+          '; '.join(f'{n} -- {str(d)[:300]}' for n, d in bad))
+
+
+def check_reply_check_runs_for_a_session_opened_above_the_repos():
+    """The user-level Stop hook (precedent_run_session_hooks.py --stop)
+    runs the end-of-reply check of each repository under the session's
+    folder, through that repository's own stop-reply-check.sh. CONTRACT: it
+    refuses only with a repository's own refusal; inside a repository, with
+    the switchboard wired, or on a failure of its own, the turn ends.
+    Planted: two repositories whose reply check records that it ran and
+    refuses on demand, and a third that wires only the git check."""
+    import io, contextlib, tempfile
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import precedent_run_session_hooks as rsh
+    cases = []
+    payload = json.dumps({'transcript_path': '/nowhere/t.jsonl', 'stop_hook_active': False})
+    kept = os.environ.get('PRECEDENT_STOP_NO_ADVISORY')
+    with tempfile.TemporaryDirectory() as td:
+        td = pathlib.Path(td)
+        root = td / 'home'
+        alpha, beta, gamma = root / 'alpha', root / 'beta', root / 'gamma'
+        _plant_reply_check_repo(alpha)
+        _plant_reply_check_repo(beta)
+        _plant_reply_check_repo(gamma, wires_reply_check=False)
+        (root / 'not-a-repo').mkdir()
+        user = td / 'userdir' / 'settings.json'
+        user.parent.mkdir()
+
+        def clear():
+            for repo in (alpha, beta, gamma):
+                for name in ('ran', 'ran-input', 'git-check-ran'):
+                    (repo / name).unlink(missing_ok=True)
+
+        def stop(at=root, **kw):
+            said = []
+            code, err = rsh.stop(payload, at, user_settings=user, say=said.append, **kw)
+            return code, err, said
+        code, err, said = stop()
+        cases.append(('THE DISCRIMINATING CASE: from above, each repository\'s '
+                      'own reply check runs, for its own project, with the '
+                      'hook input it would have had natively',
+                      code == 0 and err == ''
+                      and all((r / 'ran').is_file() and (r / 'ran').read_text()
+                              .startswith(str(r.resolve()) + ' ')
+                              and (r / 'ran-input').read_text() == payload
+                              for r in (alpha, beta)), (code, err, said)))
+        cases.append(('the clean-stop list of rules is switched off, since '
+                      'nothing reads it here',
+                      (alpha / 'ran').is_file()
+                      and (alpha / 'ran').read_text().split()[-1] == '1',
+                      (alpha / 'ran').read_text() if (alpha / 'ran').is_file() else ''))
+        cases.append(('only the reply check runs: the git check a repository '
+                      'wires beside it does not, and a repository that wires '
+                      'no reply check is left out',
+                      not any((r / 'git-check-ran').exists() for r in (alpha, beta, gamma))
+                      and not (gamma / 'ran').exists(), ''))
+        (beta / 'refuse').write_text('REPLY CHECK: the reply has no Boildown\n',
+                                     encoding='utf-8')
+        code, err, said = stop()
+        cases.append(('THE DISCRIMINATING CASE: one repository\'s refusal is '
+                      'the hook\'s refusal, in its own words, headed by its name',
+                      code == 2 and 'REPLY CHECK: the reply has no Boildown' in err
+                      and '[beta]' in err and 'alpha' not in err
+                      and 'uncommitted work' not in err, (code, err)))
+        (alpha / 'refuse').write_text('REPLY CHECK: the reply has no Boildown\n',
+                                      encoding='utf-8')
+        code, err, said = stop()
+        cases.append(('the same refusal from two repositories is said once',
+                      code == 2 and err.count('REPLY CHECK') == 1
+                      and '[alpha, beta]' in err, (code, err)))
+        (alpha / 'refuse').unlink()
+        (beta / 'refuse').unlink()
+        (beta / 'crash').write_text('', encoding='utf-8')
+        code, err, said = stop()
+        cases.append(('a repository whose check crashed (exit 1) is not a '
+                      'refusal', code == 0 and err == '', (code, err, said)))
+        (beta / 'crash').unlink()
+        # Inside a repository: its own Stop hook runs natively.
+        clear()
+        code, err, said = stop(at=alpha)
+        # A clone inside a folder of that repository, refusing: reached only
+        # if the hook forgot the session is already in a repository.
+        _plant_reply_check_repo(alpha / 'sub' / 'nested')
+        (alpha / 'sub' / 'nested' / 'refuse').write_text('REPLY CHECK: nested\n',
+                                                         encoding='utf-8')
+        code2, err2, _ = stop(at=alpha / 'sub')
+        cases.append(('THE DISCRIMINATING CASE: in a session opened inside a '
+                      'repository, or in a folder of one, nothing runs',
+                      (code, err, code2, err2) == (0, '', 0, '')
+                      and not (alpha / 'ran').exists()
+                      and not (alpha / 'sub' / 'nested' / 'ran').exists()
+                      and not (beta / 'ran').exists(), (code, err, code2, err2)))
+        # The setup script's switchboard wired for Stop: it runs the check.
+        user.write_text(json.dumps({'hooks': {'Stop': [{'hooks': [{
+            'type': 'command',
+            'command': 'python3 /x/tools/precedent_run_repo_hooks.py Stop'}]}]}}),
+            encoding='utf-8')
+        (beta / 'refuse').write_text('REPLY CHECK: refused\n', encoding='utf-8')
+        code, err, said = stop()
+        cases.append(('with the setup script\'s Stop line wired, this hook '
+                      'runs nothing, so no reply is checked twice',
+                      (code, err) == (0, '') and not (beta / 'ran').exists(),
+                      (code, err)))
+        user.unlink()
+        # The command the settings hold, run as Claude Code runs it.
+        rsh.install_stop_hook(user)
+        cmd = [c for c in rsh._stop_commands(json.loads(user.read_text(
+            encoding='utf-8'))) if rsh.STOP_MARK in c][0]
+        env = dict(os.environ, CLAUDE_PROJECT_DIR=str(root), HOME=str(td / 'nohome'))
+        env.pop('PRECEDENT_STOP_NO_ADVISORY', None)
+        r = subprocess.run(['bash', '-c', cmd], input=payload, env=env, cwd=str(root),
+                           capture_output=True, text=True, timeout=120)
+        cases.append(('the installed command, run as the harness runs it, '
+                      'exits 2 with the repository\'s refusal on stderr',
+                      r.returncode == 2 and 'REPLY CHECK: refused' in r.stderr
+                      and '[beta]' in r.stderr, (r.returncode, r.stdout, r.stderr)))
+        gone = rsh.stop_command(td / 'moved-away' / 'tool.py')
+        r = subprocess.run(['bash', '-c', gone], input=payload, env=env, cwd=str(root),
+                           capture_output=True, text=True, timeout=60)
+        cases.append(('a command whose tool has gone ends the turn, never a '
+                      'refusal', r.returncode == 0, (r.returncode, r.stderr)))
+        # Its own failure never holds a reply.
+        real = rsh.stop
+
+        def broken(*a, **k):
+            raise RuntimeError('planted failure')
+        buf, stdin = io.StringIO(), sys.stdin
+        rsh.stop, sys.stdin = broken, io.StringIO(payload)
+        try:
+            with contextlib.redirect_stderr(buf):
+                rc = rsh.main_stop(user)
+        finally:
+            rsh.stop, sys.stdin = real, stdin
+        cases.append(('THE DISCRIMINATING CASE: a failure of the hook\'s own '
+                      'ends the turn and says the reply was not checked',
+                      rc == 0 and 'planted failure' in buf.getvalue()
+                      and 'this reply was not checked' in buf.getvalue(),
+                      (rc, buf.getvalue())))
+        rrh = rsh._repo_hooks()
+        real_run = rrh.run
+        rrh.run = broken
+        try:
+            code, err, said = stop()
+        finally:
+            rrh.run = real_run
+        cases.append(('a repository whose check cannot be started is named '
+                      'and skipped, not held against the reply',
+                      code == 0 and any('beta' in m and 'did not run' in m
+                                        for m in said), (code, err, said)))
+    if kept is None:
+        os.environ.pop('PRECEDENT_STOP_NO_ADVISORY', None)
+    else:
+        os.environ['PRECEDENT_STOP_NO_ADVISORY'] = kept
+    bad = [(n, d) for n, ok, d in cases if not ok]
+    check(f'a session opened above its repos has their end-of-reply checks '
+          f'run by the user-level Stop hook ({len(cases)} stated cases)',
+          not bad, '; '.join(f'{n} -- {str(d)[:300]}' for n, d in bad))
+
+
+def check_a_restarted_session_keeps_the_repo_it_began_in():
+    """A hosted session opened inside a repository is reopened in the folder
+    above it when it restarts, and the user-level hooks then read a worker
+    session as one opened above its repositories: every repository's session
+    start again, another repository's reply rules, and an end-of-reply check
+    that refused 9 of a coordinating session's first 12 replies (a dependent
+    repo, 2026-11-29; gotcha-2026-11-29-a-restarted-hosted-session-reopens-
+    above-its-repository). CONTRACT: a session whose id has a transcript in
+    the folder named for a repository under the session's folder gets that
+    repository's hooks and no other's, at session start, on every
+    switchboard event and at the end of a reply; a session with no such
+    transcript is treated as before. Planted: two repositories, and a
+    transcript of one session id in the folder named for the first."""
+    import tempfile
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import precedent_run_session_hooks as rsh
+    rrh = rsh._repo_hooks()
+    cases = []
+    kept = {k: os.environ.pop(k, None)
+            for k in ('PRECEDENT_STOP_NO_ADVISORY', 'CLAUDE_CODE_SESSION_ID',
+                      'CLAUDE_CONFIG_DIR')}
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            td = pathlib.Path(td).resolve()
+            root = td / 'home' / 'user'
+            alpha, beta = root / 'two_am', root / 'beta'
+            for repo in (alpha, beta):
+                _plant_reply_check_repo(repo)
+                hook = repo / '.claude' / 'hooks' / 'start.sh'
+                hook.write_text(
+                    '#!/bin/bash\n'
+                    'echo "${PRECEDENT_SESSION_ROOT:-rooted-here}" '
+                    '> "$CLAUDE_PROJECT_DIR/started"\n'
+                    'echo "context from $(basename "$CLAUDE_PROJECT_DIR")"\n',
+                    encoding='utf-8')
+                hook.chmod(0o755)
+                sp = repo / '.claude' / 'settings.json'
+                data = json.loads(sp.read_text(encoding='utf-8'))
+                data['hooks']['SessionStart'] = [{'hooks': [{
+                    'type': 'command',
+                    'command': '$CLAUDE_PROJECT_DIR/.claude/hooks/start.sh'}]}]
+                data['hooks']['UserPromptSubmit'] = [{'hooks': [{
+                    'type': 'command',
+                    'command': 'touch "$CLAUDE_PROJECT_DIR/prompted"'}]}]
+                sp.write_text(json.dumps(data), encoding='utf-8')
+            projects = td / 'config' / 'projects'
+            name = rrh._folder_name(alpha)
+            (projects / name).mkdir(parents=True)
+            (projects / name / 'sid-began-inside.jsonl').write_text('{}\n', encoding='utf-8')
+            above = projects / rrh._folder_name(root)
+            above.mkdir()
+            for sid in ('sid-began-inside', 'sid-opened-above'):
+                (above / f'{sid}.jsonl').write_text('{}\n', encoding='utf-8')
+
+            def payload(sid):
+                return {'session_id': sid, 'cwd': str(root),
+                        'transcript_path': str(above / f'{sid}.jsonl')}
+
+            def clear():
+                for repo in (alpha, beta):
+                    for n in ('ran', 'ran-input', 'started', 'prompted', 'refuse'):
+                        (repo / n).unlink(missing_ok=True)
+
+            cases.append(('the transcript folder is named as Claude Code names it',
+                          name.endswith('-home-user-two-am'), name))
+            cases.append(('THE DISCRIMINATING CASE: a session id with a '
+                          'transcript in a repository\'s folder began there; '
+                          'one without did not, and neither does a malformed id',
+                          rrh.began_inside(payload('sid-began-inside'), root) == alpha
+                          and rrh.began_inside(payload('sid-opened-above'), root) is None
+                          and rrh.began_inside({'session_id': '../x'}, root, projects) is None
+                          and rrh.began_inside({}, root, projects) is None,
+                          rrh.began_inside(payload('sid-began-inside'), root)))
+            os.environ['CLAUDE_CODE_SESSION_ID'] = 'sid-began-inside'
+            os.environ['CLAUDE_CONFIG_DIR'] = str(td / 'config')
+            by_hand = rrh.began_inside({}, root)
+            os.environ.pop('CLAUDE_CODE_SESSION_ID')
+            os.environ.pop('CLAUDE_CONFIG_DIR')
+            cases.append(('a run by hand, with no hook input, reads the '
+                          'session id from the environment', by_hand == alpha, by_hand))
+
+            # Session start.
+            said = []
+            ran = rsh.run(root, log=td / 'log', say=said.append,
+                          payload=payload('sid-began-inside'))
+            cases.append(('THE DISCRIMINATING CASE: at session start only the '
+                          'repository it began in runs, rooted there, and the '
+                          'session is told so instead of being told it is '
+                          'above its repositories',
+                          [r[0].name for r in ran] == ['two_am']
+                          and (alpha / 'started').read_text().strip() == 'rooted-here'
+                          and not (beta / 'started').exists()
+                          and any('began inside two_am' in m for m in said)
+                          and not any('opened above its repositories' in m for m in said),
+                          (ran, said)))
+            clear()
+            said = []
+            ran = rsh.run(root, log=td / 'log', say=said.append,
+                          payload=payload('sid-opened-above'))
+            cases.append(('a session genuinely opened above its repositories '
+                          'still gets every repository\'s session start, and '
+                          'each is told where the session was opened',
+                          sorted(r[0].name for r in ran) == ['beta', 'two_am']
+                          and (beta / 'started').read_text().strip() == str(root)
+                          and any('opened above its repositories' in m for m in said),
+                          (ran, said)))
+
+            # The switchboard: a prompt whose cwd is in no repository.
+            clear()
+            code, out, err = rrh.run('UserPromptSubmit',
+                                     json.dumps(payload('sid-began-inside')), root)
+            cases.append(('THE DISCRIMINATING CASE: a prompt runs the hooks of '
+                          'the repository the session began in, never the '
+                          'engine repository\'s reply rules',
+                          code == 0 and (alpha / 'prompted').exists()
+                          and not (beta / 'prompted').exists() and out == '',
+                          (code, out[:200], err[:200])))
+            # A tool call about the OTHER repository still runs the first's.
+            clear()
+            tool = dict(payload('sid-began-inside'), tool_name='Edit',
+                        tool_input={'file_path': str(beta / 'x.md')})
+            for repo in (alpha, beta):
+                sp = repo / '.claude' / 'settings.json'
+                data = json.loads(sp.read_text(encoding='utf-8'))
+                data['hooks']['PreToolUse'] = [{'matcher': 'Edit', 'hooks': [{
+                    'type': 'command',
+                    'command': 'touch "$CLAUDE_PROJECT_DIR/prompted"'}]}]
+                sp.write_text(json.dumps(data), encoding='utf-8')
+            rrh.run('PreToolUse', json.dumps(tool), root)
+            mine = (alpha / 'prompted').exists(), (beta / 'prompted').exists()
+            clear()
+            rrh.run('PreToolUse', json.dumps(dict(tool, session_id='sid-opened-above')), root)
+            theirs = (alpha / 'prompted').exists(), (beta / 'prompted').exists()
+            cases.append(('a tool call runs the hooks of the repository the '
+                          'session began in, as natively; for a session '
+                          'opened above, those of the repository it is about',
+                          mine == (True, False) and theirs == (False, True),
+                          (mine, theirs)))
+
+            # The end of a reply.
+            clear()
+            user = td / 'userdir' / 'settings.json'
+            user.parent.mkdir()
+            (beta / 'refuse').write_text('REPLY CHECK: beta refuses\n', encoding='utf-8')
+            code, err = rsh.stop(json.dumps(payload('sid-began-inside')), root,
+                                 user_settings=user, say=lambda m: None)
+            cases.append(('THE DISCRIMINATING CASE: at the end of a reply only '
+                          'the reply check of the repository it began in runs, '
+                          'so another repository\'s refusal never reaches it',
+                          (code, err) == (0, '') and (alpha / 'ran').exists()
+                          and not (beta / 'ran').exists(), (code, err)))
+            clear()
+            (beta / 'refuse').write_text('REPLY CHECK: beta refuses\n', encoding='utf-8')
+            code, err = rsh.stop(json.dumps(payload('sid-opened-above')), root,
+                                 user_settings=user, say=lambda m: None)
+            cases.append(('a session opened above still gets every '
+                          'repository\'s reply check',
+                          code == 2 and '[beta]' in err and (alpha / 'ran').exists(),
+                          (code, err)))
+    finally:
+        for k, v in kept.items():
+            os.environ.pop(k, None)
+            if v is not None:
+                os.environ[k] = v
+    bad = [(n, d) for n, ok, d in cases if not ok]
+    check(f'a session that began inside a repository keeps that repository\'s '
+          f'hooks after a restart reopens it one level up ({len(cases)} stated '
+          f'cases)', not bad, '; '.join(f'{n} -- {str(d)[:300]}' for n, d in bad))
+
+
+def check_session_hooks_put_back_a_repo_another_repos_hook_moved():
+    """precedent_run_session_hooks.py, run by hand above five clones on
+    2026-11-29, left the engine's own clone on `staging` at an old commit
+    where it had been on `main`: one repository's session start, an engine
+    vendored before 2026-10-07, checked a sibling out onto the branch it
+    expected. CONTRACT: after a repository's hooks run, any OTHER repository
+    found on a different branch is switched back only when nothing tracked
+    is uncommitted there; otherwise it is named and left exactly as it is
+    (practice: repair-cannot-discard-work). Planted: a repository whose
+    session start checks its sibling out onto another branch."""
+    import tempfile
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import precedent_run_session_hooks as rsh
+    cases = []
+    env = dict(os.environ, GIT_AUTHOR_NAME='t', GIT_AUTHOR_EMAIL='t@example.invalid',
+               GIT_COMMITTER_NAME='t', GIT_COMMITTER_EMAIL='t@example.invalid')
+
+    def git(repo, *args):
+        return subprocess.run(['git', '-C', str(repo), '-c', 'commit.gpgsign=false', *args],
+                              capture_output=True, text=True, env=env, timeout=60)
+    with tempfile.TemporaryDirectory() as td:
+        root = pathlib.Path(td).resolve() / 'root'
+        mover, source = root / 'a-mover', root / 'source'
+        for repo in (mover, source):
+            repo.mkdir(parents=True)
+            git(repo, 'init', '-q', '-b', 'main')
+            (repo / '.claude').mkdir()
+        (source / 'rules.md').write_text('main rules\n', encoding='utf-8')
+        git(source, 'add', '-A')
+        git(source, 'commit', '-q', '-m', 'main')
+        git(source, 'branch', 'staging')
+        (source / 'rules.md').write_text('newer main rules\n', encoding='utf-8')
+        git(source, 'commit', '-q', '-am', 'main moves on')
+        (source / '.claude' / 'settings.json').write_text('{}', encoding='utf-8')
+        (mover / '.claude' / 'settings.json').write_text(json.dumps({'hooks': {
+            'SessionStart': [{'hooks': [{'type': 'command', 'command':
+                                        'git -C ../source checkout -q staging'}]}]}}),
+            encoding='utf-8')
+        said = []
+        rsh.run(root, log=root.parent / 'log', say=said.append)
+        cases.append(('THE DISCRIMINATING CASE: a sibling one repository\'s '
+                      'session start moved to another branch is back on its '
+                      'own, reading its own rules, and the move is said',
+                      rsh._branch(source) == 'main'
+                      and (source / 'rules.md').read_text() == 'newer main rules\n'
+                      and any('source' in m and "'staging'" in m
+                              and 'switched back' in m for m in said), said))
+        # A tracked, uncommitted edit that the hook's own switch carried over.
+        (source / '.claude' / 'settings.json').write_text('{}', encoding='utf-8')
+        (source / 'notes.md').write_text('tracked\n', encoding='utf-8')
+        git(source, 'add', 'notes.md')
+        said = []
+        rsh.run(root, log=root.parent / 'log', say=said.append)
+        cases.append(('THE DISCRIMINATING CASE: one with uncommitted tracked '
+                      'changes is left exactly where the hook put it, and the '
+                      'session is told its rules are the other branch\'s',
+                      rsh._branch(source) == 'staging'
+                      and (source / 'notes.md').read_text() == 'tracked\n'
+                      and any('NOT switched back' in m for m in said), said))
+        git(source, 'rm', '-q', '--cached', 'notes.md')
+        git(source, 'checkout', '-q', 'main')
+        # A repository's own hook moving ITSELF is not this guard's business.
+        (mover / 'f').write_text('x', encoding='utf-8')
+        git(mover, 'add', '-A')
+        git(mover, 'commit', '-q', '-m', 'one')
+        git(mover, 'branch', 'work')
+        (mover / '.claude' / 'settings.json').write_text(json.dumps({'hooks': {
+            'SessionStart': [{'hooks': [{'type': 'command', 'command':
+                                        'git checkout -q work'}]}]}}), encoding='utf-8')
+        said = []
+        rsh.run(root, log=root.parent / 'log', say=said.append)
+        cases.append(('a repository whose own hook changes its own branch is '
+                      'left on it', rsh._branch(mover) == 'work'
+                      and not any('switched back' in m for m in said), said))
+    bad = [(n, d) for n, ok, d in cases if not ok]
+    check(f'a session-start hook never leaves another repository on another '
+          f'branch ({len(cases)} stated cases)', not bad,
+          '; '.join(f'{n} -- {str(d)[:300]}' for n, d in bad))
+
+
 def check_hook_notes_are_said_when_they_change():
     """The notes about hooks this engine leaves unvendored -- one a source's
     adapters keep, ones this repo does not wire -- are printed by a refresh

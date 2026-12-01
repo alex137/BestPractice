@@ -26,6 +26,11 @@ convention is violated with real cost, promote it to a script that detects the
 violation and fails the build/merge — and keep the origin story in the
 script's docstring.
 
+**A standing instruction to do something by hand every time is a defect to
+be automated, before anything has gone wrong.** Until it is automated, the
+instruction names what would automate it: the hook, check or script that
+would do the step, and what stands in the way.
+
 ## Detail
 
 ## Why
@@ -61,6 +66,22 @@ That is why the rule names a required continuous-integration check as the
 form to reach for rather than any non-zero exit: it is the only form that
 binds every path to the default branch, including the paths that do not
 involve a session at all.
+
+**An instruction to run a check by hand before every reply** (2026-11-29).
+A session opened above its repositories runs none of their hooks, so it was
+told to run the reply gate itself, before every reply, and a thread that
+only talked did not. Hooks at user level were the automation, and a
+dependent repo put them into a shared environment the same day, where they
+cost two coordinating sessions their context
+([the gotcha](https://github.com/alex137/BestPractice/blob/staging/gotchas/gotcha-2026-11-29-a-restarted-hosted-session-reopens-above-its-repository.md)).
+The person's question afterwards is where the sentence above comes from:
+"don't we have a best practice of automating any process that can be
+automated? If we don't have such a practice, we should." The catalogue had
+the pieces. This practice promoted a convention once it had been broken at
+a cost, [upstream-fix](upstream-fix.md) removes a manual step when a
+problem is fixed, and [session-bootstrap](session-bootstrap.md) puts setup
+in a hook. None of them said that an instruction to do a step by hand each
+turn is already the defect.
 
 ## Install
 [tools/doc_lint.py](https://github.com/alex137/BestPractice/blob/staging/tools/doc_lint.py) and

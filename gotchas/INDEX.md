@@ -193,3 +193,15 @@ Full catalogue, one file per trap. AGENTS.md carries only a pointer to this file
 - **A session that tasks other sessions sends one a change of plan. The send reports "delivered". The other session carries on with the old plan, and hours later says the message "never arrived", or that several arrived at once.** [story](gotcha-2026-11-19-messages-to-a-busy-session-arrive-hours-late.md)
 
 - **A session has an action waiting to go out (a tool call, often one that asks for approval). It comes back as "the user doesn't want to take this action", and the session stops or changes course, though the person declined nothing and may not have been looking at all.** [story](gotcha-2026-11-20-a-message-arriving-mid-turn-reads-as-the-user-declining-an-action.md)
+
+- **Worker sessions in a project **cannot push**. Every push is refused with** [story](gotcha-2026-11-22-a-shared-set-under-another-account-is-looked-for-under-yours.md)
+
+- **Every local check passes, the pull request merges, and GitHub's test on `main` is red. Three merges later it is still red, and Update Vendors in every other repository has been quietly staying on an older commit. The local lint had printed the finding the whole time, under a heading that said "warning".** [story](gotcha-2026-11-24-a-local-pass-measured-against-main-hides-what-githubs-test-refuses.md)
+
+- **A pull request is refused by the merge check for something a fix on `main` has already cured. The refusal names "the merge GitHub would make" and a commit hash, and the hash is the same one it named before the fix landed.** [story](gotcha-2026-11-27-the-merge-check-judges-a-test-merge-built-before-the-base-moved.md)
+
+- **A session tells the person when something will be done, and the time is already past or far too early. Or it reports that another session has stalled for hours, and that session turns out to be on time.** [story](gotcha-2026-11-28-a-message-carries-no-time-and-a-session-guesses-when-it-came.md)
+
+- **A hosted session that was opened inside one repository starts behaving like a session opened above several, partway through its life:** [story](gotcha-2026-11-29-a-restarted-hosted-session-reopens-above-its-repository.md)
+
+- **After `python3 tools/precedent_run_session_hooks.py` is run by hand in the folder above several clones, the BestPractice clone is on `staging`, at an old commit, where it had been on `main`. Nothing printed says so. Its reflog shows `checkout: moving from main to staging`. Any session that then reads rules from that clone reads old ones.** [story](gotcha-2026-11-29-one-repos-session-start-left-a-sibling-clone-on-another-branch.md)
