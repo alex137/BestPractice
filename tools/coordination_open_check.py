@@ -22,11 +22,38 @@ Reports" section predates the table: the check says the questions were not check
 
     python3 tools/coordination_open_check.py                      # COORDINATION.md, the landing branch
     python3 tools/coordination_open_check.py --file PATH --landing BRANCH --days 14
+    python3 tools/coordination_open_check.py --count
     python3 tools/coordination_open_check.py --self-test
 
 A branch counts when its tip is not an ancestor of the landing branch and its last commit is within --days
 (default 14, a flag and not a rule: old branches predate the arrangement; --days 0 reads every branch).
-A branch named in the "Workers Running Now" section is running, not stranded, and is not reported.
+A branch named in the "Workers Running Now" section is running, not stranded, and is not reported. Nor is a
+branch that holds a record and no work: the engine's own data branches (tools/precedent_data_branches.py),
+and the branch the handover file itself is kept on where that is not the landing branch, which the file
+declares on its "Record branch" line or as the coordinator's "on branch". Such a branch is never landed
+whole, so reporting it at every run taught the reader to skip the list.
+
+The coordinator's seat is never empty with work running. The check refuses a file whose section 1 says
+the coordinator's predecessor is retired while a row stands under "Workers Running Now" and the coordinator's
+own line records no first message to the conversation thread: a worker that reports then reports to nobody,
+and nobody reads its spend. A file whose coordinator line has no "first message" words predates this; the
+check says the seat was not checked and does not fail.
+
+The fixed sections come first and keep their headings; a repository may keep sections of its own after
+them (who owns which files, its own published pages, spend by shift, lessons, earlier sessions), and
+subsections inside a fixed one. The check reads the fixed sections by heading and passes over the rest.
+The worker rules sit where the file's "The worker rules are at" line says, coordination/worker-rules.md
+where it says nothing; a declared path with no file there is refused.
+
+A rule of the person's that was only ever recorded as a paraphrase sits under "Standing, Paraphrased, to
+Confirm", apart from their quoted rules and from the sessions' calls. An entry there needs no quote; one
+without "confirm with" words is named and does not fail.
+
+    python3 tools/coordination_open_check.py --count
+
+--count prints how many entries each fixed section holds. The session that moves an existing arrangement
+into this file counts the old one first, by hand, and sets this beside it; a difference is explained line
+by line or the move is not done.
 
 The "Current State" section is one paragraph, rewritten at each landing; history is the repository's. The
 check counts its paragraphs and its words against the number the Limits table declares on its "Current state"
@@ -73,6 +100,15 @@ INSTRUCTIONS_HEADING = re.compile(r"^#+\s*standing instructions with no other ho
 CALLS_HEADING = re.compile(r"^#+\s*(?:\d+\.\s*)?working calls\b", re.I)
 LIMITS_HEADING = re.compile(r"^#+\s*(?:\d+\.\s*)?limits\s*$", re.I)
 OVERRULE = re.compile(r"overrule with\s*[\"\u201c]([^\"\u201d]+)[\"\u201d]", re.I)
+WHO_HEADING = re.compile(r"^#+\s*(?:\d+\.\s*)?who talks to whom\b", re.I)
+LANDING_HEADING = re.compile(r"^#+\s*(?:\d+\.\s*)?landing\s*$", re.I)
+CONFIRM_HEADING = re.compile(r"^#+\s*(?:\d+\.\s*)?standing,? paraphrased\b", re.I)
+LANDED_HEADING = re.compile(r"^#+\s*(?:\d+\.\s*)?landed since\b", re.I)
+CONFIRM = re.compile(r"confirm with\s*[\"\u201c]([^\"\u201d]+)[\"\u201d]", re.I)
+RECORD_BRANCH = re.compile(r"\*\*Record branch:?\*\*:?\s*`([^`<>\s]+)`", re.I)
+ON_BRANCH = re.compile(r"\bon branch\s+`([^`<>\s]+)`", re.I)
+RULES_AT = re.compile(r"\*\*The worker rules\*\* are at\s+`([^`<>\s]+)`", re.I)
+RULES_DEFAULT = "coordination/worker-rules.md"
 STATE_WORDS = 120                                          # where the Limits table declares none
 
 
@@ -189,6 +225,77 @@ def overgrown(text):
 def no_overrule(text):
     """How many working calls carry no "overrule with" words. Named, never failed on."""
     return sum(1 for entry in entries(section(text, CALLS_HEADING)) if not OVERRULE.search(entry))
+
+
+def table_rows(part):
+    """The body rows of the first table in `part`, as lists of cells, starter rows left out."""
+    lines = [l for l in (part or "").splitlines() if l.lstrip().startswith("|")]
+    return [cells(l) for l in lines[2:] if not PLACEHOLDER.search(l)]
+
+
+def record_branches(text):
+    """Branches the file declares as holding the record and no work: never landed whole, so never reported."""
+    out = set(RECORD_BRANCH.findall(section(text, LANDING_HEADING) or ""))
+    for entry in entries(section(text, WHO_HEADING)):
+        if re.match(r"\*\*The coordinator\*\*", entry):
+            out |= set(ON_BRANCH.findall(entry))
+    return out
+
+
+def is_data_branch(name):
+    """True for one of the engine's own data branches (receipts, locks, leases): a record, never work."""
+    try:
+        import precedent_data_branches
+        return bool(precedent_data_branches.is_data_branch(name))
+    except Exception:                                      # the engine file is missing: its prefix still holds
+        return name.startswith("data-")
+
+
+def empty_seat(text):
+    """The refusal when the seat is empty with work running; "" when it is not; None when the file cannot say.
+
+    Empty: the predecessor is marked retired with a date, a worker is running, and the coordinator's line
+    records no first message to the conversation thread."""
+    who = [" ".join(e[2:].split()) for e in re.split(r"\n(?=- )", section(text, WHO_HEADING) or "")
+           if e.startswith("- ")]                           # a line still holding a starter blank is read too
+    now = next((e for e in who if re.match(r"\*\*The coordinator\*\*", e)), None)
+    before = next((e for e in who if re.match(r"\*\*The coordinator's predecessor\*\*", e)), None)
+    if now is None or not re.search(r"first message", now, re.I):
+        return None
+    retired = before and re.search(r"\bretired\b[^.;]*?\d{4}-\d{2}-\d{2}", before)
+    acknowledged = re.search(r"first message[^.;]*?\d{4}-\d{2}-\d{2}", now, re.I)
+    running = len(table_rows(section(text, RUNNING_HEADING)))
+    if retired and running and not acknowledged:
+        return (f"the coordinator's predecessor is marked retired while {running} worker(s) run and the "
+                "coordinator's line records no first message to the conversation thread: the seat is empty. "
+                "The predecessor stays, reading reports and spend, until that message arrives; put its "
+                'retirement back to "not yet" and record the message when it comes')
+    return ""
+
+
+def worker_rules(text):
+    """(the path the worker rules sit at, True when the file declares it)."""
+    found = RULES_AT.search(text)
+    return (found.group(1), True) if found else (RULES_DEFAULT, False)
+
+
+def unconfirmable(text):
+    """How many paraphrased standing rules carry no "confirm with" words. Named, never failed on."""
+    return sum(1 for entry in entries(section(text, CONFIRM_HEADING)) if not CONFIRM.search(entry))
+
+
+def counts(text):
+    """(section, how many entries it holds), for the fixed sections a move carries entries into."""
+    open_part = (section(text, OPEN_HEADING) or "").split("**Ready to archive")
+    return [("The person's standing rules, quoted", len(entries(section(text, PERSON_HEADING)))),
+            ("Standing rules recorded as a paraphrase, to confirm", len(entries(section(text, CONFIRM_HEADING)))),
+            ("Open for the person", len(entries(open_part[0]))),
+            ("Ready to archive", len(entries(open_part[1] if len(open_part) > 1 else ""))),
+            ("Working calls", len(entries(section(text, CALLS_HEADING)))),
+            ("Workers running now", len(table_rows(section(text, RUNNING_HEADING)))),
+            ("Worker reports", len(table_rows(section(text, REPORTS_HEADING)))),
+            ("Landed since the person last wrote", len(table_rows(section(text, LANDED_HEADING)))),
+            ("Instructions kept for the conversation thread", len(entries(section(text, INSTRUCTIONS_HEADING))))]
 
 
 def waiting_rows(text):
@@ -333,7 +440,35 @@ def self_test():
     calls = ('## 9. Working Calls, Open to Overruling\n- **Two at a time.** Open to overruling; overrule '
              'with "run three".\n- **Small model for counts.** Open to overruling.\n')
     assert no_overrule(calls) == 1 and no_overrule(text) == 0
-    print("coordination_open_check self-test: a second paragraph and a word too many in the current state "
+    seat = ("## 1. Who Talks to Whom\n- **The coordinator** is `s9`, on branch `claude/record`, started "
+            + day + " 10:00; its first message to the conversation thread arrived `not yet`.\n"
+            "- **The coordinator's predecessor** was `s8`, retired " + day + " 09:58, for its size.\n"
+            "## 2. Workers Running Now\n| Session | Branch |\n|---|---|\n| w1 | `claude/w1` |\n"
+            "| `<address>` | `<branch>` |\n"
+            "## 3. Landing\n- **Record branch:** `claude/handover`\n")
+    assert "seat is empty" in empty_seat(seat)
+    assert empty_seat(seat.replace("arrived `not yet`", "arrived " + day + " 10:04")) == ""    # acknowledged
+    assert empty_seat(seat.replace("| w1 | `claude/w1` |\n", "")) == ""                        # nothing runs
+    assert empty_seat(seat.replace("retired " + day + " 09:58", "retired `not yet`")) == ""    # still seated
+    assert empty_seat(text) is None                        # a file that predates the line is not judged
+    assert empty_seat(seat.replace("arrived `not yet`", "arrived `<date and time>`")) != ""    # a blank is no message
+    assert record_branches(seat) == {"claude/record", "claude/handover"} and record_branches(text) == set()
+    assert is_data_branch("data-check-receipts") and not is_data_branch("claude/w1")
+    assert worker_rules(text) == (RULES_DEFAULT, False)
+    assert worker_rules("- **The worker rules** are at `process/rules-for-workers.md`.\n") == \
+        ("process/rules-for-workers.md", True)
+    extra = (person + "### Standing, Paraphrased, to Confirm\n- **Every number is sourced.** Recorded "
+             + day + ' as a paraphrase; confirm with "yes, every number is sourced".\n'
+             "- **Predict before a run.** Recorded as a paraphrase.\n"
+             "## 13. Who Owns Which Files\n- **Unquoted and undated, and not the check's to read.**\n")
+    assert unquoted(extra) == [] and unconfirmable(extra) == 1          # no quote is owed there
+    assert dict(counts(extra + reports))["Standing rules recorded as a paraphrase, to confirm"] == 2
+    assert dict(counts(extra + reports))["The person's standing rules, quoted"] == 1
+    assert dict(counts(extra + reports))["Worker reports"] == 2 and dict(counts(seat))["Workers running now"] == 1
+    print("coordination_open_check self-test: a predecessor retired with a worker running and no first "
+          "message is refused, and each of the three ways out passes; record and data branches are left "
+          "out; a declared path for the worker rules is read; a paraphrased rule needs no quote, and a "
+          "repository's own section after the fixed ones is passed over; a second paragraph and a word too many in the current state "
           "are each caught, and a call with no overruling words is counted; a report's question with no line, a report with no question "
           "line, an empty one and an unquoted or undated entry in the person's list, or among the "
           "conversation thread's instructions, are each caught; "
@@ -351,12 +486,25 @@ def main(argv=None):
                         help="say for each branch whether its work is on the landing branch; reads no file")
     parser.add_argument("--waiting", action="store_true",
                         help='this repository\'s "Open for the Person" as one table; no other repository')
+    parser.add_argument("--count", action="store_true",
+                        help="how many entries each fixed section holds, to set beside a count of the old file")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
     if args.self_test:
         return self_test()
     if args.waiting:
         return waiting_report(args.file)
+    if args.count:
+        try:
+            rows = counts((ROOT / args.file).read_text(encoding="utf-8"))
+        except OSError as err:
+            print(f"coordination_open_check: could not read {args.file}: {err.strerror}", file=sys.stderr)
+            return 2
+        print(f"What {args.file} holds, to set beside a count of what was moved into it:\n")
+        print("| Section | Entries |\n|---|---|")
+        for name, number in rows:
+            print(f"| {name} | {number} |")
+        return 0
     path = ROOT / args.file
     try:
         text = "" if args.landed else path.read_text(encoding="utf-8")
@@ -369,12 +517,18 @@ def main(argv=None):
                 raise RuntimeError("the landing branch could not be read; name it with --landing")
         if args.landed:
             return landed_report(args.landed, landing)
-        branches = unlanded(landing, args.days)
+        records = record_branches(text)
+        branches = [b for b in unlanded(landing, args.days) if b not in records and not is_data_branch(b)]
         missing = unrecorded(branches, text)
+        seat = empty_seat(text)
+        rules, rules_declared = worker_rules(text)
         questions = unasked(text)
         state = overgrown(text)
         other = ((questions or []) + unquoted(text) + (state or [])
-                 + unquoted(text, INSTRUCTIONS_HEADING, "the conversation thread's instructions"))
+                 + unquoted(text, INSTRUCTIONS_HEADING, "the conversation thread's instructions")
+                 + ([seat] if seat else [])
+                 + ([f"the worker rules are declared at {rules} and no file is there"]
+                    if rules_declared and not (ROOT / rules).is_file() else []))
         bare = no_overrule(text)
     except (OSError, RuntimeError, LookupError) as err:
         print(f"coordination_open_check: could not check, so nothing is confirmed: {err}", file=sys.stderr)
@@ -397,6 +551,17 @@ def main(argv=None):
     if section(text, THREAD_HEADING) is None:
         print(f'coordination_open_check: {args.file} has no "For the Conversation Thread" section, so what '
               "that thread would hand to a successor was NOT checked; add the section from the starter file")
+    if seat is None:
+        print(f"coordination_open_check: {args.file}'s coordinator line does not say when its first message "
+              "to the conversation thread arrived, so whether the seat is empty was NOT checked; copy the "
+              "line's wording in from the starter file")
+    if not rules_declared and not (ROOT / rules).is_file():
+        print(f"coordination_open_check: no worker rules at {rules}, and {args.file} names no other path; "
+              'say where they are on a "The worker rules are at" line')
+    loose = unconfirmable(text)
+    if loose:
+        print(f'coordination_open_check: {loose} paraphrased standing rule(s) carry no "confirm with" words; '
+              "the page shows them without, so add the words")
     if bare:
         print(f'coordination_open_check: {bare} working call(s) carry no "overrule with" words; the digest '
               "shows them without, so add the words")

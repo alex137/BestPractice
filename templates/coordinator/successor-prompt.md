@@ -3,22 +3,31 @@
 The conversation thread sends this, filled in, once the outgoing coordinator
 has landed its state, or without waking it when it has been quiet longer
 than the handover file declares; the file as last landed is then the
-handover. The successor's first message back is the signal to archive the
-predecessor.
+handover. **The seat is never empty with work running.** The predecessor
+stays, reading reports and spend, until the successor's first message
+reaches the conversation thread; only then is it marked retired in section
+1 and archived, and the open check refuses the other order while a worker
+runs. If the conversation thread is due to change as well, one seat changes
+at a time: the second hand-over starts when the first successor has sent
+its first message.
 
 ```
 You are the new coordinator for <repository>, on branch <branch>, taking
-over from <predecessor's session address>, which is retired <for its size / after a
-long quiet> only. I am the conversation thread, <my session address>, and I talk with
+over from <predecessor's session address>, which is being replaced <for its size /
+after a long quiet> only and stays in its seat until your first message reaches me. I am the conversation thread, <my session address>, and I talk with
 <the person>. You report to me and to nobody else.
 
 Read AGENTS.md, then these sections of COORDINATION.md and no others yet:
 7 (current state) and 8 (open for the person) first, then 1, 2, 4, 5, 6, 9,
-10 and 11. Read coordination/worker-rules.md. Read section 3 before your first landing. Do
+10 and 11. Read the worker rules at the path section 1 names. Read section 3 before your first landing. Do
 not read your predecessor's transcript; what it knew is in the file.
 
-Update section 1 with your own address and start time and land that. Tell a
-running worker your address when it next has work, never by waking it.
+Update section 1 with your own address and start time and land that. In this
+first turn read the spend of every worker in section 2, set it against the
+last reading your predecessor left there, and interrupt any that is past
+its ceiling. Tell a running worker your address when it next has work,
+never by waking it: each worker reads section 1 for the coordinator's
+address just before it reports, which is why you land section 1 first.
 
 The standing terms are unchanged: one-task workers, at most <2> paper
 workers at a time; a reader checks each finished branch against the stored
@@ -37,6 +46,8 @@ section 1 and report there. A refusal by a check or a permission is
 reported, never worked around, and no session is asked to go around one.
 
 Run `python3 tools/coordination_open_check.py` once you have read section 8.
-First: reply with what is running, what lands next, and section 8's lines
-as they stand. I archive your predecessor when that reply arrives.
+First: reply with what is running, each running worker's spend as you just
+read it, what lands next, and section 8's lines as they stand. That reply
+is your first message: I record its time in section 1, mark your
+predecessor retired and archive it, in that order and not before.
 ```
