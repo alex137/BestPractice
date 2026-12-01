@@ -2,6 +2,7 @@
   {
     "practice": "the-boildown",
     "require_heading_matching": "boildown",
+    "core": "The reply ends with a real `## ` heading containing \"Boildown\". Bold text is not a heading.",
     "why": "Long replies bury the trailing detail -- a question that was asked, a step still on the person -- and a real heading is the only thing that survives skimming. Blocking, and independent of the archive sentence, which is advisory: the heading is what makes the rest of this list findable. The mechanism is tools/precedent_reply_check.py, which checks whatever a source declares and has no requirements of its own.",
     "_story": "Long replies bury the trailing detail -- a question that was asked, a step still on the person -- and a real heading is the only thing that survives skimming. Declared in this person's individual set 2026-09-13, moved to universal 2026-09-14 as next-steps-after-commit, and consolidated 2026-09-15 into the-boildown along with five other closing-section practices, under a renamed heading. The mechanism is tools/precedent_reply_check.py, which checks whatever a source declares and has no requirements of its own. Split from the archive-sentence requirement below 2026-09-17: the heading stays a real, blocking requirement -- it is what makes the rest of this list findable -- independent of whether the archive sentence, now advisory, is present.",
     "checks_practice_at": "practices/the-boildown.md",
@@ -27,6 +28,7 @@
     "_story": "Morgan, 2026-09-29 (strength: decided): the first bullet after the Boildown heading names the branch this session's work is on, with no exception. Blocking, like the heading beside it, because it is structural: the line is either first under the heading or it is not, and a line meant for every reply is the kind a session drops when the rest of the reply feels finished. A set a person brings may restate it with the same id (tools/precedent_reply_check.py _settle).",
     "checks_practice_at": "practices/the-boildown.md",
     "id": "boildown-first-bullet",
+    "core": "The first bullet under it starts \"The work of this session is now on: \" and names the branch (\"no branch yet\" in a plan-only reply).",
     "_examples": [
       {
         "reply": "Done.\n\n## Boildown\n- The work of this session is now on: staging.\n- Next: nothing.\n",
@@ -105,6 +107,7 @@
   },
   {
     "practice": "the-boildown",
+    "core": "The reply says, word for word, \"You can archive this session\" or \"Don't archive this session\".",
     "require_one_of": [
       "You can archive this session",
       "Don't archive this session"
@@ -282,6 +285,7 @@
   {
     "practice": "the-boildown",
     "id": "boildown-ask-states-its-question",
+    "core": "A Your next steps bullet that asks for an answer states the question in that bullet: what is decided, what yes and no each do, and your pick.",
     "require_ask_states_its_question": {
       "heading": "boildown",
       "item": "^\\W*your next steps\\b",
@@ -398,6 +402,7 @@
   {
     "practice": "the-boildown",
     "id": "boildown-hold-names-what-runs",
+    "core": "With \"Don't archive this session\", a line starting \"**What's blocking:**\" names the blocker: what is unlanded, running or waited on, where, and when this session next acts.",
     "require_hold_names_what_runs": {
       "if_says": "Don't archive this session",
       "heading": "boildown",
