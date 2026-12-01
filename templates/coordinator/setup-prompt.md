@@ -7,7 +7,9 @@ go on to be the conversation thread. **The conversation thread never does
 this work:** it starts afterwards, from the finished file. Create the
 session tagged `role:worker`, with the repository and subject tags
 [session-tags](https://github.com/alex137/BestPractice/blob/staging/practices/session-tags.md)
-asks for.
+asks for, on the largest model the account can use: the model table
+is not filled in yet, and setup is judgment work. If the product refuses it,
+use the next one down and say so to the person in the same reply.
 
 ```
 You set up the coordinator arrangement in <repository>, and that is your
@@ -21,6 +23,8 @@ templates/coordinator/.
 <Fresh setup:> Copy templates/coordinator/COORDINATION.md to the root and
 templates/coordinator/worker-rules.md to coordination/, fill in what the
 repository already answers, and gather the open threads as the detail says.
+Read the models the account offers and fill in section 4's model table from
+its starter values, dated, as values for <the person> to confirm.
 
 <Moving an existing arrangement:> Follow "Moving an arrangement the
 repository already runs" in the detail. Before you move anything, count

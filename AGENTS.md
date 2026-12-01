@@ -135,6 +135,8 @@ When a model or comparison rests on a constant nobody decided:
   constants-are-risk-inputs — make it a swept, registered input, never doctrine
 When a person asks for a new version, another pass, a v2 or a redo of something already made together:
   edit-or-redo — edit or start over: read which they mean; can't tell, ask, with your pick
+When a person gives an instruction meant to outlast the task, or a new rule is proposed:
+  rule-scope-ask — home it this turn; true elsewhere, propose it upstream and say so
 When a person's account of their own situation seems contradicted by the evidence:
   their-constraints-are-given — say it once, then work from theirs
 When a source, dataset or page the work needs will not download, or sits behind a paywall or a login:
@@ -176,7 +178,7 @@ When computing, quoting or tabulating figures:
   tabular-shared-renderer — a sortable multi-column table ships from the one shared renderer
   verify-decomposition — check the parts, not the total; never assert an impossibility
 When creating, renaming or retagging a session:
-  session-spend-follows-the-task — pick the model for the job -- reading runs small, judgment doesn't
+  session-spend-follows-the-task — name the model for the job at creation; refused, the next one down, said
   session-tags — tag at creation: subject, repo, role, wants; never retrofitted
 When deciding whether to build or buy a component:
   build-buy-decompose — decompose first; one verdict per part, on ownership grounds

@@ -17,7 +17,7 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-11-30"
-approved_by: "Alex, 2026-11-30: \"I like the interface coordinator architecture we have here? is that in best practice?\", then, to the proposal to write it in, \"Yes, write the coordinator setup and registry shape into BestPractice\"; the open-for-the-person guard the same day: \"fix the bestpractice on this inferface and orchestrator pattern to prevent this in the future when others use this pattern?\"; the introduction and the gathering of existing threads the same day: \"Yes, add the introduction and the adopt step.\"; five additions the same day (a question line a check can read, one waiting list across repositories, a spend line, a thread that batches and checks, two decision lists), asked for with \"Any other suggestions here to make this really great?\" and released with \"Yes, add all five suggestions.\"; Alex, 2026-12-01, one repository only (decided) and seven changes proposed to him (assented), with the page: \"what's waiting for me should only be the repo in which it is working. I don't want cross-repo contamination. Yes, I like your ideas here too. Do you want to have it maintain an artifact of all the things I should be paying attention to so I don't have to read through a blizzard of messages that accumulate overnight or is that too much overhead?\"; then, the same morning, as relayed by the conversation thread (decided): \"The page should be on by default.\"; Alex, 2026-12-01, the conversation thread handing itself over (decided): \"Can we make starting a fresh thread automatic when its context gets too long as part of the bestpractice?\" and \"I'd like it so when we start our new thread, its behavior is governed by the BestPractice version so we have the easiest to compare way to see whether all these improvements really worked properly.\"; the rented machine's limits and the refusal rule came in the same task, released by those words and not named in them (assented); a rented machine's limits read from the provider, Alex, 2026-12-01, of Amazon Web Services (AWS): \"Rented machine limits seem like something you get from AWS?\" (decided); Alex, 2026-12-01, after the first hand-off onto the practice as written, to the new conversation thread: \"Sounds like this handoff failed in a big way. Can you communicate back to thread that did this handoff to fix so we maybe it works when we try again?\"; the mends that followed (setup never done by a conversation thread, the seat never empty, moving an existing arrangement, the paraphrased rules to confirm) were that thread's findings, relayed, released by those words and not named in them (assented)"
+approved_by: "Alex, 2026-11-30: \"I like the interface coordinator architecture we have here? is that in best practice?\", then, to the proposal to write it in, \"Yes, write the coordinator setup and registry shape into BestPractice\"; the open-for-the-person guard the same day: \"fix the bestpractice on this inferface and orchestrator pattern to prevent this in the future when others use this pattern?\"; the introduction and the gathering of existing threads the same day: \"Yes, add the introduction and the adopt step.\"; five additions the same day (a question line a check can read, one waiting list across repositories, a spend line, a thread that batches and checks, two decision lists), asked for with \"Any other suggestions here to make this really great?\" and released with \"Yes, add all five suggestions.\"; Alex, 2026-12-01, one repository only (decided) and seven changes proposed to him (assented), with the page: \"what's waiting for me should only be the repo in which it is working. I don't want cross-repo contamination. Yes, I like your ideas here too. Do you want to have it maintain an artifact of all the things I should be paying attention to so I don't have to read through a blizzard of messages that accumulate overnight or is that too much overhead?\"; then, the same morning, as relayed by the conversation thread (decided): \"The page should be on by default.\"; Alex, 2026-12-01, the conversation thread handing itself over (decided): \"Can we make starting a fresh thread automatic when its context gets too long as part of the bestpractice?\" and \"I'd like it so when we start our new thread, its behavior is governed by the BestPractice version so we have the easiest to compare way to see whether all these improvements really worked properly.\"; the rented machine's limits and the refusal rule came in the same task, released by those words and not named in them (assented); a rented machine's limits read from the provider, Alex, 2026-12-01, of Amazon Web Services (AWS): \"Rented machine limits seem like something you get from AWS?\" (decided); Alex, 2026-12-01, after the first hand-off onto the practice as written, to the new conversation thread: \"Sounds like this handoff failed in a big way. Can you communicate back to thread that did this handoff to fix so we maybe it works when we try again?\"; the mends that followed (setup never done by a conversation thread, the seat never empty, moving an existing arrangement, the paraphrased rules to confirm) were that thread's findings, relayed, released by those words and not named in them (assented); the model each seat runs on, Alex, 2026-12-01: \"you should pick the model that makes sense for each task.  Assuming we were not optimizing for cost.  Would it be better for the coordiator to be opus of fable.  Can we have a practice of picking the right model for each thread?\" (decided, for a declared model per seat; the tiers in the starter table, the next-one-down rule and the first-message check are the conversation thread's proposal, assented), and the same day: \"And then new models are available you should update the table.\" (decided)"
 strength:    assented
 ---
 ## Rule
@@ -53,7 +53,17 @@ carries. **Quiet past the declared time, it is replaced from the handover
 file, never woken;** so it lands its state, one paragraph and replaced each
 time, before every stop. **The seat is never empty with work running:** the
 predecessor stays, reading reports and spend, until its successor's first
-message arrives, and one seat changes at a time. **A long run or a rented machine starts only on
+message arrives, and one seat changes at a time.
+
+**Each seat runs on a declared model, never on its parent's by default.**
+The handover file's Limits carry "the model each kind of session runs on",
+by tier, with who set it and the date it was last read against the models
+the account offers; every creation prompt names the model from it. **A
+model the product refuses means the next one down, said to the person in
+the same reply,** so no seat is empty. **A coordinator's first message is
+due within the declared minutes,** and the session that started it looks
+when it is not. **A new model, or a hand-over, means the table is read
+again** and the changed rows proposed to the person. **A long run or a rented machine starts only on
 the person's quoted word, and a machine only after the account's own limits
 are read from the provider into the handover file,** never recalled.
 
@@ -65,7 +75,9 @@ successor from the repository, tells the coordinator the new address and
 opens its reply with the link; "Start a fresh thread" asks for the same at
 any time. **The person opens the new thread themselves: no session can
 move their window.** An instruction of theirs that is meant to last is
-written to its proper home in the turn it is given.
+written to its proper home in the turn it is given, and asked whether it
+would hold for another team, person or repository, as every session asks
+([rule-scope-ask](rule-scope-ask.md)).
 
 **Nothing waits where the person never looks.** Every worker report ends
 "Question for the person: ..." or "Question for the person: none". The
@@ -437,8 +449,11 @@ page's link.
 **An instruction meant to last goes to its home in the turn it is given.**
 The person tells the conversation thread things that are not about one
 task: how to write to them, what never to do, what to check first. Each is
-written down where a later session will find it, in that turn. A generic
-one is proposed for a practice ([mistakes-become-rules](mistakes-become-rules.md)).
+written down where a later session will find it, in that turn, and asked
+whether it would hold for another team, person or repository; where it
+would, it is proposed upstream as a practice or a change to one, and the
+reply says so ([rule-scope-ask](rule-scope-ask.md), which binds every
+session and not only this arrangement).
 A personal one goes to the person's individual practice set, which is also
 where their reply preferences are declared. A project one goes to the
 repository's files; a decision about the work goes among the standing
@@ -448,6 +463,35 @@ proposed for it, beside where the reply preferences are declared, a pointer
 to the coordinator's and the page's addresses, and what the thread itself
 had open: a question it was about to put, a ruling it was holding. **A
 fresh thread must be able to start from the repository alone.**
+
+**The model each seat runs on.** The starter file's model table is a
+working pick, offered as starter values and open to the person's
+overruling: the conversation thread and the
+coordinator on the largest model the account can use; a worker on a design,
+a count, a run or a document on the largest or the next down, by how hard
+the task is; a reader on the next down; a lander, spend and size readings
+and the gathering of threads on a small model. Models are named by tier in
+the table, with today's name beside each, because names change
+([volatile-rules-carry-dates](volatile-rules-carry-dates.md)). Which model a
+task gets in general is
+[session-spend-follows-the-task](session-spend-follows-the-task.md); the
+table is what that rule reads as for these seats. **When the product refuses
+a model,** for a usage limit or any other reason, the session creating it
+uses the next one down at once and says so to the person in the same reply;
+the table's row changes only on the person's word. **When the models
+change,** a session that sets up or hands over either seat, or sees a model
+offered that no row names, reads what the account offers and proposes the
+changed rows to the person with what changed, and the table's date moves
+when they answer.
+
+**A new coordinator's first message is checked for.** The session that
+started a coordinator reads it again if no first message has come within the
+minutes the Limits declare (10 in the starter file). A coordinator is quiet
+by design, so a refused or stalled one looks exactly like a busy one from
+outside. `python3 tools/coordination_open_check.py` refuses a coordinator
+line with a start time, no first message and more minutes gone than
+declared, and the first-message time that line already records is what it
+reads.
 
 **After a long quiet, start fresh.** A coordinator that has done nothing for
 longer than the handover file declares is not woken; the starter file says
@@ -799,6 +843,15 @@ days old that carried no time, as made while they were away. Alex,
 way." The setup session, the card, the first-turn figure, the seat rule,
 the part on moving an arrangement and the third kind of rule each answer
 one of those.
+
+The model table answers what happened later the same day. A new
+coordinator was created on its parent's model; three minutes in, the product
+refused that model for the account's usage limit, with a reset days away,
+and the session sat dead for two and a half hours without anyone noticing,
+because a quiet coordinator is what a working one looks like. Nothing had
+named a model for any seat, so each inherited its parent's, and nothing
+checked that a new coordinator had ever spoken. The first-message check, the
+next-one-down rule and the table each close one of those.
 
 ## Install
 The starter files arrive with the practice

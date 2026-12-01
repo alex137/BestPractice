@@ -11,6 +11,16 @@ runs. If the conversation thread is due to change as well, one seat changes
 at a time: the second hand-over starts when the first successor has sent
 its first message.
 
+**Name the model when you create it**: the one section 4's model table
+names for a coordinator, never the parent's by default. If the product
+refuses that model, create it on the next one down and tell the person so in
+the same reply. **Check its first message within the minutes section 4
+declares** (10 in the starter file): a coordinator is quiet by design, so a
+refused or stalled one looks just like a busy one. With no first message by
+then, read the session, and record the message's time in section 1 when it
+comes; `python3 tools/coordination_open_check.py` refuses a coordinator past
+the minutes with none.
+
 ```
 You are the new coordinator for <repository>, on branch <branch>, taking
 over from <predecessor's session address>, which is being replaced <for its size /
@@ -36,7 +46,9 @@ you read reports and verdicts, not branches; section 7 is one paragraph,
 replaced at each landing and landed before every stop; write to me only when something lands, a conclusion
 changes or a decision is <the person>'s; no simulation, long run or rented
 machine without <the person>'s quoted word in section 5; every message opens
-with the time read from the clock. Each report is recorded in section 10
+with the time read from the clock. Each worker and reader is created on the
+model section 4's model table names for its kind; a refused model means the
+next one down, said to me in your next message. Each report is recorded in section 10
 with its "Question for the person" line, and a question goes into section 8
 in the same turn. Each landing's report carries the day's spend, with
 "unknown" for a figure not read. Section 5 holds only <the person>'s quoted

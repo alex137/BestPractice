@@ -39,6 +39,14 @@ own line records no first message to the conversation thread: a worker that repo
 and nobody reads its spend. A file whose coordinator line has no "first message" words predates this; the
 check says the seat was not checked and does not fail.
 
+A seat can also be empty from the start. The check refuses a file whose coordinator line gives a start time
+and no first message once more minutes have passed than the Limits row "A new coordinator's first message is
+due within" declares (10 where the row is missing): on 2026-12-01 a coordinator was refused its model three
+minutes in and sat dead for two and a half hours, because a coordinator is quiet by design. The start time is
+read in the person's zone (tools/precedent_time.py) unless it carries an offset. Limits with no "The model
+each kind of session runs on" table, dated with when it was read against the models the account offers, are
+named and do not fail.
+
 The fixed sections come first and keep their headings; a repository may keep sections of its own after
 them (who owns which files, its own published pages, spend by shift, lessons, earlier sessions), and
 subsections inside a fixed one. The check reads the fixed sections by heading and passes over the rest.
@@ -110,6 +118,8 @@ ON_BRANCH = re.compile(r"\bon branch\s+`([^`<>\s]+)`", re.I)
 RULES_AT = re.compile(r"\*\*The worker rules\*\* are at\s+`([^`<>\s]+)`", re.I)
 RULES_DEFAULT = "coordination/worker-rules.md"
 STATE_WORDS = 120                                          # where the Limits table declares none
+FIRST_MESSAGE_MINUTES = 10                                 # where the Limits table declares none
+MODELS = re.compile(r"\*\*The model each kind of session runs on\*\*", re.I)
 
 
 def section(text, heading):
@@ -271,6 +281,55 @@ def empty_seat(text):
                 "The predecessor stays, reading reports and spend, until that message arrives; put its "
                 'retirement back to "not yet" and record the message when it comes')
     return ""
+
+
+def silent_start(text, now=None):
+    """The refusal when a coordinator started longer ago than the declared minutes has sent no first message;
+    "" when it has, or is still inside them; None when the file cannot say (no start time, or no "first
+    message" words). `now` is an aware datetime; the start time is read in the person's zone
+    (tools/precedent_time.py) unless it carries its own offset."""
+    import datetime
+    who = [" ".join(e[2:].split()) for e in re.split(r"\n(?=- )", section(text, WHO_HEADING) or "")
+           if e.startswith("- ")]
+    line = next((e for e in who if re.match(r"\*\*The coordinator\*\*", e)), None)
+    if line is None or not re.search(r"first message", line, re.I):
+        return None
+    if re.search(r"first message[^.;]*?\d{4}-\d{2}-\d{2}", line, re.I):
+        return ""
+    started = re.search(r"\bstarted\s+`?(\d{4}-\d{2}-\d{2})[ T](\d{1,2}:\d{2})\s*([+-]\d{2}:?\d{2}|Z)?", line)
+    if not started:
+        return None
+    try:
+        sys.path.insert(0, str(ROOT / "tools"))
+        import precedent_time
+        zone = precedent_time.zone(ROOT)
+    except Exception:                                      # no zone can be read: UTC, and the line says so
+        zone = datetime.timezone.utc
+    stamp = datetime.datetime.strptime(started.group(1) + " " + started.group(2), "%Y-%m-%d %H:%M")
+    offset = started.group(3)
+    if offset:
+        sign = -1 if offset.startswith("-") else 1
+        digits = offset.replace(":", "")[1:] if offset != "Z" else "0000"
+        stamp = stamp.replace(tzinfo=datetime.timezone(sign * datetime.timedelta(
+            hours=int(digits[:2]), minutes=int(digits[2:]))))
+    else:
+        stamp = stamp.replace(tzinfo=zone)
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    due = declared(text, r"first message is due", FIRST_MESSAGE_MINUTES)
+    waited = int((now - stamp).total_seconds() // 60)
+    if waited <= due:
+        return ""
+    return (f"the coordinator started {started.group(1)} {started.group(2)} has sent no first message in "
+            f"{waited} minutes, against the {due} declared: the seat may be empty. Read the session; if the "
+            "product refused its model, start it again on the next model down in the model table and tell "
+            "the person in the same reply; record the first message's time when it comes")
+
+
+def model_table(text):
+    """True when the Limits section carries the model table with a date it was read against the account."""
+    part = section(text, LIMITS_HEADING) or ""
+    match = MODELS.search(part)
+    return bool(match) and bool(re.search(r"read against[^.\n]*?\d{4}-\d{2}-\d{2}", part[match.end():], re.I))
 
 
 def worker_rules(text):
@@ -452,6 +511,18 @@ def self_test():
     assert empty_seat(seat.replace("retired " + day + " 09:58", "retired `not yet`")) == ""    # still seated
     assert empty_seat(text) is None                        # a file that predates the line is not judged
     assert empty_seat(seat.replace("arrived `not yet`", "arrived `<date and time>`")) != ""    # a blank is no message
+    import datetime
+    later = datetime.datetime.strptime(day + " 10:30 +0000", "%Y-%m-%d %H:%M %z")
+    quiet = seat.replace("started " + day + " 10:00", "started " + day + " 10:00 +00:00")
+    assert "no first message in 30 minutes" in silent_start(quiet, later)
+    assert silent_start(quiet, later - datetime.timedelta(minutes=25)) == ""            # still inside the ten
+    assert silent_start(quiet.replace("arrived `not yet`", "arrived " + day + " 10:04"), later) == ""
+    assert silent_start(text, later) is None                                            # predates the line
+    due = quiet + "## 4. Limits\n| Limit | Value |\n|---|---|\n| A new coordinator's first message is due within | 45 minutes |\n"
+    assert silent_start(due, later) == ""                                               # a declared figure governs
+    models = ("## 4. Limits\n| Limit | Value |\n|---|---|\n\n**The model each kind of session runs on**, "
+              "read against the models the account offers on " + day + ".\n")
+    assert model_table(models) and not model_table(models.replace(day, "`<date>`")) and not model_table(text)
     assert record_branches(seat) == {"claude/record", "claude/handover"} and record_branches(text) == set()
     assert is_data_branch("data-check-receipts") and not is_data_branch("claude/w1")
     assert worker_rules(text) == (RULES_DEFAULT, False)
@@ -466,7 +537,8 @@ def self_test():
     assert dict(counts(extra + reports))["The person's standing rules, quoted"] == 1
     assert dict(counts(extra + reports))["Worker reports"] == 2 and dict(counts(seat))["Workers running now"] == 1
     print("coordination_open_check self-test: a predecessor retired with a worker running and no first "
-          "message is refused, and each of the three ways out passes; record and data branches are left "
+          "message is refused, and each of the three ways out passes; a coordinator silent past the declared "
+          "minutes is refused, inside them or acknowledged it passes, and the model table needs its date; record and data branches are left "
           "out; a declared path for the worker rules is read; a paraphrased rule needs no quote, and a "
           "repository's own section after the fixed ones is passed over; a second paragraph and a word too many in the current state "
           "are each caught, and a call with no overruling words is counted; a report's question with no line, a report with no question "
@@ -521,12 +593,14 @@ def main(argv=None):
         branches = [b for b in unlanded(landing, args.days) if b not in records and not is_data_branch(b)]
         missing = unrecorded(branches, text)
         seat = empty_seat(text)
+        silent = silent_start(text)
         rules, rules_declared = worker_rules(text)
         questions = unasked(text)
         state = overgrown(text)
         other = ((questions or []) + unquoted(text) + (state or [])
                  + unquoted(text, INSTRUCTIONS_HEADING, "the conversation thread's instructions")
                  + ([seat] if seat else [])
+                 + ([silent] if silent else [])
                  + ([f"the worker rules are declared at {rules} and no file is there"]
                     if rules_declared and not (ROOT / rules).is_file() else []))
         bare = no_overrule(text)
@@ -555,6 +629,10 @@ def main(argv=None):
         print(f"coordination_open_check: {args.file}'s coordinator line does not say when its first message "
               "to the conversation thread arrived, so whether the seat is empty was NOT checked; copy the "
               "line's wording in from the starter file")
+    if section(text, LIMITS_HEADING) is not None and not model_table(text):
+        print(f'coordination_open_check: {args.file}\'s Limits carry no "The model each kind of session runs '
+              'on" table with the date it was read against the models the account offers, so each new '
+              "session inherits its parent's model; add the table from the starter file")
     if not rules_declared and not (ROOT / rules).is_file():
         print(f"coordination_open_check: no worker rules at {rules}, and {args.file} names no other path; "
               'say where they are on a "The worker rules are at" line')

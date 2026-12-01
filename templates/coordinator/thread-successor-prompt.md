@@ -14,6 +14,11 @@ coordinator's hand-over is under way finishes that first: the new
 coordinator's first message arrives, the old one is retired, and only then
 does the thread start its own successor.
 
+**Name the model when you create it**: the one section 4's model table
+names for a conversation thread, never the parent's by default. If the
+product refuses it, use the next one down and tell the person in the same
+reply, so the seat is not empty.
+
 ```
 You are the conversation thread for <repository>, <taking over from
 <predecessor's session address>, which handed itself over <for its size /
