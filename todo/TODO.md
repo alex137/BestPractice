@@ -59,6 +59,7 @@ as_of: 2026-11-30
 | [`todo-2026-11-25-tell-a-session-when-it-has-reached-its-handover-size`](todo-2026-11-25-tell-a-session-when-it-has-reached-its-handover-size.md) | Have the tooling tell a session when it has passed the size its project declared for handing over. | 5d | wait | evidence -- a second project trying the handover rule by hand |
 | [`todo-2026-11-27-the-merge-check-waits-for-a-test-merge-on-the-current-base`](todo-2026-11-27-the-merge-check-waits-for-a-test-merge-on-the-current-base.md) | Make the merge check wait when GitHub's test merge was built on an older base. | 3d | ask |  |
 | [`todo-2026-11-29-turn-start-reply-rules-are-cut-off-before-the-session-reads-them`](todo-2026-11-29-turn-start-reply-rules-are-cut-off-before-the-session-reads-them.md) | The reply rules printed at the start of every turn do not reach the session, so its first replies are refused for rules | 1d | ask |  |
+| [`todo-2026-11-30-local-full-suite-fails-on-a-lock-file-left-beside-the-isolated-copy`](todo-2026-11-30-local-full-suite-fails-on-a-lock-file-left-beside-the-isolated-copy.md) | Find the test that takes the shared writing set's clone lock during an isolated run, and stop it reaching outside the is | 0d | wait | out of scope -- a session with time for it: each look costs a ten-minute suite r… |
 
 ## Verify Before External Use
 
