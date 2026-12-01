@@ -6872,6 +6872,10 @@ def check_ledger_accepts_a_row_added_with_its_change():
         # The check reads this branch against its base, never the whole
         # history (Morgan, 2026-10-08; practice: checks-read-only-the-work).
         g('update-ref', 'refs/remotes/origin/main', 'HEAD')
+        # A second adapter, made with the first: one alone is not a family,
+        # and the check declines it before reading any row.
+        (tmp / 'templates' / 'harness' / 'codex').mkdir()
+        (tmp / 'templates' / 'harness' / 'codex' / 'hook.sh').write_text('v1')
         commit('inception of claude-code', hook_text='v1')  # dir's first: exempt
         with_row = commit('change with its row', hook_text='v2',
                           row='| 2026-09-26 | the gate learns v2 | applied | none | none | none |')
