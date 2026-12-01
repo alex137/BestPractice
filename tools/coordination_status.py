@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Contract: reads one repository's handover file and nothing else; prints a verdict or a digest, and with
---page writes the one HTML file it is told to; exits 1 when the verdict is "hand over" or "start a
+"""Contract: reads one repository's handover file, and with --page that repository's remote address and branch
+from git; prints a verdict or a digest, and with --page writes the one HTML file it is told to and notes it
+for the publish check; exits 1 when the verdict is "hand over" or "start a
 successor", 2 when the file or a declared number cannot be read, 0 otherwise.
 
 The conversation thread runs it (practice: coordinator-setup), so that four things it used to carry in its
@@ -36,7 +37,7 @@ A call with no date is shown too, marked undated, never dropped.
 
     python3 tools/coordination_status.py --page OUT.html
 
---page builds one self-contained page from the handover file alone: what is open for the person with the
+--page builds one self-contained page from the handover file: what is open for the person with the
 words that answer each, the calls made while they were away with the words that overrule each, what landed
 since they last wrote, what is running with its ceilings and due time, the day's spend and any ceiling
 passed, and an "as of" time in the person's zone (tools/precedent_time.py). No script, no outside file, no
@@ -44,6 +45,10 @@ network. The page is generated and never edited by hand (practice: generated-art
 a build code taken from what it shows, and the tool says whether that differs from the page already at OUT,
 which is how the conversation thread knows whether its reply opens with the link. It prints the page's size
 in bytes, because a harness that makes a session read a page before publishing charges for that size.
+Two things it reads besides the file, both for the page alone: the repository's remote and checked-out branch
+from git, so that a link to a file in the repository leads somewhere when the page is read outside it; and it
+notes the page it wrote with tools/artifact_publish_gate.py, which is what lets the publish check pass a
+page no document stands behind. The page is published unedited, within the hour.
 
     python3 tools/coordination_status.py --self-test
 """
@@ -164,21 +169,49 @@ def landed(text, since):
     return keep
 
 
-def inline(text):
-    """A handover line as HTML: escaped, with its links, bold and code kept. Nothing else is read as markup."""
+INLINE = re.compile(r"\[([^\]]+)\]\(([^\s)]+)\)|(https?://[^\s)>`]+)|`([^`]+)`|\*\*(.+?)\*\*")
+CLOSING = ".,;:!?"                                         # punctuation that ends a sentence, not an address
+
+
+def inline(text, base=None):
+    """A handover line as HTML: escaped, with its links, bold and code kept. Nothing else is read as markup.
+
+    A link written the usual way, [words](address), is a link whatever the address. One to a file in the
+    repository is joined to `base`, the repository's own web address, because the page is read outside the
+    repository; with no base it is the words and the path, never a link that leads nowhere. A bare address
+    stops before the comma or full stop that follows it."""
     out, last = [], 0
-    for m in re.finditer(r"\[([^\]]+)\]\((https?://[^\s)]+)\)|(https?://[^\s)>`]+)|`([^`]+)`|\*\*(.+?)\*\*", text):
+    for m in INLINE.finditer(text):
         out.append(html.escape(text[last:m.start()]))
-        if m.group(2) or m.group(3):
-            address = m.group(2) or m.group(3)
-            out.append(f'<a href="{html.escape(address, quote=True)}">'
-                       f"{html.escape(m.group(1) or 'link')}</a>")
+        end = m.end()
+        if m.group(2):
+            address = m.group(2)
+            if not re.match(r"(?:https?:|mailto:)", address):
+                address = (base.rstrip("/") + "/" + address.lstrip("./")) if base and not address.startswith(
+                    ("#", "/", "..")) else None
+            if address:
+                out.append(f'<a href="{html.escape(address, quote=True)}">{html.escape(m.group(1))}</a>')
+            else:
+                out.append(f"{html.escape(m.group(1))} (<code>{html.escape(m.group(2))}</code>)")
+        elif m.group(3):
+            address = m.group(3).rstrip(CLOSING)
+            end = m.start() + len(address)
+            out.append(f'<a href="{html.escape(address, quote=True)}">link</a>')
         elif m.group(4):
             out.append(f"<code>{html.escape(m.group(4))}</code>")
         else:
-            out.append(f"<strong>{html.escape(m.group(5))}</strong>")
-        last = m.end()
+            out.append(f"<strong>{inline(m.group(5), base)}</strong>")
+        last = end
     return "".join(out) + html.escape(text[last:])
+
+
+def web_base(remote, branch):
+    """The address a file's path is joined to, from the repository's remote and the branch checked out; None
+    when either is unknown or the remote is not one whose file addresses this knows how to write."""
+    found = re.search(r"(?:github\.com[:/]|/git/)([\w.-]+)/([\w.-]+?)(?:\.git)?/?$", (remote or "").strip())
+    if not found or not branch or branch == "HEAD":
+        return None
+    return f"https://github.com/{found.group(1)}/{found.group(2)}/blob/{branch}/"
 
 
 def block(title, items, empty):
@@ -186,8 +219,9 @@ def block(title, items, empty):
     return f"<section><h2>{html.escape(title)} <span class=n>{len(items)}</span></h2>{body}</section>"
 
 
-def page_body(text, repository):
+def page_body(text, repository, base=None):
     """The page's content, with no clock in it, so the same handover file always builds the same body."""
+    plain, inline = globals()["inline"], (lambda t: plain(t, base))
     since = last_wrote(text)
     waits = [f"{inline(item)}"
              + (f'<div class=a>Answer with: <q>{html.escape(answer)}</q></div>' if answer != "not said" else "")
@@ -226,9 +260,9 @@ STYLE = ("<style>:root{--bg:#fff;--fg:#1a1a1a;--dim:#666;--line:#ddd;--mark:#f3f
          "a{color:inherit}code{font-size:.9em}</style>")
 
 
-def build_page(text, repository, as_of):
+def build_page(text, repository, as_of, base=None):
     """(the whole page, its build code). The code is taken from the body alone, never from the clock."""
-    body = page_body(text, repository)
+    body = page_body(text, repository, base)
     try:
         import typography
         body = typography.smarten_html(body)
@@ -288,6 +322,19 @@ def self_test():
     assert "unknown: one worker not read" in page and "An early call" not in page
     assert inline("a <b> [x](https://example.com/a?b=1&c=2)") == \
         'a &lt;b&gt; <a href="https://example.com/a?b=1&amp;c=2">x</a>'
+    assert inline("see https://example.com/c1, then wait.") == \
+        'see <a href="https://example.com/c1">link</a>, then wait.'     # the comma is not the address's
+    assert inline("at https://example.com/c2.") == 'at <a href="https://example.com/c2">link</a>.'
+    there = web_base("https://github.com/someone/a-repository.git", "a-branch")
+    assert there == "https://github.com/someone/a-repository/blob/a-branch/"
+    assert web_base("http://proxy@127.0.0.1:9/git/someone/a-repository", "b") == there.replace("a-branch", "b")
+    assert web_base("https://example.com/x/y", "b") is None and web_base(there, "HEAD") is None
+    assert inline("[the note](notes/one.md)", there) == f'<a href="{there}notes/one.md">the note</a>'
+    assert inline("[the note](notes/one.md)") == "the note (<code>notes/one.md</code>)"   # no base, no dead link
+    assert inline("**[bold](https://example.com/b)**") == '<strong><a href="https://example.com/b">bold</a></strong>'
+    linked = build_page(text.replace("R2: which of two", "R2: [which of two](notes/q.md)"), "a-repository",
+                        "then", there)[0]
+    assert f'<a href="{there}notes/q.md">which of two</a>' in linked
     print("coordination_status self-test: a size under, at and past the mark and an unread one each read as "
           "written, for the coordinator and for the conversation thread's own, each against its own row; a quiet past the declared minutes starts a successor; calls since the person last wrote "
           "come largest first with their overruling words, an undated one kept; the page shows what waits, "
@@ -349,11 +396,28 @@ def main(argv=None):
             print(f"coordination_status: {err}; no page written", file=sys.stderr)
             return 2
         zone = precedent_time.zone(ROOT)
-        page, code = build_page(text, ROOT.name, f"{precedent_time.stamp(ROOT)} ({getattr(zone, 'key', zone)})")
+        try:
+            base = web_base(check.git("remote", "get-url", "origin"), check.git("rev-parse", "--abbrev-ref", "HEAD").strip())
+        except (RuntimeError, OSError):
+            base = None
+        page, code = build_page(text, ROOT.name, f"{precedent_time.stamp(ROOT)} ({getattr(zone, 'key', zone)})",
+                                base)
         out = pathlib.Path(args.page)
         before = PAGE_CODE.search(out.read_text(encoding="utf-8")) if out.exists() else None
         out.write_text(page, encoding="utf-8")
         changed = not before or before.group(1) != code
+        # Noted for the publish gate, which passes a page an engine generator wrote, unedited, within the
+        # hour (artifact_publish_gate.py, "ENGINE-REGISTERED GENERATORS"). Without the note the gate refuses
+        # the page as hand-made (2026-12-01, the first project to publish one).
+        try:
+            import artifact_publish_gate
+            noted = artifact_publish_gate.record_generated(out, "coordination_status.py")
+        except Exception:                                  # the page is written either way
+            noted = False
+        if not noted:
+            print("coordination_status: the page was NOT noted for the publish check, which will refuse it; "
+                  "tools/artifact_publish_gate.py did not load or its ledger could not be written",
+                  file=sys.stderr)
         print(f"wrote {out}: {len(page.encode('utf-8')):,} bytes, build {code}; "
               + ("changed since the page that was there, so the reply opens with its link"
                  if changed else "nothing on it changed, so the reply does not lead with it"))

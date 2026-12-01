@@ -3521,6 +3521,106 @@ CATALOGUE_COMPANIONS = ('precedent-source.json', 'record/WITHDRAWN_FROM_UNIVERSA
                         'close_detect.json', 'reply_check.json')
 
 
+# The sync's own line for a `ships:` file it could not find in its source
+# (precedent_materialize._plan_ships). Read from its output, never recomputed.
+SHIPS_NOT_DELIVERED = re.compile(
+    r'precedent_materialize: shipped file\(s\) a practice declares that are '
+    r'not in its source tree, NOT delivered[^:]*:\s*(.+)')
+
+
+def catalogue_ships(rev, source=None):
+    """-> (paths, missing): every file a practice in force in the source's
+    practices/ at commit `rev` declares under `ships:`, and those of them the
+    source does not carry at that commit.
+
+    WHY (2026-12-01, a consumer's first use of a universal practice that
+    ships files). The section 0 copy carried practices/ and four named
+    companions and nothing else, so the eight files coordinator-setup
+    declares and the two registry-source-of-truth declares were at no path
+    the sync could read: it printed "shipped file(s) a practice declares
+    that are not in its source tree, NOT delivered", the update said DONE,
+    and the consumer copied two tools in by hand. The declaration is what
+    delivers a file (practice: practice-carries-its-files), so the copy
+    carries what the declarations name, read at the same commit."""
+    import shutil
+    import tempfile
+    import build_views as bv
+    import checkin
+    source = pathlib.Path(source or SOURCE)
+    arc = subprocess.run(['git', '-C', str(source), 'archive', '--format=tar',
+                          rev, 'practices'], capture_output=True)
+    if arc.returncode != 0 or not arc.stdout:
+        return [], []
+    paths = set()
+    td = tempfile.mkdtemp(prefix='precedent-ships-')
+    try:
+        checkin.extract_archive(arc.stdout, td)
+        for fm, _sections, f in bv.load_practices(pathlib.Path(td) / 'practices',
+                                                  announce=False):
+            try:
+                declared = bv.ships_paths(fm)
+            except ValueError:
+                continue        # the source's own push check refuses it
+            paths |= {pathlib.PurePosixPath(d).as_posix() for d in declared
+                      if not bv.ship_path_problem(d)}
+    finally:
+        shutil.rmtree(td, ignore_errors=True)
+    listed = subprocess.run(['git', '-C', str(source), 'ls-tree', '-r', '-z', rev,
+                             '--', *sorted(paths)], capture_output=True, text=True)
+    have = {e.partition('\t')[2] for e in listed.stdout.split('\0') if e} \
+        if paths and listed.returncode == 0 else set()
+    return sorted(paths), sorted(paths - have)
+
+
+def _recorded_ships(text):
+    """-> the shipped paths a CATALOGUE_SYNC.json's text records, [] when none."""
+    try:
+        ships = json.loads(text).get('ships')
+    except (ValueError, AttributeError):
+        return []
+    return [s for s in ships if isinstance(s, str)] if isinstance(ships, list) else []
+
+
+def write_catalogue_ships(repo, rel, rev, ships, prior=(), source=None):
+    """Write each of `ships` from the source at `rev` to <rel>/<path>, mode
+    kept, and remove each of `prior` (what the last record listed) that no
+    practice declares any more. -> the paths written."""
+    source = pathlib.Path(source or SOURCE)
+    base = pathlib.Path(repo) / rel
+    for old in sorted(set(prior) - set(ships)):
+        gone = base / old
+        if gone.is_file() and not bv_ship_problem(old):
+            gone.unlink()
+            d = gone.parent
+            while d != base and d.is_dir() and not any(d.iterdir()):
+                d.rmdir()
+                d = d.parent
+    for path in ships:
+        shown = subprocess.run(['git', '-C', str(source), 'show', f'{rev}:{path}'],
+                               capture_output=True)
+        mode = subprocess.run(['git', '-C', str(source), 'ls-tree', rev, '--', path],
+                              capture_output=True, text=True).stdout[:6]
+        dest = base / path
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(shown.stdout)
+        os.chmod(dest, 0o755 if mode == '100755' else 0o644)
+    return list(ships)
+
+
+def catalogue_ship_dests(repo, rel):
+    """-> {repo-relative path} of each shipped file the catalogue's record lists."""
+    try:
+        text = (pathlib.Path(repo) / rel / CATALOGUE_SYNC_NAME).read_text(encoding='utf-8')
+    except OSError:
+        return set()
+    return {f'{rel}/{s}' for s in _recorded_ships(text)}
+
+
+def bv_ship_problem(path):
+    import build_views as bv
+    return bv.ship_path_problem(path)
+
+
 def _blob_id(data):
     """-> the git object id of `data` as a blob (checkin.blob_id)."""
     import checkin
@@ -3668,6 +3768,21 @@ def vendor_universal_catalogue(repo, rep, rev, last_synced=None):
         rep.step('catalogue', f'refused: {len(edited)} file(s) in {rel}/practices '
                  f'carry local edits')
         return None
+    # What the practices at `rev` declare they ship travels in the same step,
+    # and a declared file the source does not carry stops the update before
+    # anything here is replaced: a practice in force whose tool never arrives
+    # is not an update that is done (2026-12-01).
+    ships, absent = catalogue_ships(rev)
+    if absent:
+        return (f'the source at {rev[:12]} declares shipped file(s) it does not '
+                f'carry, so they cannot be delivered: {", ".join(absent)}. A '
+                f'practice names each under `ships:`; fix the declaration or add '
+                f'the file in {CLONE}, then run this again')
+    try:
+        prior_ships = _recorded_ships((repo / rel / CATALOGUE_SYNC_NAME)
+                                      .read_text(encoding='utf-8'))
+    except OSError:
+        prior_ships = []
     with le.Swap(repo, swap_edits) as swap:
         arc = subprocess.run(['git', '-C', str(SOURCE), 'archive', '--format=tar',
                               rev, 'practices'], capture_output=True)
@@ -3683,8 +3798,12 @@ def vendor_universal_catalogue(repo, rep, rev, last_synced=None):
             'source_commit': rev,
             'written_by': 'tools/precedent_update.py (Update Vendors)',
             'why': 'the upstream commit practices/ here was last replaced from; '
-                   'the next update judges local edits against it'}, indent=2) + '\n',
+                   'the next update judges local edits against it',
+            'ships': ships}, indent=2) + '\n',
             encoding='utf-8')
+        # The files those practices ship, at the same commit, beside the
+        # catalogue: the sync delivers each from here to its own path.
+        write_catalogue_ships(repo, rel, rev, ships, prior_ships)
         # The source's own files that travel with it (CATALOGUE_COMPANIONS),
         # by the same read at the same commit.
         for comp in CATALOGUE_COMPANIONS:
@@ -3699,7 +3818,9 @@ def vendor_universal_catalogue(repo, rep, rev, last_synced=None):
                 '; no record of the last sync here, so only uncommitted edits '
                 'were checked for')
         rep.step('catalogue', f'{rel}/practices replaced from the source at '
-                 f'{rev[:12]} ({n} practice files; INSTALL.md section 2, step 0){note}')
+                 f'{rev[:12]} ({n} practice files; INSTALL.md section 2, step 0)'
+                 + (f', with the {len(ships)} file(s) its practices ship' if ships
+                    else '') + note)
         rep.add_edits(le.resolve(repo, swap), swap.merges)
         return True
 
@@ -7121,7 +7242,8 @@ def update(repo, skip_check=False, ref=None, move=False, take=None, code=None,
             before = {p for p in before if not (p.startswith(f'{rel}/practices/')
                                                 or p == f'{rel}/{CATALOGUE_SYNC_NAME}'
                                                 or p in {f'{rel}/{c}' for c in
-                                                         CATALOGUE_COMPANIONS})}
+                                                         CATALOGUE_COMPANIONS}
+                                                or p in catalogue_ship_dests(repo, rel))}
             rep.before = before
 
     # After the templates have moved: what they replaced that an update
@@ -7213,6 +7335,19 @@ def update(repo, skip_check=False, ref=None, move=False, take=None, code=None,
             rc, out = take_decommissioned(
                 repo, sync, gone, sets_this_update_dropped(repo, dropped_sets),
                 rep)
+        undelivered = SHIPS_NOT_DELIVERED.search(out)
+        if undelivered:
+            # A warning until 2026-12-01, and the update said DONE over it:
+            # a practice in force here names a file as part of itself, and
+            # the file is not here. That is a failed update, not a note.
+            return rep.close(
+                'a practice in force here declares shipped file(s) that were '
+                'NOT delivered: ' + undelivered.group(1).strip() + '. Its source '
+                'does not carry them at the path the practice names, or the '
+                'copy of that source here is stale. Refresh that source (for '
+                'the universal catalogue, run this again from a current '
+                'clone), or decline the file with a reason under '
+                '"declined_ships" in precedent.json, then run this again')
         in_force_nowhere_step(repo, rep, out)
         removed_links_step(rep, out)
         hooks_not_here_step(rep, out)
