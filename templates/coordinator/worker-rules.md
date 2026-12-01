@@ -18,6 +18,11 @@ copied into place.
   it. A question for the person goes in your report, worded so it can be
   answered without reading anything else, with your pick; so does any branch
   you leave unlanded.
+- **Every report ends with one fixed line,** and it is the last line:
+  "Question for the person: " followed by the question, or "Question for the
+  person: none". Write "none" out; a report without the line is sent back.
+  The coordinator copies that line into the handover file, and a check reads
+  it there.
 - **Do not write to the person or to the conversation thread,** and do not
   wake or message any other session.
 - **Read the repository's files,** never another session's transcript.

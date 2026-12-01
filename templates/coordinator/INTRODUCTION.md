@@ -43,7 +43,22 @@ never need to open.
   question nobody else can answer, and each piece of work that is done but
   not yet added to the project. The thread shows it to you whenever
   something is on it, and you can ask for it at any time. Nothing waits for
-  you anywhere else.
+  you anywhere else. Every helper ends its report by saying whether it has a
+  question for you, so one cannot be dropped on the way.
+- **"What's waiting for me?" gathers that list from every project** the
+  thread can read into one table: the project, the item, since when, a link,
+  and the words that answer it. It also names any project it could not read.
+- **Before the thread tells you something is stuck or unfinished, it checks
+  for itself.** What another session last said about its own work is often
+  out of date.
+- **You see what the day has cost.** Each reply that reports work ends with
+  the day's spending so far across the coordinator and its workers, and
+  names any job that went past its limit. If a figure could not be read, the
+  thread says it is unknown. It does not guess.
+- **Your decisions are kept apart from the sessions' own.** One list holds
+  what you decided, in your words with the date. A second holds the calls
+  the sessions made to keep moving, each one yours to overrule. Nothing
+  moves from the second list to the first unless you say it.
 - **Long runs and rented machines wait for your word.** A job that runs for
   hours, or a computer rented by the hour, starts only when you say so,
   after you are told what it is and what it costs. Your yes covers that one

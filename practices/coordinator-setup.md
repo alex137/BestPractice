@@ -17,7 +17,7 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-11-30"
-approved_by: "Alex, 2026-11-30: \"I like the interface coordinator architecture we have here? is that in best practice?\", then, to the proposal to write it in, \"Yes, write the coordinator setup and registry shape into BestPractice\"; the open-for-the-person guard the same day: \"fix the bestpractice on this inferface and orchestrator pattern to prevent this in the future when others use this pattern?\"; the introduction and the gathering of existing threads the same day: \"Yes, add the introduction and the adopt step.\""
+approved_by: "Alex, 2026-11-30: \"I like the interface coordinator architecture we have here? is that in best practice?\", then, to the proposal to write it in, \"Yes, write the coordinator setup and registry shape into BestPractice\"; the open-for-the-person guard the same day: \"fix the bestpractice on this inferface and orchestrator pattern to prevent this in the future when others use this pattern?\"; the introduction and the gathering of existing threads the same day: \"Yes, add the introduction and the adopt step.\"; five additions the same day (a question line a check can read, one waiting list across repositories, a spend line, a thread that batches and checks, two decision lists), asked for with \"Any other suggestions here to make this really great?\" and released with \"Yes, add all five suggestions.\""
 strength:    assented
 ---
 ## Rule
@@ -37,9 +37,18 @@ reports once and never merges.
 **The coordinator hands over at a declared context size, read from outside.
 A long run or a rented machine starts only on the person's quoted word.**
 
-**Nothing waits where the person never looks.** A worker's question goes up
-in its report. The handover file lists every open question and unlanded
-branch, and no archive or handover happens while a line is missing.
+**Nothing waits where the person never looks.** Every worker report ends
+"Question for the person: ..." or "Question for the person: none". The
+handover file lists every open question and unlanded branch, and no archive
+or handover happens while a line is missing.
+
+**The conversation thread checks before it alarms, and counts the cost.** It
+verifies "unlanded", "stranded" or "blocked" against the repository or the
+source before saying so, sends the coordinator one message a turn, and ends
+each reply that reports work with the day's spend, "unknown" where unread.
+
+**The person's decisions, quoted and dated, are kept apart from the
+sessions' own calls.** Nothing crosses without the person's words.
 
 ## Detail
 **What "Set up a coordinator" does, in order.** The session shows the
@@ -133,6 +142,65 @@ unlanded work and fails on any the section does not name. The conversation
 thread shows the person that list whenever it is not empty. A line leaves
 only when it is answered, landed or marked overtaken, with which.
 
+**A worker's question is on a line the check can read.** Every report's last
+line is "Question for the person: " and the question, or "Question for the
+person: none"; "none" is written out, so a missing line means a report cut
+short and is sent back, never read as no question. The coordinator records
+each report in the handover file's "Worker Reports" table in the turn it
+arrives, with a mark (R1, R2) and that line copied exactly, and in the same
+turn writes a question that is not "none" into "Open for the Person" with
+the mark.
+[`coordination_open_check.py`](https://github.com/alex137/BestPractice/blob/staging/tools/coordination_open_check.py)
+refuses a handover or an archive
+while a recorded question has no line there. It still cannot see a report
+that was never recorded, a question asked anywhere but the closing line, or
+whether the copy says what the worker asked.
+
+**Each line names the words that answer it,** after "answer with", and its
+date after "since". That is what lets "What's waiting for me?"
+([administrator-requests](administrator-requests.md)) gather the section
+from every repository the session can read into one table.
+
+**The conversation thread sends the coordinator one message a turn,
+complete in itself.** Every message costs the coordinator its whole context
+again, so three short ones cost three readings where one would do. What the
+person said in a turn, and what the thread wants done about it, go together.
+
+**Before the conversation thread tells the person anything is unlanded,
+stranded or blocked, it checks the claim itself.** For a branch that is
+ancestry after a fetch:
+`python3 tools/coordination_open_check.py --landed BRANCH`. For a source
+said to be out of reach it is a plain read of the source's own address. A
+thread's last status line and a block relayed from another session are both
+often stale by the time they arrive, and the person acts on what they are
+told. If the thread cannot check, it says that the claim is relayed and
+unchecked, and from whom.
+
+**The person sees the day's spend.** The coordinator sends, with each
+landing's report, its own running total and each worker's, and names any
+task that passed its ceiling. The conversation thread adds its own and ends
+each reply that reports work with the day's total; a passed ceiling is named
+in the reply where it is learned, not at the day's end. The figures are read
+from the harness's own running total for each session, at the place the
+handover file's Limits section names for this harness, and are kept by day
+there. **A figure that was not read is said to be unknown,** and a total
+missing a part says which part
+([no-invented-specifics](no-invented-specifics.md),
+[numbers-are-sourced](numbers-are-sourced.md)). Nothing here is reckoned
+from a task's length or a model's price.
+
+**Two decision lists, from the first day.** The handover file's standing
+rules hold only what the person decided, each entry with their words quoted
+and dated. A second section, "Working Calls, Open to Overruling", holds
+what the conversation thread and the coordinator decided to keep work
+moving: a figure proposed, a default picked, a paraphrase of something the
+person said. Each says who made it and that it is open to overruling.
+Nothing moves from the second list to the first without the person's own
+words; a bare "yes" moves a call only when the proposal's figures were in
+front of them, and the entry then quotes both
+([decision-strength](decision-strength.md)). The check refuses an entry in
+the person's list that has no quoted words or no date.
+
 **The coordinator is replaced before its context grows costly.** The handover
 file declares the size at which that happens. The conversation thread reads
 the coordinator's size from outside and calls the handover; the coordinator
@@ -187,10 +255,10 @@ first one to re-read ([volatile-rules-carry-dates](volatile-rules-carry-dates.md
 can be pointed at them by name: who talks to whom, with every session's
 address; the workers running now; how work lands; the limits; the person's
 standing rules, each with their words quoted and dated; the limits that are
-not the coordinator's to lift; the open work; and what is open for the
-person. A ruling the conversation
-thread made on its own says so beside it, so nobody later writes that the
-person decided it.
+not the coordinator's to lift; the open work; what is open for the person;
+the sessions' own working calls; and the worker reports received. A call
+the conversation thread or the coordinator made sits in its own section,
+never among the person's, so nobody later writes that the person decided it.
 
 **No broadcasts.** A message goes only to the session that must act on it,
 with everything in the one message. A worker learns a new coordinator's
@@ -253,6 +321,19 @@ asked whether a newly installed repository would be told the arrangement
 exists, and what saying the command does to the threads already open; the
 introduction and the gathering step answer those.
 
+**Five more, each from something the first project hit,** added the same
+day on Alex's "Yes, add all five suggestions." A worker's question could
+still be lost between its report and the list, because nothing recorded the
+report. A person working in several repositories had one list of what
+waited on them in each and no way to see them together. The person had no
+running view of what the sessions were spending. The decisions the
+conversation thread made on its own sat among the person's. And on one
+evening the conversation thread did two things the rule now forbids: it
+sent the coordinator several short messages where one would have done, each
+costing the coordinator its whole context again, and it told the person
+that work was stranded on the strength of a status line and a relayed
+block, both of which were stale.
+
 ## Install
 The four starter files arrive with the practice
 ([practice-carries-its-files](practice-carries-its-files.md)), under
@@ -268,8 +349,14 @@ The four starter files arrive with the practice
 **A repository with work already under way** turns it on the same way. The
 session that sets it up gathers the open threads as Detail says, moves the
 person's standing instructions into the standing rules with their words and
-dates where the repository records them, and marks as unquoted any it can
-only paraphrase.
+dates where the repository records them, and puts any it can only
+paraphrase among the working calls until the person says it again.
+
+**A handover file made before 2026-11-30** has no "Working Calls" or "Worker
+Reports" section. The check says so and checks no questions until the two
+sections are copied in from the starter file; sessions' own rulings then
+move out of the standing rules, which the check refuses once it finds them
+there unquoted.
 
 The introduction,
 [INTRODUCTION.md](https://github.com/alex137/BestPractice/blob/staging/templates/coordinator/INTRODUCTION.md),
@@ -283,8 +370,11 @@ each one is weighed as
 One part is checked mechanically:
 [`tools/coordination_open_check.py`](https://github.com/alex137/BestPractice/blob/staging/tools/coordination_open_check.py),
 which arrives with the practice, compares the branches holding unlanded work
-with the handover file's "Open for the Person" section. It sees branches,
-not questions; a question reaches the list only through a worker's report.
-Its `--landed` form gives a named branch its verdict. Listing the sessions
-is not a tool: only a session can ask the harness for them.
+with the handover file's "Open for the Person" section, requires a line
+there for each recorded report's question, and refuses an entry in the
+person's list without quoted words and a date. Its `--landed` form gives a
+named branch its verdict, and `--waiting` prints the open lists of the
+checkouts it is given as one table. Listing the sessions is not a tool:
+only a session can ask the harness for them. The spend line, the one
+message a turn and the check before an alarm rest on the rule alone.
 For the rest, the handover file is what a reviewer reads.

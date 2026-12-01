@@ -14,7 +14,10 @@ so the numbers and headings stay as they are.
 
 - **The person** is `<name>`, in `<their city or time zone>`.
 - **The conversation thread** is `<session address>`. It talks with the
-  person and with the coordinator, and with nobody else.
+  person and with the coordinator, and with nobody else. It sends the
+  coordinator one message a turn, complete in itself. Before it tells the
+  person that anything is unlanded, stranded or blocked, it checks that
+  against the landing branch or the source itself.
 - **The coordinator** is `<session address>`, on branch `<branch>`, started
   `<date and time>`, until the conversation thread names its successor.
 - **Its predecessor** was `<session address, or "none">`, retired
@@ -51,18 +54,30 @@ open, never in a task.
 | Spend ceiling, a long run | `<amount>` | `<who, when>` |
 | Spend ceiling, a count or a document pass | `<amount>` | `<who, when>` |
 | Spend is read | at about half the task's hour ceiling | starter value, 2026-11-30; `<confirm or change>` |
+| Spend is read from | `<where this harness shows a session's running total, by command or screen>` | `<who, when>` |
 
 **Ceilings passed,** each with the task, the ceiling, the total and why it
 could not be stopped sooner: `<none yet>`.
 
+**Spend by day.** The coordinator fills a row at each landing and sends it
+up with the landing's report; the conversation thread adds its own figure
+and closes each reply that reports work with the day's total. A figure that
+was not read is written "unknown", never estimated, and a total that
+includes one says which part is missing.
+
+| Day | Coordinator | Workers, each named | Total | Read at | Ceilings passed |
+|---|---|---|---|---|---|
+| `<date>` | `<amount, or "unknown">` | `<worker: amount>` | `<sum, or "unknown: X not read">` | `<time>` | `<task, or "none">` |
+
 ## 5. Standing Rules From the Person
 
-One entry for each rule, newest last: the rule in a bold phrase, then who
-said it and when, then their words quoted exactly, then what follows from
-them. A release of a long run or a rented machine is an entry here and names
-the one run it releases. A ruling the conversation thread made on its own is
-marked "the conversation thread's ruling, not the person's words; open to
-their overruling".
+**Only the person's own decisions, each in their words.** One entry for each,
+newest last: the rule in a bold phrase, then who said it and when, then
+their words quoted exactly, then what follows from them. A release of a long
+run or a rented machine is an entry here and names the one run it releases.
+A call the conversation thread or the coordinator made is never an entry
+here; it goes in section 9. The check refuses an entry without quoted words
+and a date.
 
 - **`<rule>` (`<name>`, `<date>`:** "`<their words>`"**).** `<what follows>`.
 
@@ -97,7 +112,13 @@ answered, landed or marked overtaken, and says which. **No worker is
 archived and no coordinator hands over while a line is missing**; run
 `python3 tools/coordination_open_check.py` before either.
 
-- `<question, or unlanded branch>`: `<session or branch, with the thread's link>`, since `<date>`; `<what an answer changes>`
+A worker's question carries its report's mark from section 10 (R1, R2), and
+the check refuses a recorded question with no line here. Each line says
+"since" with the date and "answer with" followed by the quoted words that
+answer it, so "What's waiting for me?" can gather this section from every
+repository into one table.
+
+- `<question, or unlanded branch>`: `<report mark, session or branch, with the thread's link>`, since `<date>`; answer with "`<the words that answer it>`"; `<what an answer changes>`
 - `<a question since answered or overtaken>`: `<thread's link>`; overtaken by `<what>`, `<date>`
 
 **Ready to archive, on the person's word.** Threads whose work has landed
@@ -105,3 +126,29 @@ and whose questions are answered, found when the open threads were gathered
 at setup or since:
 
 - `<thread's title and link>`: `<what it did, and where that landed>`
+
+## 9. Working Calls, Open to Overruling
+
+Calls the conversation thread or the coordinator made to keep work moving:
+a figure proposed, a default picked, a reading of what the person meant, an
+instruction of theirs that could only be paraphrased. One entry for each,
+newest last: the call, who made it and when, why, and the words "open to
+overruling". **Nothing moves from here to section 5 without the person's own
+words, quoted and dated.** A "yes" to a proposal moves the call only if the
+proposal's figures were in front of them; the entry then quotes both.
+
+- **`<call>` (`<conversation thread or coordinator>`, `<date>`).** `<why>`. Open to overruling.
+
+## 10. Worker Reports
+
+One row for each report received, added in the turn it arrives, with the
+report's closing line copied exactly: "Question for the person: ..." or
+"Question for the person: none". A question that is not "none" gets its line
+in section 8, carrying the mark, in the same turn. A report that arrives
+without the line is not recorded as "none": the worker is asked for it. A
+row leaves when its worker is archived and its question, if it had one, has
+left section 8.
+
+| Report | Session and branch | Received | Commit | Its closing line |
+|---|---|---|---|---|
+| `<R1>` | `<address>`, `<branch>` | `<date and time>` | `<commit>` | `<Question for the person: ... or none>` |
