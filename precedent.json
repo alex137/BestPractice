@@ -142,7 +142,14 @@
     "than UTC, for the reason in the first paragraph.",
     "",
     "Read by tools/precedent_time.py and .claude/hooks/commit-identity.sh.",
-    "practice: timestamps-carry-offset, registry-source-of-truth."
+    "practice: timestamps-carry-offset, registry-source-of-truth.",
+    "",
+    "A SEPARATE KEY, `timezone`, is the repository's DECLARED ZONE, since",
+    "2026-12-01 (Alex: 'Timezone should be repo specific.'). Where a",
+    "repository sets it, tools/precedent_time.py reads it first, ahead of",
+    "every person's own zone; `python3 tools/precedent_time.py --declare",
+    "Area/City` writes it. This repository has not set one, so the order",
+    "here is unchanged: the person's zone, then this fallback."
   ],
   "writeup_dir": "spec/",
   "_writeup_dir_comment": [

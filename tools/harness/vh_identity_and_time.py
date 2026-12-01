@@ -2542,6 +2542,93 @@ def check_person_zone_wins_in_a_shared_rooted_session():
     check(f'{name} ({len(cases)} stated cases)', not failed, '; '.join(failed))
 
 
+def check_repo_declared_zone_comes_first():
+    """A repository's declared `timezone` is the first source of the zone,
+    ahead of the person's own; with neither, the person is asked once.
+
+    Alex, 2026-12-01: "Timezone should be repo specific." (strength:
+    decided). Until then precedent.json could only declare a fallback, read
+    after the person's zone, so one repository's records and "done around"
+    times moved with whoever was working in it.
+
+    The controls are the two cases that must not change: a repository that
+    declares only a fallback still gives way to the person's zone
+    (check_person_zone_wins_in_a_shared_rooted_session pins the hook's side
+    of that), and a declared fallback is applied without a question."""
+    import tempfile
+    BA, NY, MAD = 'America/Argentina/Buenos_Aires', 'America/New_York', 'Europe/Madrid'
+    tool = ROOT / 'tools' / 'precedent_time.py'
+    cases = []
+    with tempfile.TemporaryDirectory() as td:
+        tmp = pathlib.Path(td)
+        indiv = tmp / 'individual'
+        indiv.mkdir()
+        (indiv / 'identity.json').write_text(json.dumps({'timezone': BA}),
+                                             encoding='utf-8')
+        with_person = tmp / 'config.json'
+        with_person.write_text(json.dumps({'individual': {'path': str(indiv)}}),
+                               encoding='utf-8')
+        nobody = tmp / 'no-config.json'
+
+        def run(declared, config, *args, tz=None):
+            repo = tmp / 'repo'
+            if repo.exists():
+                import shutil
+                shutil.rmtree(repo)
+            repo.mkdir()
+            (repo / 'precedent.json').write_text(
+                json.dumps(declared, indent=2) + '\n', encoding='utf-8')
+            env = dict(os.environ, PRECEDENT_USER_CONFIG=str(config),
+                       CLAUDE_PROJECT_DIR=str(repo), HOME=str(tmp))
+            for k in ('PRECEDENT_COMMIT_TZ', 'TZ'):
+                env.pop(k, None)
+            if tz:
+                env['TZ'] = tz
+            r = subprocess.run([sys.executable, str(tool)] + list(args),
+                               capture_output=True, text=True, env=env,
+                               cwd=str(repo), timeout=60)
+            try:
+                after = json.loads((repo / 'precedent.json').read_text(encoding='utf-8'))
+            except ValueError:
+                after = None
+            return r.returncode, r.stdout + r.stderr, after
+
+        _, out, _ = run({'timezone': MAD, 'fallback_timezone': NY}, with_person, tz=NY)
+        cases.append(("the repository's declared zone wins over the person's "
+                      'own and over TZ', f'zone: {MAD} ' in out))
+        _, out, _ = run({'fallback_timezone': NY}, with_person)
+        cases.append(("control: a repository declaring only a fallback gives "
+                      "way to the person's zone", f'zone: {BA} ' in out))
+        _, out, _ = run({'fallback_timezone': MAD}, nobody)
+        cases.append(('control: a declared fallback is applied and nobody is asked',
+                      f'zone: {MAD} ' in out and 'ASK ONCE' not in out))
+        _, out, _ = run({'format_version': 1}, nobody)
+        cases.append(('with nothing declared the stamp still carries an offset '
+                      'and the bare run says to ask once, never to guess',
+                      'ASK ONCE' in out and '--declare' in out
+                      and re.search(r'^\d{4}-\d\d-\d\d \d\d:\d\d [+-]\d{4}$', out, re.M)
+                      is not None))
+        rc, out, after = run({'format_version': 1, 'fallback_timezone': NY},
+                             with_person, '--declare', MAD)
+        cases.append(("--declare writes the answer to the repository's own "
+                      'declaration, keeps what was there, and it then governs',
+                      rc == 0 and after == {'timezone': MAD, 'format_version': 1,
+                                            'fallback_timezone': NY}
+                      and f'zone: {MAD} ' in out))
+        rc, out, after = run({'timezone': MAD}, nobody, '--declare', BA)
+        cases.append(('--declare replaces a zone already declared',
+                      rc == 0 and after == {'timezone': BA}))
+        rc, out, after = run({}, nobody, '--declare', BA)
+        cases.append(('--declare writes into an empty declaration',
+                      rc == 0 and after == {'timezone': BA}))
+        rc, out, after = run({'format_version': 1}, nobody, '--declare', 'Nowhere/Town')
+        cases.append(('--declare refuses a name that is not a zone and writes nothing',
+                      rc != 0 and after == {'format_version': 1}))
+    failed = [c for c, ok_ in cases if not ok_]
+    check(f"a repository's declared zone comes first, and an undeclared one is "
+          f'asked for once ({len(cases)} stated cases)', not failed, '; '.join(failed))
+
+
 def check_identity_reaches_a_repo_that_did_not_exist_yet():
     """The commit identity covers repos ATTACHED AFTER the hook ran.
 

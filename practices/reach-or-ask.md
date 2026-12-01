@@ -7,7 +7,7 @@ applies_to:  ["**"]
 applies_to_why: "No locus: the moment is a tool or check answering that it could not reach a repository, host or credential, in any repository and about any file. The occasion index is the channel. Decided: 2026-10-08, when the practice was written."
 occasion:    "a tool, check or task cannot reach a repository, service, credential or file it needs"
 gates:       []
-index_clause: "take grantable read access; ask for anything wider; never just report it"
+index_clause: "take read access; ask for wider; never just report; never show a credential"
 checked_by:  null
 defines:     []
 status:      active
@@ -15,7 +15,7 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-10-08"
-approved_by: "Alex, 2026-10-08: \"Why not adopt a practice of asking if you need access rather than simply passively announcing you can't\" (strength: decided); amended 2026-10-14, Morgan -- ask for push access by name before trying, and stop at a safety-check refusal -- from a handoff he confirmed as his (\"you said that you're stopped from doing something that shouldn't be stopped. So include this issue and your suggested fixes\"; strength: assented); the repository limit on clause 1 added on Morgan F's words of 2026-10-17, set at three (Story); clause 1 loosened for named repositories and groups, and its sweep gated, on Morgan's words of 2026-10-29 (Story); check-before-asking added 2026-11-24 on Alex's words (Story); every refusal reported and no session asked to go around a check, added 2026-12-01 in a task Alex released (Story; strength: assented)"
+approved_by: "Alex, 2026-10-08: \"Why not adopt a practice of asking if you need access rather than simply passively announcing you can't\" (strength: decided); a credential never shown and asked for by the harness's secure means, a default of the universal set: Alex, 2026-12-01: \"All of these except, perhaps, New York time should be BestPractice defaults. Timezone should be repo specific.\" (strength: decided); amended 2026-10-14, Morgan -- ask for push access by name before trying, and stop at a safety-check refusal -- from a handoff he confirmed as his (\"you said that you're stopped from doing something that shouldn't be stopped. So include this issue and your suggested fixes\"; strength: assented); the repository limit on clause 1 added on Morgan F's words of 2026-10-17, set at three (Story); clause 1 loosened for named repositories and groups, and its sweep gated, on Morgan's words of 2026-10-29 (Story); check-before-asking added 2026-11-24 on Alex's words (Story); every refusal reported and no session asked to go around a check, added 2026-12-01 in a task Alex released (Story; strength: assented)"
 ---
 ## Rule
 **A reply never stops at "could not reach it."** When a check, a tool or
@@ -35,6 +35,12 @@ answers in full"):
    why and the one step, in words that carry the grant: *"Reply 'attach
    BestPractice with push access' and I'll do the root fix there."*
 3. **Not needed for the task:** say so plainly, and still offer to get it.
+
+**A credential is never shown** ("Credentials in full"): no key, token or
+password, and no account or user name it belongs to, is pasted into chat,
+printed, echoed into a log, or written into a commit or a message to
+another session. A session that needs one asks through the harness's own
+secure means and says so.
 
 **When the safety check refuses a call, stop there** ("Refusals in full"):
 run nothing else in that batch, never retry it, alone or reworded, and ask
@@ -86,6 +92,29 @@ or connector -- do one of these in the same turn:
    Claude Code's auto mode clears it; a push attach tried first is refused
    as a permission grant nobody asked for.
 3. **Not needed for the task:** say so plainly, and still offer to get it.
+
+### Credentials in full
+**A credential is never shown, and neither is whose it is.** A key, a token
+or a password is not pasted into chat, printed to the screen, echoed into a
+log, or written into a commit, a file or a message to another session. The
+same holds for the account or the user name it belongs to: those are half
+of what somebody needs to misuse it, and a log or a thread is read by more
+people than the one who typed. A command that would print one is run so
+that it does not (its output thrown away, or the value read from where it
+is stored without being displayed).
+
+**A session that needs a credential asks through the harness's own secure
+means,** the form or setting the harness provides for exactly this, where
+the person types the value and the session never sees it. The reply says
+that it asked that way, which service the credential is for and what it
+unblocks. Where the harness has no such means, the session tells the person
+where the value is set (the environment's settings, a secrets store) and
+never invites them to paste it into the conversation. A person who pastes
+one anyway is told, once, that it is now in the thread and is best replaced.
+
+**This is a default of the universal set.** A person's or a repository's
+own set may declare otherwise for a named case, and that declaration
+governs there.
 
 ### Refusals in full
 **When the safety check refuses a call, stop there.** Run nothing else in
@@ -172,6 +201,13 @@ the rule would have gone with it. It was written here in the task that gave
 the conversation thread its own hand-over, which Alex released that day; his
 words there are about the hand-over, and this sentence came with it
 ([coordinator-setup](coordinator-setup.md)).
+
+**2026-12-01: credentials.** Alex had kept "never paste or print
+credentials" as a preference of his own, carried from thread to thread.
+Asked which of those belonged to him alone, he answered: "All of these
+except, perhaps, New York time should be BestPractice defaults." The
+paragraph on credentials is that preference, written where every session
+reads it.
 
 ## Install
 Clause 1's sweep has a gate: [`tools/repo_attach_gate.py`](https://github.com/alex137/BestPractice/blob/staging/tools/repo_attach_gate.py), run at

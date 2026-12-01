@@ -93,6 +93,9 @@ open, never in a task.
 | Spend ceiling, a count or a document pass | `<amount>` | `<who, when>` |
 | Spend is read | at about half the task's hour ceiling | starter value, 2026-11-30; `<confirm or change>` |
 | Spend is read from | `<where this harness shows a session's running total, by command or screen>` | `<who, when>` |
+| The provider's own limit on processors, for the machine family to be rented | `<the figure>`, read from the provider on `<date>`; or "could not be read: `<why>`" | read from the provider by `<which session>`; the provider enforces it, so it binds whatever the rows below say |
+| The account's budget or spending cap | `<the figure>`, read from the provider on `<date>`; or "could not be read: `<why>`" | read from the provider by `<which session>`, or `<the person, when>` where it could not be read |
+| Any other limit the provider enforces on this account | `<each one, read from the provider on its date, or "none found">` | read from the provider by `<which session>` |
 | Rented machines at one time | `<count, or "none may be rented">` | `<the person, when>` |
 | A rented machine is at most | `<size or type>`, at `<price>` an hour | `<the person, when>` |
 | A rented machine shuts itself down after | `<hours>`, set on the machine when it starts, not left to a session | `<the person, when>` |
@@ -133,6 +136,10 @@ and a date.
   told what section 4 says they are told. The session that rents one is
   created by the conversation thread. How many, how large, the price an
   hour and the automatic shutdown are the person's figures in section 4.
+  **Before any machine starts, the renting session reads the account's own
+  limits from the provider** and writes them into section 4 with the date
+  and "read from the provider", naming any it could not read. A limit the
+  provider enforces binds over a figure anyone remembers.
   **Checking after is a step, not a courtesy:** the renting session shuts
   the machine down and reports the account's list of machines; the
   conversation thread reads that list itself before it says the work is

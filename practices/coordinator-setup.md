@@ -17,7 +17,7 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-11-30"
-approved_by: "Alex, 2026-11-30: \"I like the interface coordinator architecture we have here? is that in best practice?\", then, to the proposal to write it in, \"Yes, write the coordinator setup and registry shape into BestPractice\"; the open-for-the-person guard the same day: \"fix the bestpractice on this inferface and orchestrator pattern to prevent this in the future when others use this pattern?\"; the introduction and the gathering of existing threads the same day: \"Yes, add the introduction and the adopt step.\"; five additions the same day (a question line a check can read, one waiting list across repositories, a spend line, a thread that batches and checks, two decision lists), asked for with \"Any other suggestions here to make this really great?\" and released with \"Yes, add all five suggestions.\"; Alex, 2026-12-01, one repository only (decided) and seven changes proposed to him (assented), with the page: \"what's waiting for me should only be the repo in which it is working. I don't want cross-repo contamination. Yes, I like your ideas here too. Do you want to have it maintain an artifact of all the things I should be paying attention to so I don't have to read through a blizzard of messages that accumulate overnight or is that too much overhead?\"; then, the same morning, as relayed by the conversation thread (decided): \"The page should be on by default.\"; Alex, 2026-12-01, the conversation thread handing itself over (decided): \"Can we make starting a fresh thread automatic when its context gets too long as part of the bestpractice?\" and \"I'd like it so when we start our new thread, its behavior is governed by the BestPractice version so we have the easiest to compare way to see whether all these improvements really worked properly.\"; the rented machine's limits and the refusal rule came in the same task, released by those words and not named in them (assented)"
+approved_by: "Alex, 2026-11-30: \"I like the interface coordinator architecture we have here? is that in best practice?\", then, to the proposal to write it in, \"Yes, write the coordinator setup and registry shape into BestPractice\"; the open-for-the-person guard the same day: \"fix the bestpractice on this inferface and orchestrator pattern to prevent this in the future when others use this pattern?\"; the introduction and the gathering of existing threads the same day: \"Yes, add the introduction and the adopt step.\"; five additions the same day (a question line a check can read, one waiting list across repositories, a spend line, a thread that batches and checks, two decision lists), asked for with \"Any other suggestions here to make this really great?\" and released with \"Yes, add all five suggestions.\"; Alex, 2026-12-01, one repository only (decided) and seven changes proposed to him (assented), with the page: \"what's waiting for me should only be the repo in which it is working. I don't want cross-repo contamination. Yes, I like your ideas here too. Do you want to have it maintain an artifact of all the things I should be paying attention to so I don't have to read through a blizzard of messages that accumulate overnight or is that too much overhead?\"; then, the same morning, as relayed by the conversation thread (decided): \"The page should be on by default.\"; Alex, 2026-12-01, the conversation thread handing itself over (decided): \"Can we make starting a fresh thread automatic when its context gets too long as part of the bestpractice?\" and \"I'd like it so when we start our new thread, its behavior is governed by the BestPractice version so we have the easiest to compare way to see whether all these improvements really worked properly.\"; the rented machine's limits and the refusal rule came in the same task, released by those words and not named in them (assented); a rented machine's limits read from the provider, Alex, 2026-12-01, of Amazon Web Services (AWS): \"Rented machine limits seem like something you get from AWS?\" (decided)"
 strength:    assented
 ---
 ## Rule
@@ -45,7 +45,8 @@ at every landing and judged by
 carries. **Quiet past the declared time, it is replaced from the handover
 file, never woken;** so it lands its state, one paragraph and replaced each
 time, before every stop. **A long run or a rented machine starts only on
-the person's quoted word.**
+the person's quoted word, and a machine only after the account's own limits
+are read from the provider into the handover file,** never recalled.
 
 **The conversation thread has a size mark too, and hands itself over
 unasked.** It reads its own size in the same run (`--own-size`), at every
@@ -423,6 +424,29 @@ their date in the handover file's standing rules; a release names one run and
 releases no other. A session that will rent a machine is created by the
 conversation thread, the session the word came to, never by the coordinator.
 
+**A rented machine's limits are read from the provider, not remembered.**
+Before any machine starts, the session that will rent it reads the
+account's own limits from the provider: the processor quota for the machine
+family it means to use, for one, and a budget or spending cap if the
+account lets it read one. It writes what it read into the handover file's
+Limits, each figure with the date and the words "read from the provider",
+and says plainly which limits it could not read and why. **A limit the
+provider enforces is the binding one:** where a declared row and the
+provider disagree, the provider's figure is what will happen, the row is
+corrected, and the person is told. A figure nobody read this time is not a
+limit, however long a thread has repeated it.
+
+Worked example, as of 2026-12-01: on Amazon Web Services the processor
+quota for a family of machines is on the account's Service Quotas page, or
+from `aws service-quotas list-service-quotas --service-code ec2`, and a
+budget from `aws budgets describe-budgets`. If the key in use may not read
+the budget, the Limits row says "budget: could not be read, the key is not
+allowed to", and the person is asked for the figure.
+
+**What the provider does not enforce stays a declared row, with who set
+it:** the highest price an hour, the automatic shutdown, that none is left
+running, and that the account is checked after.
+
 **A rented machine's limits are declared, and checking after is a step.**
 The handover file's Limits carry the person's figures: how many machines at
 one time, how large, the highest price an hour, and the automatic shutdown,
@@ -602,6 +626,13 @@ bestpractice?" He asked that the new thread run on the practice as written,
 "so we have the easiest to compare way to see whether all these
 improvements really worked properly."
 
+**2026-12-01: a limit carried in memory.** On the first project the
+conversation thread held "16 processors" as a rule for rented machines and
+passed it on from memory. The provider's own quota was 16 all along, a
+limit the account enforces whatever any thread remembers. Alex, shown
+the limit listed as a preference of his: "Rented machine limits seem like
+something you get from AWS?"
+
 ## Install
 The five starter files arrive with the practice
 ([practice-carries-its-files](practice-carries-its-files.md)), under
@@ -629,6 +660,11 @@ copied in from the starter file, and the open check says the section was
 not checked. The conversation thread copies both in, has the person confirm
 the mark, and moves each standing instruction it holds only in its own
 history to its home, or into the section, before it next relays a landing.
+
+**A handover file without the Limits rows that say "read from the
+provider"** predates that rule (2026-12-01). The rows are copied in from the
+starter file and filled by the next session that is to rent a machine,
+before it starts one.
 
 **A handover file made before 2026-12-01** has an "Open Work" section where
 "Current State" now is, no "Landed Since the Person Last Wrote" section, no
@@ -678,7 +714,8 @@ size once an hour when nothing lands, and that the size it passes is true;
 that it lands its section, tells the coordinator and falls silent after the
 link, and that the successor archives it; that a lasting instruction is
 written to its home in the turn it is given; that a rented machine's
-account is read after, by both sessions; that no session asks another to go
+account is read after, by both sessions, and that its limits were read from
+the provider before it started; that no session asks another to go
 around a check; that the conversation thread reads the size and
 runs the tool at all, and uses the fixed opening line when it relays a
 landing; that the size it passes is the one it read; that a quiet
