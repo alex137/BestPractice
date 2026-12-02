@@ -77,6 +77,75 @@ def check_freshness_reads_a_private_source_through_its_clone():
           not bad, '; '.join(f"{n} -- {d[:400]}" for n, d in bad))
 
 
+def check_freshness_compares_with_the_commit_update_vendors_takes():
+    """An engine at the newest main commit whose GitHub test passed reads
+    current, though main's tip is newer: Update Vendors takes that commit
+    and no newer, so a BEHIND against the tip is a notice no run can clear.
+
+    Found 2026-12-02, in two consumers: main's tip failed its test, the
+    update took the commit before it and said DONE, and session start went
+    on printing ENGINE BEHIND UPSTREAM. A real source clone and origin are
+    built, with main's passed markers as git refs. CONTROLS: once the tip
+    passed too, the same engine reads BEHIND; an engine older than the
+    newest passed commit reads BEHIND."""
+    import io, tempfile
+    import precedent_engine_freshness as pef
+    cases = []
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix='freshness-passed-'))
+    origin, clone, root = tmp / 'Src.git', tmp / 'Src', tmp / 'project'
+    url = 'https://github.com/example/Src'
+    saved = (pef.collect_targets, pef.upstream_tip)
+    try:
+        root.mkdir()
+        fixture_git(tmp, 'init', '-q', '--bare', '-b', 'main', str(origin))
+        fixture_git(tmp, 'init', '-q', '-b', 'main', str(clone))
+        fixture_git(clone, 'remote', 'add', 'origin', str(origin))
+        shas = []
+        for n in range(3):
+            (clone / 'f.txt').write_text(f'{n}\n', encoding='utf-8')
+            fixture_git(clone, 'add', 'f.txt')
+            fixture_git(clone, '-c', 'user.name=t', '-c', 'user.email=t@t',
+                        'commit', '-q', '-m', f'c{n}')
+            shas.append(fixture_git(clone, 'rev-parse', 'HEAD').stdout.strip())
+        fixture_git(clone, 'push', '-q', 'origin', 'main')
+
+        def mark(sha):
+            tree = fixture_git(clone, 'rev-parse', f'{sha}^{{tree}}').stdout.strip()
+            fixture_git(clone, 'push', '-q', 'origin',
+                        f'{sha}:refs/precedent/passed/{tree}')
+
+        def run(recorded):
+            row = {'label': 'vendored engine (tools/)', 'kind': 'engine',
+                   'url': url, 'branch': 'main', 'recorded': recorded}
+            pef.collect_targets = lambda root='.': [row]
+            pef.upstream_tip = lambda *a, **k: shas[2]
+            buf = io.StringIO()
+            pef.report(str(root), out=buf)
+            return buf.getvalue()
+
+        mark(shas[0])
+        mark(shas[1])
+        out = run(shas[1])
+        cases.append(('THE CASE THIS EXISTS FOR: an engine at the newest passed '
+                      'commit reads current, though the tip is newer',
+                      'current as Update Vendors takes it' in out
+                      and 'BEHIND' not in out, out))
+        out = run(shas[0])
+        cases.append(('CONTROL: an engine older than the newest passed commit '
+                      'reads BEHIND', 'BEHIND UPSTREAM' in out, out))
+        mark(shas[2])
+        out = run(shas[1])
+        cases.append(('CONTROL: once the tip passed, the same engine reads BEHIND',
+                      'BEHIND UPSTREAM' in out, out))
+    finally:
+        pef.collect_targets, pef.upstream_tip = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+    bad = [(c[0], c[2]) for c in cases if not c[1]]
+    check(f'the freshness notice compares with the commit Update Vendors takes '
+          f'({len(cases)} stated cases)',
+          not bad, '; '.join(f"{n} -- {d[:400]}" for n, d in bad))
+
+
 def check_freshness_asks_an_address_for_a_set_declared_by_name():
     """A copied set declared by name only is compared with its repository,
     never reported as unreachable because its name was used as an address.

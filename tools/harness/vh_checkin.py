@@ -972,6 +972,79 @@ def check_catalogue_copy_is_an_allowlist():
           not bad, '; '.join(f"{n} -- {d}" for n, d in bad))
 
 
+def check_catalogue_copy_carries_what_its_practices_ship():
+    """A consumer keeping its own engine leaves the copy's tools/ at home,
+    and a catalogue practice that ships a tools/ file still gets it: the
+    sync reads a shipped file from beside the practice, so the copy has to
+    carry it. Found 2026-12-01: two catalogue practices began shipping
+    tools/ files, a consumer's Update Vendors failed on all three as "NOT
+    delivered", and its only way through was declining them. Discriminating
+    cases: a shipped tools/ file is carried while an unshipped one is not;
+    a file a practice starts shipping is added by the mirror's own
+    comparison, and one it stops shipping is removed by it."""
+    import contextlib, io, shutil, tempfile
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import checkin as ck
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix='catalogue-ships-'))
+    saved = ck.ROOT, ck.UPSTREAM, ck.MANIFEST
+    cases = []
+
+    def practice(tree, ships):
+        (tree / 'practices').mkdir(parents=True, exist_ok=True)
+        line = f'ships:       {json.dumps(ships)}\n' if ships else ''
+        (tree / 'practices' / 'shipper.md').write_text(
+            '---\nslug:        shipper\nstatus:      active\n' + line
+            + '---\n## Rule\n\nShips a tool.\n', encoding='utf-8')
+        for rel in ships:
+            (tree / rel).parent.mkdir(parents=True, exist_ok=True)
+            (tree / rel).write_text('print(1)\n', encoding='utf-8')
+        (tree / 'tools').mkdir(exist_ok=True)
+        (tree / 'tools' / 'unshipped.py').write_text('x = 1\n', encoding='utf-8')
+    try:
+        ck.ROOT = tmp
+        ck.UPSTREAM = tmp / 'process' / 'upstream'
+        ck.MANIFEST = tmp / 'process' / 'no-manifest.json'
+        (tmp / 'tools').mkdir()
+        (tmp / 'tools' / 'ENGINE_MANIFEST.json').write_text('{}', encoding='utf-8')
+        (tmp / 'tools' / 'checkin.py').write_text('', encoding='utf-8')
+        src = tmp / 'src'
+        practice(src, ['tools/shipped_tool.py'])
+        practice(ck.UPSTREAM, [])
+        got = {f.as_posix() for f in ck._files(src)}
+        cases.append(('THE CASE THIS EXISTS FOR: a tools/ file a practice ships '
+                      'is in the copy of a consumer that keeps its own engine',
+                      'tools/shipped_tool.py' in got, repr(sorted(got))))
+        cases.append(('a tools/ file no practice ships still stays home',
+                      'tools/unshipped.py' not in got, repr(sorted(got))))
+        _vendored_only, _differing, src_only = ck._diff(src)
+        cases.append(('a file a practice starts shipping is one the mirror adds',
+                      [p.as_posix() for p in src_only] == ['practices/shipper.md',
+                                                         'tools/shipped_tool.py']
+                      or 'tools/shipped_tool.py' in [p.as_posix() for p in src_only],
+                      repr(src_only)))
+        shutil.rmtree(ck.UPSTREAM)
+        practice(ck.UPSTREAM, ['tools/shipped_tool.py'])
+        with contextlib.redirect_stdout(io.StringIO()):
+            dropped, _kept = ck._drop_what_the_copy_no_longer_carries(tmp, src)
+        cases.append(('the stale sweep leaves a file the copy\'s own practices ship',
+                      (ck.UPSTREAM / 'tools' / 'shipped_tool.py').is_file()
+                      and 'tools/shipped_tool.py' not in map(str, dropped),
+                      repr(dropped)))
+        shutil.rmtree(src)
+        practice(src, [])
+        vendored_only, _d, _s = ck._diff(src)
+        cases.append(('a file a practice stops shipping is one the mirror removes',
+                      'tools/shipped_tool.py' in [p.as_posix() for p in vendored_only],
+                      repr(vendored_only)))
+    finally:
+        ck.ROOT, ck.UPSTREAM, ck.MANIFEST = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+    bad = [(c[0], c[2]) for c in cases if not c[1]]
+    check(f'the catalogue copy carries what its practices ship, though the '
+          f'consumer keeps its own engine ({len(cases)} stated cases)',
+          not bad, '; '.join(f"{n} -- {d}" for n, d in bad))
+
+
 def check_update_refuses_while_a_branch_is_pinned():
     """`checkin.py update` enforces the hold its own document already states.
 
