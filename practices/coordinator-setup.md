@@ -670,6 +670,24 @@ thread needs that has no other home. A call
 the conversation thread or the coordinator made sits in its own section,
 never among the person's, so nobody later writes that the person decided it.
 
+**Finished rows leave the handover file as the coordinator goes, not at a
+clean-up.** A successor reads the file whole, so every closed row is paid
+for at each opening and again on every wake. When a worker's work has
+landed or been overtaken and its question is answered, its rows in the
+workers table and the reports table move to a dated record beside the
+file: moved, never deleted, in a commit that touches nothing else, after
+the open check passes. In the first project, measured on 2026-12-02, the
+file was 93% of what a fresh coordinator was told to read, 98 of the 122
+report rows were closed with "none", and the file had regrown from about
+56,000 tokens to 99,000 in a day after one clean-up; so the rule is a
+habit at each landing, since a single move does not hold. **A report's
+row is written by a script from arguments** wherever the repository has
+one, because an edit carries the old text and the new through the
+coordinator's context: there the edit to the file averaged about 2,400
+tokens a commit. The engine ships no such script yet (as of 2026-12-02),
+and its open check reads the reports table, so it must learn to read the
+dated record before closed report rows can leave.
+
 **Moving an arrangement the repository already runs.** A repository that
 has coordinated its sessions in its own way has a record already, often a
 long one. Moving it is the setup session's job and nobody else's, and it
