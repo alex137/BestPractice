@@ -236,6 +236,8 @@ When writing a rule that depends on the outside world:
   volatile-rules-carry-dates — it carries its date, inline
 When writing content that ships into another repo:
   private-repo-scrub — name a private repo only in general terms
+When writing or changing a script that pushes to a remote:
+  push-source-never-empty — compute the push source once, refuse it empty, quote it; never inline it
 When writing or changing an automatic repair:
   repair-cannot-discard-work — it must never discard work; reporting is not repairing
 When writing or revising a brief, report or write-up for people to read:
