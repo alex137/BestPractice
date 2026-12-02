@@ -78,6 +78,27 @@ file that the repository's own history shows several branches adding
 entries to, proposes the split for each one it finds, and makes it only on
 a yes, one commit per file.
 
+**The vendor update changes nothing in a store that is already in the
+standard layout.** It reads before it writes: for each store it finds, it
+compares what is there with the layout below and, where they match, leaves
+every file as it is and says so. Where they differ, it first prints what it
+would move, rename or rewrite, and waits for a yes. It never deletes an
+entry and never rewrites one's contents; an entry it cannot place is left
+where it was and named, and the update stops there for that store
+([repair-cannot-discard-work](repair-cannot-discard-work.md)). Run a second
+time, it finds nothing to do.
+
+**The standard layout is the one the engine's own tools already use**: a
+folder named for the store, one file per entry named by the entry's own
+key, and one view built from them that is listed as generated and never
+edited by hand. It is the standard because it is already in every
+repository that has the engine, in the result cache, the lease board and
+the split Markdown indexes, and the merge handling behind it is already
+written. A repository whose store was built to those tools' description
+should need no change; that is checked in the repository itself, by
+comparing how its files are named, what fields an entry carries and where
+its view is built, never assumed from here.
+
 ## Why
 A rule that says "one file per entry" still leaves each repository to
 build the store, and the cheapest thing to build is one file. A store that
