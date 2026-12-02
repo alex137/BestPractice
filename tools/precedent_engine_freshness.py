@@ -88,14 +88,26 @@ DEFAULT_USER_CONFIG = '~/.config/precedent/config.json'
 USER_CONFIG_ENV = 'PRECEDENT_USER_CONFIG'
 
 
+# What git itself said the last time _git ran, for the one caller that has to
+# tell "refused" from "no answer" (upstream_tip). A list so a test that
+# replaces _git leaves it empty rather than stale.
+_GIT_SAID = ['']
+
+
 def _git(*args, cwd=None, timeout=25):
     """-> (rc, stdout). Never raises: a missing git, a timeout and a failed
     fetch are all the same answer here, "could not look"."""
+    _GIT_SAID[0] = ''
     try:
         p = subprocess.run(('git',) + args, cwd=cwd, capture_output=True,
                            text=True, timeout=timeout)
+        _GIT_SAID[0] = (p.stderr or '').strip()
         return p.returncode, p.stdout.strip()
-    except (OSError, subprocess.SubprocessError):
+    except subprocess.TimeoutExpired:
+        _GIT_SAID[0] = f'no answer within {timeout} seconds'
+        return 1, ''
+    except (OSError, subprocess.SubprocessError) as e:
+        _GIT_SAID[0] = f'git could not be run ({type(e).__name__})'
         return 1, ''
 
 
@@ -125,6 +137,53 @@ def _on_record(url, src):
     return declared_spelling(url, declared=[src.get('repo')] if src.get('repo') else [])
 
 
+def _where_to_ask(root, src, recorded):
+    """-> (address, clone to ask from or None) for a copied set whose
+    manifest records its repository as `recorded`; ('', None) when nothing
+    here gives an address.
+
+    A NAME IS NOT AN ADDRESS (2026-11-29). A consumer that declares a set by
+    name only, so as to publish no account, had that bare name written into
+    its manifest as the repository on record (precedent_repo_id's
+    declared_spelling, since mended), and this check handed it to
+    `git ls-remote`, which reads a bare name as a folder. It printed "NOT
+    VERIFIED -- could not reach <name>" at every run for thirteen days, with
+    the repository attached, cloned beside the project and ahead of the
+    copy. A manifest already written that way is still on
+    disk in every such consumer, so the address is found here: a clone of
+    the repository beside this one (asked from inside, where its credential
+    is), then a full address on the declaration, then the name joined to
+    the account the shared sets are kept under."""
+    import precedent_repo_id as rid
+    clone = _source_clone(root, src.get('path'), recorded)
+    if clone is None and src.get('repo'):
+        clone = _source_clone(root, src.get('path'), src['repo'])
+    origin = ''
+    if clone is not None:
+        rc, origin = _git('remote', 'get-url', 'origin', cwd=clone)
+        origin = origin if rc == 0 and rid.same_repo(origin, recorded) else ''
+        if not origin:
+            clone = None
+    spelled = _on_record(recorded, src)
+    if rid.is_address(spelled):
+        return spelled, (str(clone) if clone else None)
+    if origin:
+        return origin, str(clone)
+    if rid.is_address(src.get('repo')) and rid.same_repo(src['repo'], recorded):
+        return str(src['repo']).strip(), None
+    try:
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+        import precedent_source_credentials as _psc
+        base, _ = _psc.source_base_url(lookup=False)
+    except Exception:                                        # noqa: BLE001
+        base = ''
+    finally:
+        sys.path.pop(0)
+    if base and '/' not in str(recorded).strip('/'):
+        return f"{base}/{str(recorded).strip('/')}", None
+    return '', None
+
+
 def upstream_tip(repo_url, branch, clone=None):
     """-> the commit `branch` names at `repo_url`, or None.
 
@@ -140,6 +199,7 @@ def upstream_tip(repo_url, branch, clone=None):
     letter: add_repo hands out lowercase clone URLs, so a clone of a
     declared .../SomeSet has origin .../someset, and `==`
     sent it to the bare URL and NOT VERIFIED again (2026-10-31)."""
+    _WHY_NOT.pop((repo_url, branch), None)
     if clone:
         from precedent_repo_id import same_repo
         rc, origin = _git('remote', 'get-url', 'origin', cwd=clone)
@@ -147,10 +207,42 @@ def upstream_tip(repo_url, branch, clone=None):
             rc, out = _git('ls-remote', 'origin', f'refs/heads/{branch}', cwd=clone)
             if rc == 0 and out:
                 return out.split()[0]
+    _GIT_SAID[0] = ''
     rc, out = _git('ls-remote', repo_url, f'refs/heads/{branch}')
     if rc != 0 or not out:
+        _WHY_NOT[(repo_url, branch)] = _why_not(repo_url, branch, rc,
+                                                _GIT_SAID[0])
         return None
     return out.split()[0]
+
+
+# (url, branch) -> why upstream_tip() had no answer, in words for the row.
+_WHY_NOT = {}
+
+# What git prints when the answer was "you may not", as against no answer.
+_REFUSED = ('could not read username', 'authentication failed',
+            'invalid username or token', 'permission denied',
+            'repository not found', 'returned error: 403',
+            'returned error: 404', 'returned error: 401')
+
+
+def _why_not(repo_url, branch, rc, said):
+    """-> one clause saying which of three different things happened. They
+    printed as one, "could not reach", until 2026-11-29, and a session with
+    no access, one whose question was never answered and one that asked for
+    a branch that is not there each need a different next step."""
+    last = (said or '').strip().splitlines()[-1].strip() if (said or '').strip() else ''
+    if rc == 0:
+        return (f'reached {repo_url}, and it has no branch {branch} -- the '
+                f'recorded branch is wrong, or was renamed there')
+    if any(w in last.lower() or w in (said or '').lower() for w in _REFUSED):
+        return (f'no access to {repo_url} from this session, or no such '
+                f'repository at that address (git said: {last}). Attach it '
+                f'with read access, or correct the address, and run this again')
+    if last:
+        return (f'asked {repo_url} for {branch} and the request failed (git '
+                f'said: {last})')
+    return f'could not reach {repo_url} ({branch})'
 
 
 def refresh_remedy(root, clone):
@@ -421,11 +513,24 @@ def collect_targets(root='.'):
                              'checked': str(up.get(_checked_key()) or '')}
                             | ({'hold': src['hold']} if src.get('hold') else {}))
             elif up.get('repo') and up.get('branch') and up.get('commit'):
-                rows.append({'label': label, 'kind': 'vendored',
-                             'url': _on_record(up['repo'], src),
-                             'branch': up['branch'],
-                             'recorded': up['commit']}
-                            | ({'hold': src['hold']} if src.get('hold') else {}))
+                url, ask_from = _where_to_ask(root, src, up['repo'])
+                row = ({'label': label, 'kind': 'vendored',
+                        'branch': up['branch'], 'recorded': up['commit']}
+                       | ({'hold': src['hold']} if src.get('hold') else {}))
+                if url:
+                    row['url'] = url
+                    if ask_from:
+                        row['ask_from'] = ask_from
+                else:
+                    row['problem'] = (
+                        f"{mp.relative_to(root)} records the repository by "
+                        f"name only ({up['repo']}), nothing here says which "
+                        f"account it is under, and no clone of it is beside "
+                        f"this repository -- so there is no address to ask. "
+                        f"Write the full address in that file's "
+                        f"upstream.repo, or attach the repository beside "
+                        f"this one")
+                rows.append(row)
             else:
                 rows.append({'label': label, 'kind': 'vendored',
                              'problem': f'{mp.relative_to(root)} records no '
@@ -782,16 +887,19 @@ def report(root='.', with_files=False, quiet=False, out=sys.stdout):
                       f"{row['problem']}", file=out)
             continue
         key = (row['url'], row['branch'])
-        if key not in tips or (tips[key] is None and row.get('path')):
-            tips[key] = upstream_tip(*key, clone=row.get('path'))
+        asked_in = row.get('path') or row.get('ask_from')
+        if key not in tips or (tips[key] is None and asked_in):
+            tips[key] = upstream_tip(*key, clone=asked_in)
         tip = tips[key]
         if tip is None:
             unverified += 1
             unverified_sources += 1
             if not quiet:
-                print(f"freshness: NOT VERIFIED -- {row['label']}: could not "
-                      f"reach {row['url']} ({row['branch']}). Whether it is "
-                      f"current is unknown this session.", file=out)
+                why = _WHY_NOT.get(key) or (f"could not reach {row['url']} "
+                                            f"({row['branch']})")
+                print(f"freshness: NOT VERIFIED -- {row['label']}: {why}. "
+                      f"Whether it is current is unknown this session.",
+                      file=out)
             continue
         if tip != row['recorded'] and row['kind'] == 'live' and row.get('path'):
             # RE-READ BEFORE SAYING BEHIND (2026-10-06). A consumer's session

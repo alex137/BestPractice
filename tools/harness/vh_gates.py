@@ -730,8 +730,19 @@ def check_gate_channel():
             _t = pathlib.Path(_td) / 't.jsonl'
             _t.write_text(json.dumps({'type': 'user', 'message': {
                 'role': 'user', 'content': 'hi'}}) + '\n', encoding='utf-8')
+            # A reply the check refuses (no closing heading), for the
+            # refusal-prints-only-what-failed cases further down.
+            _tr = pathlib.Path(_td) / 'refused.jsonl'
+            _tr.write_text(
+                json.dumps({'type': 'user', 'message': {
+                    'role': 'user', 'content': 'please do the thing'}}) + '\n'
+                + json.dumps({'type': 'assistant', 'message': {
+                    'role': 'assistant', 'content': [
+                        {'type': 'text', 'text': 'Done, all of it.'}]}}) + '\n',
+                encoding='utf-8')
             for k, payload in (('with', json.dumps({'transcript_path': str(_t)})),
-                               ('without', '{}')):
+                               ('without', '{}'),
+                               ('refused', json.dumps({'transcript_path': str(_tr)}))):
                 _stop_runs[k] = subprocess.run(
                     ['bash', str(ROOT / 'tools' / 'stop-reply-check.sh')], input=payload,
                     capture_output=True, text=True, cwd=str(ROOT), timeout=120)
@@ -841,6 +852,29 @@ def check_gate_channel():
                   and no_path in _runs['without'].stdout + _runs['without'].stderr,
                   f"with: {failure_detail(_runs['with'].stderr, 300)!r}; without: "
                   f"{failure_detail(_runs['without'].stderr, 300)!r}"))
+
+    # A REFUSAL PRINTS ONLY WHAT FAILED (Alex, 2026-11-24). A refused Stop is
+    # the one whose stderr is fed back to the session, and until then it
+    # carried the whole brief list ahead of the failing line: measured here at
+    # 10,899 characters against 773 for the refusal alone. Asserted on the
+    # printed text in both directions (practice: control-asserts-which-failure):
+    # the refusal names what failed and how to get the full rules, and leaves
+    # the list out; a clean Stop, the control, still prints the list.
+    _list_head = '# Practices for the reply gate'
+    _ref = _runs['refused']
+    cases.append(('a refused Stop prints what failed and the full-rules command, '
+                  'and not the whole reply-gate list',
+                  _ref.returncode == 2
+                  and 'The reply gate blocked this turn' in _ref.stderr
+                  and 'precedent_gate.py reply' in _ref.stderr
+                  and _list_head not in _ref.stderr,
+                  f'exit {_ref.returncode}, {len(_ref.stderr)} characters: '
+                  f'{failure_detail(_ref.stderr, 200)!r}'))
+    cases.append(('control: a Stop that is not refused still prints the '
+                  'reply-gate list',
+                  _runs['with'].returncode == 0 and _list_head in _runs['with'].stderr,
+                  f"exit {_runs['with'].returncode}: "
+                  f"{failure_detail(_runs['with'].stderr, 200)!r}"))
 
     # --brief is the per-turn form, and its promise is that it is CHEAP. A
     # regression that printed full Rules there would not fail any case above.
@@ -2436,6 +2470,247 @@ def check_reply_check_keeps_quiet_while_a_batch_runs():
                       'refused, naming it',
                       r11.returncode == 2 and 'agtwo' in r11.stderr,
                       f'exit {r11.returncode}: {r11.stderr[:300]}'))
+
+        # A SHORT NOTE ANSWERS A WAKE (Alex, 2026-11-24, decided: "yes to
+        # 1,2, and 4"). A turn something other than a person started, with
+        # nothing still running, may answer in a few plain lines and no
+        # closing section -- where a source declares `short_note`. The same
+        # transcripts are run against the fixture above, which declares none,
+        # as the control: there the heading is still owed.
+        fx2 = tmp / 'repo-short-note'
+        fx2.mkdir()
+        (fx2 / 'precedent.json').write_text(json.dumps({'sources': [
+            {'level': 'universal', 'name': 'precedent', 'path': '.'}]}),
+            encoding='utf-8')
+        (fx2 / 'reply_check.json').write_text(json.dumps([
+            {'practice': 'fixture-quiet', 'require_heading_matching': 'boildown'},
+            {'practice': 'fixture-quiet',
+             'require_quiet_while_background_runs': {
+                 'why': 'reports once',
+                 'short_note': {'max_lines': 3, 'max_chars': 400}}},
+        ]), encoding='utf-8')
+
+        def run_in(repo, path):
+            return subprocess.run(
+                [sys.executable, str(ROOT / 'tools' / 'precedent_reply_check.py'),
+                 '--repo', str(repo)],
+                input=json.dumps({'transcript_path': str(path)}),
+                capture_output=True, text=True, cwd=str(tmp),
+                env={**os.environ,
+                     'PRECEDENT_USER_CONFIG': str(tmp / 'no-such-config.json')})
+
+        peer = ('A message from another session: here is a finding, tell me '
+                'in a line what you did.')
+        note = 'Recorded it as an open item; nothing for you to do.'
+        t_note = transcript('peer-note.jsonl', [
+            human('carry on'), said('Done.\n\n## Boildown\n- x\n'),
+            wake(peer), said(note)])
+        r12 = run_in(fx2, t_note)
+        cases.append(('a short note answering another session\'s message '
+                      'passes with no closing section',
+                      r12.returncode == 0, f'exit {r12.returncode}: {r12.stderr[:300]}'))
+        r13 = run_in(fx, t_note)
+        cases.append(('control: where no source declares the short note, the '
+                      'same reply still owes its heading',
+                      r13.returncode == 2 and 'boildown' in r13.stderr.lower(),
+                      f'exit {r13.returncode}: {r13.stderr[:300]}'))
+        r14 = run_in(fx2, transcript('person-note.jsonl', [
+            human('what did you do?'), said(note)]))
+        cases.append(('the same short reply to a PERSON still owes the closing '
+                      'section: only a wake earns the note',
+                      r14.returncode == 2 and 'boildown' in r14.stderr.lower(),
+                      f'exit {r14.returncode}: {r14.stderr[:300]}'))
+        r15 = run_in(fx2, transcript('peer-long.jsonl', [
+            human('carry on'), said('Done.\n\n## Boildown\n- x\n'),
+            wake(peer), said('One.\nTwo.\nThree.\nFour.')]))
+        cases.append(('a wake answered at more than the declared lines is a '
+                      'report, and owes the closing section',
+                      r15.returncode == 2 and 'boildown' in r15.stderr.lower(),
+                      f'exit {r15.returncode}: {r15.stderr[:300]}'))
+        r16 = run_in(fx2, transcript('peer-while-running.jsonl', opening + [
+            wake(peer), said(note)]))
+        cases.append(('while a batch still runs, the wait line is still what '
+                      'is owed: the short note does not replace it',
+                      r16.returncode == 2 and 'Output ONE line naming the wait' in r16.stderr,
+                      f'exit {r16.returncode}: {r16.stderr[:300]}'))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    bad_cases = [(n, d) for n, ok, d in cases if not ok]
+    return (not bad_cases, f'{len(cases)} stated cases',
+            '; '.join(f'{n}: {d}' for n, d in bad_cases))
+
+
+def check_turn_start_print_opens_with_what_every_reply_is_refused_without():
+    """The reply gate's turn-start print opens with the few rules every
+    reply is refused without, inside what a session is actually shown.
+
+    2026-11-29, from a consumer: a fresh session had three replies refused
+    in a row for rules that had been printed to it. The print was 12,402
+    bytes, the refusable part started 4,379 bytes in, and the harness showed
+    the session about 2,000 bytes and filed the rest. Alex chose this fix on
+    2026-11-30 (strength: assented): a short core first, and a size the
+    print is held to.
+
+    practice: control-asserts-which-failure -- the real print is read for
+    the block's own heading and for the words the stop hook refuses on; the
+    controls are a source that declares no core (no block, never an empty
+    heading), more core than fits (cut, and the cut said), and a print over
+    its ceiling (said at the end, never at the top).
+    """
+    import contextlib, io
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import precedent_gate as pg
+    import precedent_reply_check as prc
+    cases = []
+    r = subprocess.run([sys.executable, str(ROOT / 'tools' / 'precedent_gate.py'),
+                        'reply', '--brief'], capture_output=True, text=True,
+                       cwd=str(ROOT), timeout=300)
+    out = r.stdout
+    end = out.find('further down')
+    opening = out[:end] if end > 0 else ''
+    cases.append(('the print opens with the core block, ahead of every notice',
+                  out.startswith(pg.CORE_HEADING), out[:200]))
+    cases.append((f'the block ends inside the first {pg.CORE_MAX_BYTES} bytes',
+                  0 < len(opening.encode('utf-8')) + 80 <= pg.CORE_MAX_BYTES,
+                  f'{len(opening.encode("utf-8"))} bytes'))
+    for word in ('Boildown', 'The work of this session is now on:',
+                 "Don't archive this session", "What's blocking",
+                 'states the question'):
+        cases.append((f'the block carries {word!r}', word in opening, opening[-600:]))
+    cases.append(('the full list still follows it',
+                  'Hard requirements' in out[end:], out[end:end + 200]))
+
+    saved = (prc.declared_requirements, pg.main, list(sys.argv))
+    try:
+        prc.declared_requirements = lambda root: (
+            [{'_source': 'a set', 'require_heading_matching': 'x'}], [])
+        cases.append(('CONTROL: no declared core prints no block at all',
+                      pg.core_block(ROOT) == '', pg.core_block(ROOT)[:120]))
+        prc.declared_requirements = lambda root: (
+            [{'_source': 'a set', 'core': f'rule {i} ' + 'word ' * 60}
+             for i in range(12)], [])
+        block = pg.core_block(ROOT)
+        cases.append(('CONTROL: more core than fits is cut inside the limit, and says so',
+                      len(block.encode('utf-8')) <= pg.CORE_MAX_BYTES
+                      and 'more did not fit' in block and 'rule 0 ' in block,
+                      f'{len(block.encode("utf-8"))} bytes: {block[-200:]}'))
+
+        def big():
+            print(pg.CORE_HEADING + '\n' + 'x' * (pg.BRIEF_PRINT_CEILING + 10))
+            return 0
+        pg.main = big
+        sys.argv = ['precedent_gate.py', 'reply', '--brief', pg.POINTER_FLAG]
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            pg._pointer_run()
+        said = buf.getvalue()
+        cases.append(('CONTROL: a print over its ceiling says so, at the end',
+                      said.startswith(pg.CORE_HEADING)
+                      and 'over the' in said[-400:] and 'NOTE: this print is' in said[-400:],
+                      said[-300:]))
+    finally:
+        prc.declared_requirements, pg.main = saved[0], saved[1]
+        sys.argv[:] = saved[2]
+
+    bad = [(c[0], c[2]) for c in cases if not c[1]]
+    check(f'the turn-start print opens with what every reply is refused without '
+          f'({len(cases)} stated cases)',
+          not bad, '; '.join(f"{n} -- {str(d)[:300]}" for n, d in bad))
+
+
+def check_turn_start_rules_are_a_pointer_after_the_first_turn():
+    """The reply gate's per-turn list leaves out, after a session's first
+    turn, every rule it already printed word for word, and says how many.
+
+    2026-11-27, on the repository owner's yes: the list was printed whole at
+    the start of every turn, about 11,000 characters of new text each time.
+    precedent_gate.unchanged_as_pointer() is judged here on planted output,
+    and reply-gate.sh on its wiring.
+
+    practice: control-asserts-which-failure -- the first turn, a turn after
+    a compaction and a transcript nobody can read each print everything (the
+    controls); a later turn leaves the unchanged rules out, and still prints
+    a rule whose text changed, an item that states the container's state,
+    and every line that is not a rule.
+    """
+    import tempfile
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import precedent_gate as pg
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix='precedent-pointer-'))
+    cases = []
+    try:
+        state = tmp / 'state' / 'shown.json'
+
+        def brief(last='- x', archive='one file is only here'):
+            return (
+                'precedent gate: 1 SessionStart guarantee(s) NOT in effect\n'
+                '\n# Practices for the reply gate\n\n'
+                '- **the-boildown** (universal) — every reply ends with it\n'
+                '- **weak-yes** (universal) — do it, and record it\n'
+                '\n## Hard requirements\n\n'
+                '- [universal/precedent] the reply carries a heading\n'
+                '- [universal/precedent] the section is refused when it '
+                'repeats the last reply\'s. The last reply\'s said:\n'
+                f'    {last}\n'
+                '- [universal/precedent] DO NOT SAY "You can archive this '
+                f'session" IN THIS REPLY YET\n    {archive}\n'
+                '- NOT YET LANDED: this checkout: 2 commit(s)\n'
+                '\nFull text: `python3 tools/precedent_gate.py reply`.\n')
+
+        first = pg.unchanged_as_pointer(brief(), state, 0)
+        cases.append(('a session\'s first turn prints everything',
+                      first == brief(), first[-200:]))
+
+        second = pg.unchanged_as_pointer(brief(), state, 0)
+        cases.append(('the next turn leaves out the rules already printed, '
+                      'and says how many',
+                      '**the-boildown**' not in second and '**weak-yes**' not in second
+                      and 'the reply carries a heading' not in second
+                      and '4 reply rule(s) printed earlier' in second
+                      and 'reply --brief' in second, second))
+        cases.append(('...and still prints what is not a rule: the session '
+                      'warning and what is not yet landed',
+                      'SessionStart guarantee(s) NOT in effect' in second
+                      and 'NOT YET LANDED' in second, second))
+        cases.append(('...and the item that states what this container '
+                      'holds, unchanged or not',
+                      'DO NOT SAY' in second and 'one file is only here' in second,
+                      second))
+
+        third = pg.unchanged_as_pointer(brief(last='- y'), state, 0)
+        cases.append(('a requirement whose text changed is printed again, '
+                      'and only that one',
+                      'The last reply\'s said:' in third and '    - y' in third
+                      and '**weak-yes**' not in third
+                      and '3 reply rule(s) printed earlier' in third, third))
+
+        after = pg.unchanged_as_pointer(brief(last='- y'), state, 1)
+        cases.append(('CONTROL: after a compaction everything prints again',
+                      after == brief(last='- y'), after[-200:]))
+
+        blind = pg.unchanged_as_pointer(brief(last='- y'), state, None)
+        cases.append(('CONTROL: a transcript that cannot be read prints '
+                      'everything, and leaves the record alone',
+                      blind == brief(last='- y')
+                      and json.loads(state.read_text())['compactions'] == 1, blind[-200:]))
+
+        t = tmp / 't.jsonl'
+        t.write_text(json.dumps({'type': 'user', 'message': {
+            'role': 'user', 'content': 'hi'}}) + '\n' + json.dumps({
+                'type': 'user', 'isCompactSummary': True, 'message': {
+                    'role': 'user', 'content': 'summary'}}) + '\n', encoding='utf-8')
+        cases.append(('a compaction is counted from the transcript, and a '
+                      'missing transcript is "cannot tell", never zero',
+                      pg._compactions(t) == 1 and pg._compactions(tmp / 'no.jsonl') is None,
+                      f'{pg._compactions(t)!r}, {pg._compactions(tmp / "no.jsonl")!r}'))
+
+        hook = (ROOT / 'tools' / 'reply-gate.sh').read_text(encoding='utf-8')
+        stop = (ROOT / 'tools' / 'stop-reply-check.sh').read_text(encoding='utf-8')
+        cases.append(('the turn-start hook asks for the pointer form, and the '
+                      'stop hook does not',
+                      'reply --brief ' + pg.POINTER_FLAG in hook
+                      and pg.POINTER_FLAG not in stop, ''))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -4609,6 +4884,50 @@ def check_publish_gate_passes_the_branch_cleanup_page():
                 os.environ['PRECEDENT_GENERATED_PAGES'] = saved
     bad = [n for n, ok in cases if not ok]
     check(f'the publish gate passes the branch-cleanup page ({len(cases)} stated cases)',
+          not bad, '; '.join(bad))
+
+
+def check_coordinator_tools_hold_their_cases():
+    """The coordinator arrangement's two tools pass their own stated cases,
+    and the starter handover file is one they can read.
+
+    WHY. 2026-12-01, the first project to move onto coordinator-setup: the
+    seat was left empty with workers running, rules of the person's were
+    shown as calls made while they were away, calls with no time were shown
+    as new, and the page could not be published. Each is now a case in
+    tools/coordination_open_check.py or tools/coordination_status.py, and
+    nothing in the suite ran either tool's cases. Planted: both self-tests;
+    the starter file counted section by section; the starter's page built
+    and passed by the publish gate, through the tool's own note."""
+    import tempfile
+    cases = []
+    for tool in ('coordination_open_check.py', 'coordination_status.py'):
+        r = subprocess.run([sys.executable, f'tools/{tool}', '--self-test'],
+                           capture_output=True, text=True, cwd=str(ROOT))
+        cases.append((f'{tool} passes its own cases',
+                      r.returncode == 0 and 'self-test' in r.stdout))
+    starter = 'templates/coordinator/COORDINATION.md'
+    r = subprocess.run([sys.executable, 'tools/coordination_open_check.py', '--file',
+                        starter, '--count'], capture_output=True, text=True, cwd=str(ROOT))
+    cases.append(('the starter file is counted, and holds no entry of its own',
+                  r.returncode == 0 and r.stdout.count('| 0 |') == 9))
+    with tempfile.TemporaryDirectory() as td:
+        page = pathlib.Path(td) / 'needs-you.html'
+        env = dict(os.environ, PRECEDENT_GENERATED_PAGES=str(pathlib.Path(td) / 'ledger.json'))
+        r = subprocess.run([sys.executable, 'tools/coordination_status.py', '--file', starter,
+                            '--page', str(page), '--own-size', '0', '--first-turn'],
+                           capture_output=True, text=True, cwd=str(ROOT), env=env)
+        cases.append(('a size of 0 is unread, for the size and for the first turn',
+                      r.stdout.count('unknown of') == 2 and r.returncode == 1))
+        g = subprocess.run(
+            [sys.executable, '-c',
+             'import sys; sys.path.insert(0, "tools"); import artifact_publish_gate as g; '
+             'sys.exit(1 if g.check([sys.argv[1]], [], g.ROOT) else 0)', str(page)],
+            capture_output=True, text=True, cwd=str(ROOT), env=env)
+        cases.append(("the starter's page, as the tool wrote and noted it, passes "
+                      'the publish gate', page.is_file() and g.returncode == 0))
+    bad = [n for n, ok in cases if not ok]
+    check(f"the coordinator's tools hold their stated cases ({len(cases)} stated cases)",
           not bad, '; '.join(bad))
 
 

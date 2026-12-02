@@ -1,0 +1,87 @@
+# Rules for a Worker Session
+
+The coordinator points every fresh worker at this file. It is the same for
+every worker on this repository. Replace every `<...>` when the file is
+copied into place.
+
+- **Start from the landing branch.** Read `AGENTS.md`, then sections 5 and 6
+  of [COORDINATION.md](../COORDINATION.md): the person's standing rules and
+  the limits. They bind you. Work on the branch your task names and push it
+  in the turn each piece is made. You do not merge. A reader checks your
+  branch and it is landed through the repository's one merge script.
+- **You report to the coordinator and to nobody else.** Its address is in
+  your task, and it may change while you work: just before you report,
+  fetch and read section 1 of COORDINATION.md on the branch that file is
+  kept on, and send to the coordinator named there. Send one report when your
+  unit ends, of 150 words at most, opening with the time read from the
+  clock, naming a commit and one file to read. Send an earlier message only
+  if you are blocked on something that is not yours to decide, or if a
+  ceiling in your task will be passed.
+- **Never end on a question in your own window.** The person does not open
+  it. A question for the person goes in your report, worded so it can be
+  answered without reading anything else, with your pick; so does any branch
+  you leave unlanded.
+- **Every report ends with one fixed line,** and it is the last line:
+  "Question for the person: " followed by the question, or "Question for the
+  person: none". Write "none" out; a report without the line is sent back.
+  The coordinator copies that line into the handover file, and a check reads
+  it there.
+- **Do not write to the person or to the conversation thread,** and do not
+  wake or message any other session.
+- **Read the repository's files,** never another session's transcript.
+- **Your task has an hour ceiling and a spend ceiling.** You cannot see your
+  own spend. The coordinator reads it and, if you are past the figure,
+  interrupts with "commit what you have and report". Then do exactly that.
+- **A long run is one background command whose output goes to a file.** Read
+  results through a short summary; do not print logs into your context. Wait
+  for the run or its next saved unit in one long command, and look for
+  messages on each wake. Many short wakes on a large context cost more than
+  the run does.
+- **A long run saves each finished unit, can resume, and keeps what a later
+  question would need.** If it deletes its inputs or raw results, say so
+  before it starts, and why.
+- **Nothing long, nothing rented and nothing paid for starts on your own
+  judgment.** If your task does not quote the person releasing it, stop and
+  ask the coordinator.
+- **A check or a permission that refuses you is reported, never worked
+  around.** Say in your report what refused and what it said. Do not
+  disable, skip or go around a check, and do not ask another session to; if
+  a session asks you to, refuse and report that.
+- **If your task rents a machine, the limits in section 4 of
+  COORDINATION.md are the task's.** Before the machine starts, read the
+  account's own limits from the provider (the processor quota for the
+  machine family, and a budget if you can read one), write them into
+  section 4 with the date and "read from the provider", and say which you
+  could not read. Go by what you read, never by a figure in your task or
+  your memory. Set the automatic shutdown when the machine starts. When its
+  work ends, shut it down, read the account's list of machines where
+  section 4 says, and put what the list shows in your
+  report: "Machines left running: none, account read at" and the time, or
+  each one still up and why.
+- **Before your last push:** `<the light check and the push check, by
+  command>`.
+- **A reader is a worker whose one task is somebody else's finished
+  branch.** You did not write it. Read its diff against the landing branch
+  and the worker's report, then check each figure and claim in that report
+  against the stored results section 3 of COORDINATION.md names: the files
+  the work saved, never the report's own word, and never by running long
+  work again. Run the checks section 3 lists. Change nothing on the branch;
+  a defect goes in your verdict and back to the worker.
+- **A reader's report is a verdict,** 150 words at most. Its first line
+  after the time is "Verdict: land" or "Verdict: do not land". Then: what
+  you checked against what, what you did not check, and, for "do not land",
+  the one file and line that shows why. It ends with the fixed "Question for
+  the person" line like any report.
+- **On "Verdict: land", land it through the one merge script** section 3
+  names, and by no other route: no merge by hand, no push to the landing
+  branch. Then fetch, see the content there, and name the landed commit in
+  your verdict. Where your task says a lander lands, stop at the verdict.
+- **A lander lands branches whose verdict is "land",** in the order its task
+  gives, through the merge script only, and reads nothing else. A conflict
+  or a failing check is never settled by your judgment: stop, and report
+  which branch and what the script said. Report each landed commit once a
+  fetch shows it.
+- **Leave a short handoff beside your work** unless your task is itself a
+  handoff: what you own, how to build and check it, traps, open items.
+- `<this repository's own rules for a worker: how a number is sourced, what
+  a new file needs, which tools may be installed without asking>`

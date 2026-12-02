@@ -2116,11 +2116,12 @@ _SPEC_SHAPE_RE = re.compile(r'^## The Shape\n.*?^```\n---\n(.*?)\n---\n', re.S |
        'never a refusal: an old practice is tidied, never stopped '
        '(practice: format-rules-grandfather).',
        advisory=True,
+       # Never refused: Morgan, 2026-10-05.
        advisory_term={'term': 'permanent',
                       'why': 'field order is a shape rule: a practice out '
                              'of order loads and works exactly the same, so '
                              'it is tidied by the commit hook and Update '
-                             'Vendors, never refused (Morgan, 2026-10-05)'},
+                             'Vendors, never refused'},
        practice_backed=False, binds_publishers=True,
        selects_on=('practices/*.md', 'spec/PRACTICE_FORMAT.md',
                    'tools/frontmatter_yaml.py'))
@@ -4589,6 +4590,365 @@ _GENERATED_SPANS = re.compile(
     r'|<!--\s*BEGIN GENERATED.*?END GENERATED[^>]*-->', re.S)
 
 
+# record-not-instruction: the two shapes a piece of the record takes when it
+# leaks into an instruction. A capitalised name (optionally "A. B", or
+# "X, relayed by Y") and then a date; and a history opener and then a date.
+_RECORD_STAMP_RE = re.compile(
+    r"\b[A-Z][a-z]+(?: [A-Z]\.)?(?: [A-Z][a-z]+)?(?:, relayed by [A-Z][a-z]+)?"
+    r", 20\d\d-\d\d-\d\d\b"
+    r"|\(strength: (?:decided|assented)\)"
+    r"|\b(?:Until|Since|Before|As of|Rewritten|Retired|Added|Changed|Moved|"
+    r"Found|Fixed|Split|Renamed) 20\d\d-\d\d-\d\d\b"
+    # The same openers mid-sentence. Two are left out in lower case because
+    # there they are mostly content: "as of <date>" is how a fact about the
+    # outside world carries its date (practice: volatile-rules-carry-dates),
+    # and "before <date>" is usually a cutoff a check applies.
+    r"|\b(?:until|since|rewritten|retired|added|changed|moved|found|fixed|"
+    r"split|renamed) 20\d\d-\d\d-\d\d\b")
+_INSTRUCTIONS_FILES = ('AGENTS.md', 'CLAUDE.md', 'GEMINI.md')
+_TEMPLATE_TEXT = ('.md', '.template', '.sh', '.txt', '.json', '.yml', '.yaml', '.py')
+
+
+def _record_stamps(root):
+    """-> [(rel, line number, the stamp)] for every piece of the record
+    found in an instruction under `root`: the hand-written part of an
+    instructions file, an active practice's `## Rule` and `## Detail`, any
+    text file
+    under templates/, and a message a tool can print
+    (_record_stamps_printed). Generated blocks are blanked, never matched
+    by hand (generated_blocks.blank)."""
+    found = []
+
+    def scan(rel, text):
+        for n, line in enumerate(text.split('\n'), 1):
+            for m in _RECORD_STAMP_RE.finditer(line):
+                found.append((rel, n, m.group(0)))
+
+    for name in _INSTRUCTIONS_FILES:
+        f = root / name
+        if f.is_file():
+            scan(name, generated_blocks.blank(
+                f.read_text(encoding='utf-8', errors='ignore')))
+    for d in ('practices', 'local/practices'):
+        for f in sorted((root / d).glob('*.md')) if (root / d).is_dir() else ():
+            text = f.read_text(encoding='utf-8', errors='ignore')
+            if not re.search(r'^status:\s*"?active', text, re.M):
+                continue
+            lines = text.split('\n')
+            inrule = False
+            for n, line in enumerate(lines, 1):
+                if line.startswith('## '):
+                    inrule = line.strip() in ('## Rule', '## Detail')
+                    continue
+                if inrule:
+                    for m in _RECORD_STAMP_RE.finditer(line):
+                        found.append((f'{d}/{f.name}', n, m.group(0)))
+    tdir = root / 'templates'
+    if tdir.is_dir():
+        for f in sorted(tdir.rglob('*')):
+            if f.is_file() and f.name.endswith(_TEMPLATE_TEXT):
+                text = f.read_text(encoding='utf-8', errors='ignore')
+                if f.suffix == '.md' and '<!--record-doc-->' in text[:2048]:
+                    # A dated record by its own declaration, the marker
+                    # doc_lint.is_record_doc reads: a ledger's dates are its
+                    # content, so it is the record, wherever it sits.
+                    continue
+                if f.suffix == '.md' and re.search(r'^## Rule\s*$', text, re.M):
+                    # A starter practice a new set is created with: its
+                    # Story and approval line are the record there as in
+                    # any practice, so only its Rule is read.
+                    m = re.search(r'^## Rule\s*$(.*?)(?=^## |\Z)', text, re.S | re.M)
+                    head = text[:m.start(1)].count('\n')
+                    text = '\n' * head + m.group(1)
+                scan(f.relative_to(root).as_posix(), text)
+    found.extend(_record_stamps_printed(root))
+    found.extend(_record_stamps_documents(root))
+    found.extend(_record_bare_dates(root))
+    return found
+
+
+# A date standing on its own in an instruction is nearly always the record:
+# "(2026-10-20)" after a sentence, "first run, 2026-09-21: ...", "measured
+# 2026-09-26". The date that IS content says what kind it is, and those
+# forms pass: a fact about the outside world carries "as of" or "verified"
+# (practice: volatile-rules-carry-dates), a cutoff carries "before", "after"
+# or "from", an example of a format sits in a code span or a fence, and a
+# file name or a link target may hold any date.
+_BARE_DATE_RE = re.compile(
+    r'(?<![\w/-])20\d\d-\d\d-\d\d(?![\w-]*\.(?:md|json|docx|py))')
+_BARE_DATE_HINT = (' on its own (an outside fact carries its date as "as of" '
+                   'or "verified", a cutoff as "before", "after" or "from", '
+                   'an example sits in a code span)')
+
+
+def _without_dated_content(text):
+    """`text` with every place a date is content blanked, line count kept."""
+    text = re.sub(r'```.*?```', lambda m: '\n' * m.group(0).count('\n'),
+                  text, flags=re.S)
+    text = re.sub(r'\]\([^)\n]*\)', '](L)', text)
+    text = re.sub(r'`[^`\n]*`', '`C`', text)
+    text = re.sub(r'[\w./-]*20\d\d-\d\d-\d\d-[\w./-]+', 'F', text)
+    return re.sub(r'(?i)\b(?:as of|verified|before|after|from)\s+'
+                  r'20\d\d-\d\d-\d\d', 'K', text)
+
+
+def _record_bare_dates(root):
+    """-> [(rel, line number, the date and a hint)] for every date standing
+    on its own in an active practice's `## Rule` or `## Detail`, or in a
+    Markdown document at the root or under documentation/. The documents
+    passed over are the ones _record_stamps_documents passes over; a
+    document's front matter is not read."""
+    found = []
+    for d in ('practices', 'local/practices'):
+        for f in sorted((root / d).glob('*.md')) if (root / d).is_dir() else ():
+            text = f.read_text(encoding='utf-8', errors='ignore')
+            if not re.search(r'^status:\s*"?active', text, re.M):
+                continue
+            for name in ('Rule', 'Detail'):
+                m = re.search(r'^## %s\s*$(.*?)(?=^## |\Z)' % name, text,
+                              re.S | re.M)
+                if not m:
+                    continue
+                first = text[:m.start(1)].count('\n') + 1
+                for n, line in enumerate(
+                        _without_dated_content(m.group(1)).split('\n'), first):
+                    for hit in _BARE_DATE_RE.finditer(line):
+                        found.append((f'{d}/{f.name}', n,
+                                      hit.group(0) + _BARE_DATE_HINT))
+    docs = sorted(root.glob('*.md'))
+    if (root / 'documentation').is_dir():
+        docs += sorted((root / 'documentation').rglob('*.md'))
+    for f in docs:
+        # The What's New log is a dated log by its own practice (whats-new):
+        # every entry opens with its day.
+        if not f.is_file() or f.name == 'WHATS_NEW.md':
+            continue
+        text = f.read_text(encoding='utf-8', errors='ignore')
+        head = text[:2048]
+        if '<!--record-doc-->' in head or re.search(
+                r'\A---\n(?:.*\n)*?generated_by:', head):
+            continue
+        fm = re.match(r'\A---\n.*?\n---\n', text, re.S)
+        if fm:
+            text = '\n' * fm.group(0).count('\n') + text[fm.end():]
+        rel = f.relative_to(root).as_posix()
+        for n, line in enumerate(_without_dated_content(
+                generated_blocks.blank(text)).split('\n'), 1):
+            for hit in _BARE_DATE_RE.finditer(line):
+                found.append((rel, n, hit.group(0) + _BARE_DATE_HINT))
+    return found
+
+
+def _record_stamps_documents(root):
+    """-> [(rel, line number, the stamp)] for every piece of the record in
+    a document a person or a session is sent to in order to install, set up
+    or use the repository: the Markdown files at its root and under
+    documentation/. An instructions file is read by _record_stamps itself.
+    Passed over: a file a tool generates whole (its front matter names
+    generated_by), a file that declares itself a dated record with the
+    record-doc marker, and generated blocks inside a hand-written file."""
+    found = []
+    docs = sorted(root.glob('*.md'))
+    if (root / 'documentation').is_dir():
+        docs += sorted((root / 'documentation').rglob('*.md'))
+    for f in docs:
+        if f.name in _INSTRUCTIONS_FILES or not f.is_file():
+            continue
+        text = f.read_text(encoding='utf-8', errors='ignore')
+        head = text[:2048]
+        if '<!--record-doc-->' in head or re.search(
+                r'\A---\n(?:.*\n)*?generated_by:', head):
+            continue
+        rel = f.relative_to(root).as_posix()
+        for n, line in enumerate(generated_blocks.blank(text).split('\n'), 1):
+            for m in _RECORD_STAMP_RE.finditer(line):
+                found.append((rel, n, m.group(0)))
+    return found
+
+
+# What marks a string in a tool as the record on purpose: an approval line a
+# tool writes into `approved_by:`, a Story it writes into an open item, a
+# table of who approved what. The comment sits on the statement holding the
+# string, or in the three lines above it.
+RECORD_MARKER = 'record-not-instruction: the record'
+_RECORD_MARKER_ABOVE = 3
+_PRINTED_RULES_FILE = 'reply_check.json'
+
+
+def _record_stamps_printed(root):
+    """-> [(rel, line number, the stamp)] for every piece of the record in
+    a message a tool can print: a string in a script directly under tools/
+    (a .py file's string literals other than docstrings; a .sh file's lines
+    that are not comments), and every value in reply_check.json outside a
+    key that opens with an underscore.
+
+    A string is passed over when the line of it holding the stamp is itself
+    a comment in code the tool emits (it opens with // or #), and when its
+    statement carries RECORD_MARKER. Tests are not read: their fixtures
+    plant stamps on purpose."""
+    found = []
+    tdir = root / 'tools'
+    for f in sorted(tdir.glob('*')) if tdir.is_dir() else ():
+        if not f.is_file() or f.name in ('verify_harness.py',) \
+                or f.name.startswith('test_'):
+            continue
+        rel = f.relative_to(root).as_posix()
+        if f.suffix == '.sh':
+            for n, line in enumerate(f.read_text(
+                    encoding='utf-8', errors='ignore').split('\n'), 1):
+                if not line.lstrip().startswith('#'):
+                    for m in _RECORD_STAMP_RE.finditer(line):
+                        found.append((rel, n, m.group(0)))
+            continue
+        if f.suffix != '.py':
+            continue
+        src = f.read_text(encoding='utf-8', errors='ignore')
+        if not _RECORD_STAMP_RE.search(src):
+            continue                       # nothing to find: skip the parse
+        try:
+            tree = ast.parse(src)
+        except SyntaxError:
+            continue
+        lines = src.split('\n')
+        docstrings = set()
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Module, ast.FunctionDef, ast.ClassDef,
+                                 ast.AsyncFunctionDef)):
+                b = node.body
+                if b and isinstance(b[0], ast.Expr) \
+                        and isinstance(b[0].value, ast.Constant) \
+                        and isinstance(b[0].value.value, str):
+                    docstrings.add(id(b[0].value))
+
+        def visit(node, stmt):
+            if isinstance(node, ast.stmt):
+                stmt = node
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) \
+                    and id(node) not in docstrings:
+                marked = None
+                for vline in node.value.split('\n'):
+                    if vline.lstrip().startswith(('//', '#')):
+                        continue
+                    for m in _RECORD_STAMP_RE.finditer(vline):
+                        if marked is None:
+                            lo = max(0, (stmt.lineno if stmt else node.lineno)
+                                     - 1 - _RECORD_MARKER_ABOVE)
+                            hi = (stmt.end_lineno if stmt else node.end_lineno)
+                            marked = any(RECORD_MARKER in l for l in lines[lo:hi])
+                        if not marked:
+                            found.append((rel, node.lineno, m.group(0)))
+            for child in ast.iter_child_nodes(node):
+                visit(child, stmt)
+        visit(tree, None)
+    f = root / _PRINTED_RULES_FILE
+    if f.is_file():
+        try:
+            rules = json.loads(f.read_text(encoding='utf-8'))
+        except ValueError:
+            rules = None
+
+        def walk(o, n):
+            if isinstance(o, dict):
+                for k, v in o.items():
+                    if not str(k).startswith('_'):
+                        walk(v, n)
+            elif isinstance(o, list):
+                for v in o:
+                    walk(v, n)
+            elif isinstance(o, str):
+                for m in _RECORD_STAMP_RE.finditer(o):
+                    found.append((_PRINTED_RULES_FILE, n, m.group(0)))
+        for n, rule in enumerate(rules if isinstance(rules, list) else (), 1):
+            walk(rule, n)
+    return found
+
+
+RECORD_BASELINE_KEY = 'record_in_instructions_before_the_rule'
+
+
+@check('record-not-instruction', 'tree',
+       'no instruction gains a piece of the record: the hand-written part '
+       'of an instructions file, an active practice\'s Rule and Detail, every text '
+       'file under templates/, every Markdown document at the root and '
+       'under documentation/, every string a script directly under tools/ '
+       'can print and every reason in reply_check.json carry no "Name, '
+       'date" stamp, no "(strength: ...)" marker and no dated history '
+       'opener beyond the count precedent.json records for that file from '
+       'before the rule; and a practice\'s Rule and Detail and those '
+       'documents carry no date standing on its own',
+       'a name with no date beside it, history told without a date, a '
+       'lower-case "as of <date>" (how an outside-world fact carries its '
+       'date) or "before <date>" (usually a cutoff), a template that '
+       'declares itself a dated record with the record-doc marker, a '
+       'document with that marker or generated whole by a tool, a document '
+       'under spec/ or todo/, a practice\'s Why, Story and Install, a tool\'s comments '
+       'and docstrings, a string a tool marks as the record it writes (an '
+       'approval line, a Story), a message a test or a script in a '
+       'subdirectory of tools/ prints, a registry other than '
+       'reply_check.json, and a stamp that replaces another in a file whose '
+       'count does not rise',
+       selects_on=('AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'practices/**/*.md',
+                   'local/practices/**/*.md', 'templates/**', 'precedent.json',
+                   'tools/*.py', 'tools/*.sh', 'reply_check.json',
+                   '*.md', 'documentation/**/*.md'))
+def _record_not_instruction(ctx):
+    # WHY (Alex, 2026-11-25): the instructions file here opened by naming
+    # whose sign-off a merge did not need, relayed by whom and on what date.
+    # Checks required the citations and nothing kept them out of what a
+    # session is told to follow or what ships to other repositories.
+    #
+    # A COUNT PER FILE, NEVER A WARNING. On the day it landed there were 3
+    # stamps in AGENTS.md, 9 in 7 Rules and 56 in 35 template files. A
+    # check that only warned would have let more in while those were
+    # cleaned, and the harness holds an unplanted tree to no findings at
+    # all. So precedent.json records each file's count from before the
+    # rule; a file may fall below its count and never rise above it, and a
+    # file not listed may carry none. Cleaning a file means lowering or
+    # removing its entry in the same commit.
+    #
+    # A repository that declares no such list is skipped, with the remedy:
+    # a practice set receives this check with the engine, and its own
+    # stamps are its own to count before the check can hold it to them.
+    try:
+        declared = json.loads((ROOT / 'precedent.json').read_text(
+            encoding='utf-8')).get(RECORD_BASELINE_KEY)
+    except (OSError, ValueError):
+        declared = None
+    if not isinstance(declared, dict):
+        raise NotApplicable(
+            f'precedent.json declares no {RECORD_BASELINE_KEY!r}. Add it as '
+            f'{{}} to hold this repository to none, or with each file\'s '
+            f'present count to hold it to no more')
+    vendored = _vendored_trees()
+    by_file = {}
+    for rel, n, stamp in _record_stamps(ROOT):
+        if not rel.startswith(vendored):
+            by_file.setdefault(rel, []).append((n, stamp))
+    out = []
+    for rel, hits in sorted(by_file.items()):
+        allowed = declared.get(rel, 0) if isinstance(declared.get(rel, 0), int) else 0
+        if len(hits) > allowed:
+            n, stamp = hits[-1]
+            out.append(Finding(
+                f'{rel}:{n}',
+                f'{len(hits)} piece(s) of the record in this instruction, '
+                f'and {allowed} recorded from before the rule -- the last is '
+                f'{stamp!r}. Say the rule by role, and leave who and when to '
+                f'the approval line, the Story or the commit', path=rel))
+    for rel, allowed in sorted(declared.items()):
+        if rel.startswith('_') or not isinstance(allowed, int):
+            continue
+        have = len(by_file.get(rel, ()))
+        if have < allowed:
+            out.append(Finding(
+                'precedent.json',
+                f'{RECORD_BASELINE_KEY} allows {rel} {allowed} and it now '
+                f'has {have}: lower the entry to {have}'
+                + (', or remove it' if not have else '')
+                + ', so the count cannot drift back up', path='precedent.json'))
+    return out
+
+
 @check('shared-index-is-a-directory', 'change',
        'a change that adds rows to a hand-written Markdown table already '
        f'{SHARED_INDEX_ROWS} rows long is told the file can be kept as a '
@@ -4793,6 +5153,11 @@ def _practice_is_reachable(ctx):
     # matched the ordinary English word "install" anywhere in the file and
     # called the practice reachable when nothing indexed it.
     named = set(re.findall(r'^\s+([a-z0-9][a-z0-9-]*) \u2014 ', instructions, re.M))
+    # A spoken command's line leads with its words: `  "Drop it": park-it
+    # \u2014 ...` (build_views.SPOKEN_INDEX_HEAD, 2026-11-25). Without this
+    # a command reachable only through the index read as reachable nowhere.
+    named |= set(re.findall(r'^\s+"[^\n]*?": ([a-z0-9][a-z0-9-]*) \u2014 ',
+                            instructions, re.M))
     named |= set(re.findall(r'^\*\*([a-z0-9][a-z0-9-]*)\.\*\*', instructions, re.M))
 
     # THE FIFTH CHANNEL, and why it is judged structurally rather than by
@@ -5829,7 +6194,7 @@ DOGFOODED_HOOKS_MATCH_TEMPLATE = (
        'a hook this repo deliberately customizes (session-start.sh, '
        'which carries real repo-specific content and is correctly not in '
        'the list; reply-gate.sh and the two stop hooks were listed here '
-       'too until 2026-10-17, but they were drifted hand copies of the '
+       'once, but they were drifted hand copies of the '
        'engine scripts, not customizations, and are stubs now); an engine '
        'hook stub left off the list; whether either copy is actually '
        'correct, only that the two agree',
@@ -6469,7 +6834,7 @@ def _declared_sources_are_cloned(ctx):
         f'session-start step clones them (looked in: {looked}). A fresh '
         f'container will not have them, so their practices are not in force '
         f'and the loader block reads as drifted. The clone step is in '
-        f'templates/bootstrap.sh since 2026-09-26: take Update Vendors, or '
+        f'templates/bootstrap.sh: take Update Vendors, or '
         f'add its "Clone every shared practice set" block to tools/bootstrap.sh')]
 
 
@@ -6697,8 +7062,13 @@ def _declared_repo_spelling(ctx):
                    or {}).get('repo')
         except (OSError, ValueError, AttributeError):
             continue
-        want = str(e['repo']).strip()
-        if rec and rid.same_repo(rec, want) and rec != want:
+        # A name-only declaration ("repo": "some-set") is a spelling, never
+        # an address: the manifest's full URL is right, and telling a session
+        # to replace it with the bare name broke the freshness check for
+        # that set (2026-11-15 to 2026-11-28, in a consumer).
+        want = rid.declared_spelling(rec, declared=[str(e['repo']).strip()]) \
+            if rec else ''
+        if rec and rid.same_repo(rec, want) and rec != want:  # repo-name-compare: ok -- the spelling itself is the question
             out.append(Finding(
                 f'process/manifest_{e["name"]}.json',
                 f'records {rec}, and precedent.json declares the same '
@@ -6800,7 +7170,7 @@ def _no_hardcoded_git_identity(ctx):
        'ships, uses a YAML merge key (`<<: *name`) -- GitHub\'s own '
        'workflow parser rejects it, and a workflow it refuses to parse '
        'does not fail, it never runs. Plain anchors and aliases are fine: '
-       'GitHub has supported them since 2025-09-18',
+       'GitHub supports them (as of 2025-09-18)',
        'everything else GitHub\'s parser is stricter about than PyYAML is. '
        'This tests the one divergence known to cost a workflow; it is not a '
        'reimplementation of GitHub\'s schema, and a file that clears it can '
@@ -7754,7 +8124,7 @@ def _one_python(ctx):
        'which in a container is UTC and in a record is unrecoverable. And '
        'the ENGINE\'s fallback zone is the SAME string in both engine files '
        'that hold it: the time engine and the commit hook\'s script in '
-       'tools/ (the hook files themselves are stubs since 2026-10-07)',
+       'tools/ (the hook files themselves are stubs)',
        'a stamp that carries an offset but the WRONG one -- a zone declared '
        'incorrectly in somebody\'s identity.json is a true statement about a '
        'false fact, and nothing mechanical can tell where a person actually '
@@ -9259,6 +9629,31 @@ def _vocabulary_reaches_the_consumer(ctx):
     # No MANIFEST.json, or a practice it does not list: today's rule.
     levels = _manifest_levels(ctx.root)
 
+    # WHAT ANOTHER PRACTICE HERE SHIPS REACHES THE CONSUMER TOO. Every
+    # practice in this directory that travels takes its `ships:` paths with
+    # it, so a command practice naming a script a sibling ships points at a
+    # file that is there. Until this was read, administrator-requests was
+    # refused for naming the script coordinator-setup ships, and the two
+    # ways past were both wrong: the engine list (practice-carries-its-files
+    # refuses a file that is both shipped and an engine file) or a second
+    # `ships:` of the same path. A sibling that does not travel -- withheld
+    # by scope, or no longer in force -- ships nothing anywhere.
+    sibling_ships = set()
+    for other in sorted(practices_dir.glob('*.md')):
+        otext = other.read_text(encoding='utf-8', errors='replace')
+        oscope = _re.search(r'^scope:\s*(\S+)', otext, _re.M)
+        if oscope and oscope.group(1).strip().strip('"') == _bv.ENGINE_DEV_SCOPE:
+            continue
+        ostatus = _re.search(r'^status:\s*"?([\w-]+)', otext, _re.M)
+        if ostatus and ostatus.group(1) != 'active':
+            continue
+        oships = _re.search(r'^ships:\s*(\[.*\])\s*$', otext, _re.M)
+        try:
+            sibling_ships |= {pathlib.PurePosixPath(q).name
+                              for q in json.loads(oships.group(1))} if oships else set()
+        except (ValueError, TypeError):
+            pass
+
     findings = []
     for path, text in command_practices:
         slug = path.stem
@@ -9307,13 +9702,16 @@ def _vocabulary_reaches_the_consumer(ctx):
                 continue
             if script in NEVER_VENDORED or script in consumer:
                 continue
+            if script in sibling_ships:
+                continue
             findings.append(Finding(
                 f'practices/{slug}.md',
                 f'declares a standing command and names tools/{script}, '
                 f'which is in neither ENGINE_FILES nor '
                 f'CONSUMER_ENGINE_FILES -- a repo that vendors the engine '
                 f'gets the practice and not the script it points at. Add '
-                f'it to the engine file list; or, if it genuinely only '
+                f'it to the engine file list, or to the `ships:` of the '
+                f'practice it belongs to; or, if it genuinely only '
                 f'runs upstream, add it to this check\'s UPSTREAM_ONLY '
                 f'with the reason, so the exception is visible.'))
     return findings
@@ -9557,6 +9955,7 @@ def _set_names_in_strings(path, wanted, set_only, names):
 # Names the engine keeps on purpose though a set also uses them, each with
 # the words that kept it (spec/ENFORCEMENT_LIVES_WITH_ITS_PRACTICE_PLAN.md,
 # part 4). A new entry needs the person's words, as these have.
+# record-not-instruction: the record -- the approval beside each kept name.
 _SET_NAMES_KEPT = {
     'go-merge': 'Morgan, 2026-10-16: a name BestPractice itself retired, '
                 'used by the tests of retirement',
@@ -11509,6 +11908,19 @@ def _rename_updates_links(ctx):
         lines = text.splitlines()
         in_story = _story_mask(lines) if rel.endswith('.md') else [False] * len(lines)
         in_generated_mask = generated_blocks.mask(lines)
+        # WHAT THE TOOLING WROTE ABOUT THE OLD PATH IS NOT A LINK TO IT
+        # (2026-11-29, a consumer renaming one document: refused at landing
+        # twice, then twice more). Two records are written by the engine
+        # itself and name a path as it was when they were written. A fact
+        # in a gate's ledger is keyed by the document it was taken from; it
+        # is derived state, the gate drops it the next time it saves, and a
+        # job recalculating the trunk writes it straight back while the
+        # rename waits to land. And a failure item an unattended job files
+        # quotes the finding that refused the landing, old path included,
+        # so the record of the refusal refused the fix until it was closed
+        # by hand. The prose of that item is still read: only its quoted
+        # finding is spared.
+        quoted_finding = _failure_item_quote_mask(rel, text, lines)
         for k, old, new_path in here:
             moved = moved_by_old[old]
             for i, (line, in_generated) in enumerate(zip(lines, in_generated_mask), 1):
@@ -11521,7 +11933,9 @@ def _rename_updates_links(ctx):
                 # hand-written half of the same document must still be
                 # repointed, and usually is the thing that most needs to be.
                 # Either marker style counts (tools/generated_blocks.py).
-                if in_generated:
+                if in_generated or quoted_finding[i - 1]:
+                    continue
+                if rel.endswith('.jsonl') and old in line and _is_ledger_fact(line):
                     continue
                 # A permalink pinned to a commit names the file as it was at
                 # that commit, which is the right way to cite a file that no
@@ -12736,7 +13150,7 @@ def _shallow_boundary_commits():
        'whether a referenced row is actually CORRECT -- the right verdict '
        'per member, not a rubber-stamped one -- only that a complete row '
        'exists for every commit that changed a member, the "any marked date without a '
-       'complete ledger row fails" half of the practice, added 2026-09-05 '
+       'complete ledger row fails" half of the practice, added '
        'after a routing-audit run found the ledger itself had no audit. '
        'Enforcing; the 2026-09-05 advisory downgrade was lifted 2026-09-06 '
        'once the CI substitution above was root-caused.')
@@ -13190,7 +13604,7 @@ CODE_CITE_SKIP_FILES = {'verify_harness.py'}
        "this repo's own tools/ still cite `fail-gracefully` in exactly that "
        "form in many places, written while the practice lived in a private "
        "set and the anchored form would have failed here. It is universal "
-       "since 2026-10-05, so `practice: fail-gracefully` now resolves; "
+       "now, so `practice: fail-gracefully` resolves; "
        "todo/todo-2026-09-07-universal-code-cites-team-slug.md tracks the "
        "anchoring.")
 def _code_cites_practice(ctx):
@@ -13397,6 +13811,41 @@ def _declared_record_paths():
 # A document whose lifecycle header says it is finished is a record of what
 # was, like a closed todo item (spec/DOCUMENT_LIFECYCLE.md's statuses).
 DOCUMENT_DONE_STATUSES = ('closed', 'executed', 'superseded', 'expired', 'declined')
+
+
+def _is_ledger_fact(line):
+    """True for one line of a gate's fact ledger (tools/fact_ledger.py):
+    a JSON object recording what a unit's code, reads and output were."""
+    try:
+        f = json.loads(line)
+    except ValueError:
+        return False
+    return isinstance(f, dict) and all(k in f for k in ('doc', 'block', 'code', 'reads'))
+
+
+def _failure_item_quote_mask(rel, text, lines):
+    """-> one bool per line: True inside a fenced block of an open item an
+    unattended job filed (tools/open_failures.py writes `batch: failures`
+    and puts the finding in a fence). All False for any other file."""
+    mask = [False] * len(lines)
+    if not (rel.startswith('todo/') and rel.endswith('.md')):
+        return mask
+    m = re.match(r'---\n(.*?)\n---', text, re.S)
+    try:
+        import open_failures
+        batch = open_failures.BATCH
+    except Exception:                                          # noqa: BLE001
+        batch = 'failures'
+    if not m or not re.search(rf'^batch:\s*"?{re.escape(batch)}"?\s*$', m.group(1), re.M):
+        return mask
+    inside = False
+    for i, line in enumerate(lines):
+        if line.lstrip().startswith('```'):
+            inside = not inside
+            mask[i] = True
+            continue
+        mask[i] = inside
+    return mask
 
 
 def _is_history(rel, text):
@@ -13841,11 +14290,11 @@ def _open_item_disposition(ctx):
        'and are tidied with tools/todo_disposition.py, never stopped '
        '(practice: format-rules-grandfather).',
        advisory=True,
+       # Never stopped: Morgan, 2026-10-05.
        advisory_term={'term': 'permanent',
                       'why': 'a shape rule over records written before it '
                              'existed: the item still works, and the tool '
-                             'that writes parks fixes it in one command '
-                             '(Morgan, 2026-10-05)'},
+                             'that writes parks fixes it in one command'},
        practice_backed=False,
        selects_on=('todo/todo-*.md', 'tools/todo_disposition.py'))
 def _open_item_disposition_copies(ctx):
@@ -15017,8 +15466,16 @@ def _loader_within_caps(ctx):
                                'reachable here')]
         return []
     why = [l for l in out.splitlines() if 'FAIL' in l]
+    # A block over its cap is the registry's doing when a change lowers the
+    # cap and leaves the block alone: the block's heading carries no figure,
+    # so AGENTS.md does not change with the cap, and --changed-files-only
+    # would set the finding aside as one in a file the change never touched.
+    changed = set(getattr(ctx, 'changed', None) or ())
+    about = (_BUDGET_REGISTRY if _BUDGET_REGISTRY in changed
+             and 'AGENTS.md' not in changed else None)
     return [Finding('AGENTS.md', (why[-1] if why else
-                                  'build_views.py --budgets failed').strip())]
+                                  'build_views.py --budgets failed').strip(),
+                    path=about)]
 
 
 @check('session-file-allowances-fit', 'tree',

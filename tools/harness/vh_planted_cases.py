@@ -2969,6 +2969,148 @@ def check_precedent_check_fires():
                  '# Doc\n\nThe timeout is 30s (updated 2026-01-15).\n',
                  encoding='utf-8'))
 
+        # record-not-instruction -- a name-and-date stamp in a template that
+        # precedent.json records no count for. The unplanted tree passes
+        # because every file that predates the rule has its count recorded.
+        case('record-not-instruction',
+             lambda repo: (repo / 'templates' / 'planted-stamp.md').write_text(
+                 '# Template\n\nMerge without waiting (Somebody, 2026-01-15).\n',
+                 encoding='utf-8'))
+
+        # ...and a message a tool prints is an instruction too. Three trees:
+        # a stamp in a string a tool prints fails; so does one in a reason
+        # reply_check.json holds; and the same stamp in a comment, a
+        # docstring, a string marked as the record, and an underscore key
+        # passes, so the scan is shown to read what is printed and nothing
+        # beside it (practice: control-asserts-which-failure).
+        if _selected is None or 'record-not-instruction' in _selected:
+            _stamp = '(Somebody, 2026-01-15)'
+            _rp = fresh('record-not-instruction-printed')
+            (_rp / 'tools' / 'planted_printer.py').write_text(
+                f'print("Merge without waiting {_stamp}.")\n',
+                encoding='utf-8')
+            _rc_rp, _out_rp = run(_rp, 'record-not-instruction')
+            cases.append(('record-not-instruction: a stamp in a string a '
+                          'tool prints fails, and the finding names the tool',
+                          _rc_rp != 0
+                          and 'tools/planted_printer.py' in _out_rp))
+            shutil.rmtree(_rp, ignore_errors=True)
+
+            _rj = fresh('record-not-instruction-reason')
+            _rules = json.loads((_rj / 'reply_check.json').read_text(
+                encoding='utf-8'))
+            _rules[0]['why'] = f'A heading survives skimming {_stamp}.'
+            (_rj / 'reply_check.json').write_text(
+                json.dumps(_rules, indent=2), encoding='utf-8')
+            _rc_rj, _out_rj = run(_rj, 'record-not-instruction')
+            cases.append(('record-not-instruction: a stamp in a reason '
+                          'reply_check.json prints in a refusal fails',
+                          _rc_rj != 0 and 'reply_check.json' in _out_rj))
+            shutil.rmtree(_rj, ignore_errors=True)
+
+            _rk = fresh('record-not-instruction-kept')
+            (_rk / 'tools' / 'planted_record.py').write_text(
+                f'"""A docstring may say who decided {_stamp}."""\n'
+                f'# So may a comment {_stamp}.\n'
+                f'# record-not-instruction: the record -- an approval line.\n'
+                f'APPROVED_BY = "Somebody, 2026-01-15: yes"\n'
+                f'PAGE = """<script>\n// kept {_stamp}\n</script>"""\n',
+                encoding='utf-8')
+            _rules = json.loads((_rk / 'reply_check.json').read_text(
+                encoding='utf-8'))
+            _rules[0]['_story'] = f'Asked for {_stamp}.'
+            (_rk / 'reply_check.json').write_text(
+                json.dumps(_rules, indent=2), encoding='utf-8')
+            (_rk / 'documentation' / 'planted-log.md').write_text(
+                f'<!--record-doc--> A dated log.\n\n# Log\n\n'
+                f'Agreed {_stamp}.\n', encoding='utf-8')
+            _rc_rk, _out_rk = run(_rk, 'record-not-instruction')
+            cases.append(('record-not-instruction: the same stamp in a '
+                          'docstring, a comment, a string marked as the '
+                          'record, a comment in emitted code, an '
+                          'underscore key and a record-doc document does '
+                          'NOT fail',
+                          _rc_rk == 0 and 'VIOLATION' not in _out_rk))
+            shutil.rmtree(_rk, ignore_errors=True)
+
+            # A practice's Detail is an instruction too: a stamp there
+            # fails, and the same stamp in its Story does not.
+            _dsrc = (ROOT / 'practices' / 'verify-postcondition.md').read_text(
+                encoding='utf-8')
+            for _where, _want_fail in (('## Detail', True), ('## Story', False)):
+                _rdt = fresh('record-not-instruction-' + _where.strip('# ').lower())
+                _m = re.search(r'^%s\s*$' % re.escape(_where), _dsrc, re.M)
+                if _m:
+                    (_rdt / 'practices' / 'verify-postcondition.md').write_text(
+                        _dsrc[:_m.end()] + f'\nAsked for {_stamp}.\n'
+                        + _dsrc[_m.end():], encoding='utf-8')
+                _rc_dt, _out_dt = run(_rdt, 'record-not-instruction')
+                cases.append((f'record-not-instruction: a stamp under a '
+                              f'practice\'s {_where} '
+                              + ('fails' if _want_fail else 'does NOT fail'),
+                              bool(_m) and ((_rc_dt != 0) == _want_fail),
+                              ))
+                shutil.rmtree(_rdt, ignore_errors=True)
+
+            # History that opens in lower case, mid-sentence, fails too;
+            # "as of <date>", the form an outside-world fact carries, and
+            # "before <date>", a cutoff, do not.
+            _rl = fresh('record-not-instruction-lower-case')
+            (_rl / 'documentation' / 'planted-history.md').write_text(
+                '# Guide\n\nThe old way, retired 2026-01-15, is gone.\n',
+                encoding='utf-8')
+            _rc_rl, _out_rl = run(_rl, 'record-not-instruction')
+            cases.append(('record-not-instruction: history that opens in '
+                          'lower case inside a sentence fails',
+                          _rc_rl != 0
+                          and 'documentation/planted-history.md' in _out_rl))
+            shutil.rmtree(_rl, ignore_errors=True)
+            # A date standing on its own is the record too: an aside
+            # tagged with its day fails; the same day as a freshness stamp
+            # on an outside fact, or in a code span, does not.
+            _rb = fresh('record-not-instruction-bare-date')
+            (_rb / 'documentation' / 'planted-aside.md').write_text(
+                '# Guide\n\nRun the step twice (2026-01-15: a run was '
+                'lost).\n', encoding='utf-8')
+            _rc_rb, _out_rb = run(_rb, 'record-not-instruction')
+            cases.append(('record-not-instruction: a date standing on its '
+                          'own in a document fails',
+                          _rc_rb != 0
+                          and 'documentation/planted-aside.md' in _out_rb))
+            shutil.rmtree(_rb, ignore_errors=True)
+            _rv = fresh('record-not-instruction-dated-content')
+            (_rv / 'documentation' / 'planted-stamped.md').write_text(
+                '# Guide\n\nThe host allows it (verified 2026-01-15). A '
+                'heading reads `Wednesday 2026-01-15: a-slug`.\n',
+                encoding='utf-8')
+            _rc_rv, _out_rv = run(_rv, 'record-not-instruction')
+            cases.append(('record-not-instruction: a "verified" date and a '
+                          'date in a code span do NOT fail',
+                          _rc_rv == 0 and 'VIOLATION' not in _out_rv))
+            shutil.rmtree(_rv, ignore_errors=True)
+
+            _ra = fresh('record-not-instruction-as-of')
+            (_ra / 'documentation' / 'planted-fact.md').write_text(
+                '# Guide\n\nThe host allows this (as of 2026-01-15). Items '
+                'written before 2026-01-15 are left alone.\n',
+                encoding='utf-8')
+            _rc_ra, _out_ra = run(_ra, 'record-not-instruction')
+            cases.append(('record-not-instruction: a lower-case "as of" a '
+                          'date and "before" a date do NOT fail',
+                          _rc_ra == 0 and 'VIOLATION' not in _out_ra))
+            shutil.rmtree(_ra, ignore_errors=True)
+
+            _rd2 = fresh('record-not-instruction-document')
+            (_rd2 / 'documentation' / 'planted-guide.md').write_text(
+                f'# Guide\n\nInstall it this way {_stamp}.\n',
+                encoding='utf-8')
+            _rc_rd2, _out_rd2 = run(_rd2, 'record-not-instruction')
+            cases.append(('record-not-instruction: a stamp in a document '
+                          'under documentation/ fails',
+                          _rc_rd2 != 0
+                          and 'documentation/planted-guide.md' in _out_rd2))
+            shutil.rmtree(_rd2, ignore_errors=True)
+
         # index-remembers-past -- inline lineage language in a document
         case('index-remembers-past',
              lambda repo: (repo / 'planted-lineage.md').write_text(

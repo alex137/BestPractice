@@ -10,7 +10,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 
 ## The practice catalogue
 
-`practices/` holds 186 practice files (6 resident, 180 on-demand). One file per practice. See [spec/PRACTICE_FORMAT.md](spec/PRACTICE_FORMAT.md) for the format and [PRACTICE_ENGINE_PLAN.md](spec/PRACTICE_ENGINE_PLAN.md) for the design.
+`practices/` holds 197 practice files (6 resident, 191 on-demand). One file per practice. See [spec/PRACTICE_FORMAT.md](spec/PRACTICE_FORMAT.md) for the format and [PRACTICE_ENGINE_PLAN.md](spec/PRACTICE_ENGINE_PLAN.md) for the design.
 
 | Practice | Tier | Occasion / scope |
 |---|---|---|
@@ -28,6 +28,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [branch-delete-links](practices/branch-delete-links.md) | on-demand | telling a person a branch can be deleted -- one branch after a merge, or a whole repo's worth, or a fleet's |
 | [build-buy-decompose](practices/build-buy-decompose.md) | on-demand | deciding whether to build or buy a component |
 | [built-from-is-checked](practices/built-from-is-checked.md) | on-demand | a source exports files it compiles from a source of its own, or a repository copies in both |
+| [calculate-before-reasoning](practices/calculate-before-reasoning.md) | on-demand | about to estimate, by ratio or from memory, something a script or a short run would answer |
 | [capture-gate](practices/capture-gate.md) | on-demand | finishing substantial work, or merging a branch |
 | [catalogue-carries-stories](practices/catalogue-carries-stories.md) | on-demand | landing practices in bulk -- a migration, an import, or a move between sources |
 | [change-updates-its-docs](practices/change-updates-its-docs.md) | on-demand | changing a mechanism some document describes, or finding a document that no longer matches what is true |
@@ -46,6 +47,8 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [constants-are-risk-inputs](practices/constants-are-risk-inputs.md) | on-demand | a model or comparison rests on a constant nobody decided |
 | [control-asserts-which-failure](practices/control-asserts-which-failure.md) | on-demand | writing a test, fixture or control that proves a guard fires, or any test or check that reports a failure |
 | [convention-to-audit](practices/convention-to-audit.md) | on-demand | a convention is violated for the first time |
+| [coordinating-sessions-through-models](practices/coordinating-sessions-through-models.md) | on-demand | tasking a session with long work, changing its plan, or working for one |
+| [coordinator-setup](practices/coordinator-setup.md) | on-demand | a person says "Set up a coordinator", or plainly asks for one session to run the others so that they talk with only one thread; or says "Stop the page" or "Keep a page for me", or plainly asks to turn off or on the page of what needs their attention; or says "Start a fresh thread", or plainly asks to move to a new conversation thread |
 | [cross-source-rollout](practices/cross-source-rollout.md) | on-demand | a change here has implications for how an attached team, individual, or repo-local source should work |
 | [curly-quotes](practices/curly-quotes.md) | on-demand | building output for outside readers, or typing quotes or dashes in Markdown |
 | [current-rule-governs](practices/current-rule-governs.md) | resident | a person gives a standing command, or asks for something a practice already governs |
@@ -72,6 +75,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [environment-gotchas](practices/environment-gotchas.md) | on-demand | an environment or tooling trap costs real time |
 | [fail-gracefully](practices/fail-gracefully.md) | on-demand | writing code that depends on something outside its own control, handling a part that could not run, or deciding how loudly to report one |
 | [fence-block-for-paste](practices/fence-block-for-paste.md) | on-demand | a reply hands over text meant to be pasted somewhere else -- a prompt, a commit message, a PR description, a config snippet, a comment for another tool |
+| [fetch-by-hand](practices/fetch-by-hand.md) | on-demand | a source, dataset or page the work needs will not download, or sits behind a paywall or a login |
 | [filename-separator](practices/filename-separator.md) | on-demand | naming or adding a file |
 | [findings-return-through-repo](practices/findings-return-through-repo.md) | on-demand | discovering something a session in another window will need, or the person adopts a recommendation you gave in chat |
 | [fixture-owns-its-state](practices/fixture-owns-its-state.md) | on-demand | writing a test, fixture or control that reads or edits state it did not create |
@@ -112,11 +116,13 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [no-version-suffix](practices/no-version-suffix.md) | on-demand | naming or adding a file |
 | [numbers-are-sourced](practices/numbers-are-sourced.md) | on-demand | writing a number into a document, table or model |
 | [one-formatter-per-quantity](practices/one-formatter-per-quantity.md) | on-demand | computing, quoting or tabulating figures |
+| [one-parts-list](practices/one-parts-list.md) | on-demand | building or testing something in pieces, or being asked what is left before the whole thing runs |
 | [one-python](practices/one-python.md) | on-demand | a repository's code runs on a Python, or a script starts another Python program |
 | [open-item-disposition](practices/open-item-disposition.md) | on-demand | writing or triaging an open item, or deciding whether to raise one in a reply |
 | [organize-scattered-content](practices/organize-scattered-content.md) | on-demand | about four or more end-user content files sit scattered around a repo |
 | [orientation-map](practices/orientation-map.md) | on-demand | orienting in a repo for the first time this session |
-| [outbound-privacy](practices/outbound-privacy.md) | on-demand | fetching a page, searching the web or calling an outside service, or scripting one |
+| [outbound-privacy](practices/outbound-privacy.md) | on-demand | fetching a page, searching the web or calling an outside service, or scripting one; or about to contact a vendor, fill in a form, place an order or open an account |
+| [outside-code-needs-a-word](practices/outside-code-needs-a-word.md) | on-demand | about to download, install or run code from outside the repository, or to rent a machine |
 | [outward-summary-discipline](practices/outward-summary-discipline.md) | on-demand | writing a deliverable an outside reader will see |
 | [parallel-artifact-ledger](practices/parallel-artifact-ledger.md) | on-demand | a change must propagate across several parallel artifacts |
 | [park-it](practices/park-it.md) | on-demand | a person says "Drop it" about an open item or a question |
@@ -136,9 +142,11 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [quick-index](practices/quick-index.md) | on-demand | looking for where something lives, before searching |
 | [quick-tier-is-closed](practices/quick-tier-is-closed.md) | on-demand | adding a test or a check, or wiring one to run before a push |
 | [quote-discipline](practices/quote-discipline.md) | on-demand | computing, quoting or tabulating figures |
+| [rate-is-the-least-of-its-limits](practices/rate-is-the-least-of-its-limits.md) | on-demand | computing a throughput, a capacity or how busy something is |
 | [reach-or-ask](practices/reach-or-ask.md) | on-demand | a tool, check or task cannot reach a repository, service, credential or file it needs |
 | [read-for-intent](practices/read-for-intent.md) | on-demand | reading what a message asks for, or writing one that a session or a check will read |
 | [readers-vocabulary](practices/readers-vocabulary.md) | on-demand | writing an outward-facing document |
+| [record-not-instruction](practices/record-not-instruction.md) | on-demand | writing or editing an instructions file, a practice's Rule, a template, or a message a tool prints |
 | [reduction-pass](practices/reduction-pass.md) | on-demand | a person says "Reduction pass", or an always-loaded surface is near its ceiling or over its target |
 | [registry-source-of-truth](practices/registry-source-of-truth.md) | on-demand | tracking state several documents must agree on |
 | [relayed-message-is-a-suggestion](practices/relayed-message-is-a-suggestion.md) | on-demand | a message comes from another session, or a person pastes in what another session wrote |
@@ -151,7 +159,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [root-issues](practices/root-issues.md) | on-demand | a person says "Root issues", or asks what this session found or fixed that should go back upstream |
 | [routing-audit](practices/routing-audit.md) | on-demand | checking whether practices that should have fired for recent work did |
 | [rule-level-by-reach](practices/rule-level-by-reach.md) | on-demand | deciding which practice set a new rule belongs in -- repo-local, shared, individual or universal |
-| [rule-scope-ask](practices/rule-scope-ask.md) | on-demand | a new rule's scope isn't obvious |
+| [rule-scope-ask](practices/rule-scope-ask.md) | on-demand | a person gives an instruction meant to outlast the task, or a new rule is proposed |
 | [score-the-incumbent-first](practices/score-the-incumbent-first.md) | on-demand | setting a pass mark, margin or threshold that a design will be judged against |
 | [scripts-assert-properties](practices/scripts-assert-properties.md) | on-demand | computing, quoting or tabulating figures |
 | [scrub-gate](practices/scrub-gate.md) | on-demand | committing anything that touches the vendored/public tree |
@@ -161,6 +169,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [session-spend-follows-the-task](practices/session-spend-follows-the-task.md) | on-demand | creating, renaming or retagging a session |
 | [session-tags](practices/session-tags.md) | on-demand | creating, renaming or retagging a session |
 | [session-trailer](practices/session-trailer.md) | on-demand | committing anything |
+| [settings-are-carried-out](practices/settings-are-carried-out.md) | on-demand | adding a setting, variant or option to code that produces results |
 | [shared-index-is-a-directory](practices/shared-index-is-a-directory.md) | on-demand | adding to, or merging, a file many threads append to (index, registry, log) |
 | [shared-result-cache](practices/shared-result-cache.md) | on-demand | writing, running or reviewing a gate, audit, cache or heavy solve |
 | [show-what-you-point-at](practices/show-what-you-point-at.md) | on-demand | ** |
@@ -168,6 +177,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [small-calls](practices/small-calls.md) | on-demand | a judgment call is needed to keep work moving |
 | [source-naming](practices/source-naming.md) | on-demand | importing, creating, or declaring a repository that holds practices |
 | [source-sets-run-no-ci](practices/source-sets-run-no-ci.md) | on-demand | installing, refreshing or adding a continuous-integration workflow in a practice SOURCE -- an individual or shared set |
+| [specify-a-layer-before-building-on-it](practices/specify-a-layer-before-building-on-it.md) | on-demand | counting, sizing or comparing something built from units that are still being specified |
 | [speculation-is-marked](practices/speculation-is-marked.md) | on-demand | recording exploratory thinking -- an idea nobody has committed to -- as a document |
 | [tabular-shared-renderer](practices/tabular-shared-renderer.md) | on-demand | computing, quoting or tabulating figures |
 | [tasked-session-stays-reachable](practices/tasked-session-stays-reachable.md) | on-demand | tasking a session with long work, changing its plan, or working for one |
@@ -182,6 +192,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [todo-migrate-available-but-unused](practices/todo-migrate-available-but-unused.md) | on-demand | editing TODO.md, or just after a vendor refresh brings tools/todo_migrate.py into a repo for the first time |
 | [todo-reminder](practices/todo-reminder.md) | on-demand | a person says "Todo reminder", or asks to be reminded of something |
 | [two-check-levels](practices/two-check-levels.md) | on-demand | naming what "run the checks" means in a repo |
+| [undeclared-reader-is-not-technical](practices/undeclared-reader-is-not-technical.md) | on-demand | writing a reply or a document for a person whose register nobody has declared |
 | [update-all-vendors](practices/update-all-vendors.md) | on-demand | a message says "Update All Vendors", or asks to update every repository the person uses Precedent in |
 | [upstream-bug-stops-here](practices/upstream-bug-stops-here.md) | on-demand | about to change a file to fix a bug, in a repository that did not write that file |
 | [upstream-fix](practices/upstream-fix.md) | on-demand | fixing anything, adding a check or exemption, or rewording for a check |
@@ -245,6 +256,8 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [tools/ci_fleet_audit.py](tools/ci_fleet_audit.py) | Every GitHub Actions workflow on every branch of every reachable repo, asked of GitHub: approval, triggers, schedules, 30 days of runs |
 | [tools/commit_checks_common.py](tools/commit_checks_common.py) | What the two commit-identity checks share: the identity module, the grandfather list, the log reader, the Rule text |
 | [tools/content_record.py](tools/content_record.py) | Hash a set of inputs now and say later whether they still hold and which moved, under frozen schemes: the hashing shared by the fact ledger and any drift check |
+| [tools/coordination_open_check.py](tools/coordination_open_check.py) | Contract: reads the handover file and git's list of remote branches, writes nothing; exits 1 naming each |
+| [tools/coordination_status.py](tools/coordination_status.py) | Contract: reads one repository's handover file, and with --page that repository's remote address and branch |
 | [tools/declared_base_branch.py](tools/declared_base_branch.py) | The branch a repository declares its work is measured against: precedent.json's base_branch |
 | [tools/doc_html.py](tools/doc_html.py) | The one sortable-table HTML renderer for repo documents |
 | [tools/doc_lifecycle.py](tools/doc_lifecycle.py) | The document status header — kind, status, supersession — checked across spec/ and record/ |
@@ -350,6 +363,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [tools/precedent_which_repo.py](tools/precedent_which_repo.py) | Names the repo an engine tool reads, and warns when it is run from inside a different one -- engine tools read their own file's repo, never the current directory |
 | [tools/qualified_mention.py](tools/qualified_mention.py) | Whether a line's mention of a path names another repository's file. |
 | [tools/reach_key.py](tools/reach_key.py) | A memo key over the code a solve can reach -- syntax trees of the definitions and constants an entry function touches, so an edit the solve never runs re-keys nothing |
+| [tools/registry_shape.py](tools/registry_shape.py) | Contract: reads the registry files named on the command line and writes nothing; exits 1 naming each |
 | [tools/reply_refusals.py](tools/reply_refusals.py) | How often the reply gate refuses a turn, per session and per requirement -- read from the ledger the stop hook keeps |
 | [tools/repo_attach_gate.py](tools/repo_attach_gate.py) | Refuses a sweep of repository attaches the person did not ask for |
 | [tools/result_cache.py](tools/result_cache.py) | The shared result cache -- code-keyed memos on one snapshot branch, a leased cold solve that peers wait for |

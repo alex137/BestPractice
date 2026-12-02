@@ -302,6 +302,95 @@ def check_bot_authored_commits_are_warned_where_no_person_is_declared():
     check(f'{name} ({len(cases)} stated cases)', not failed, '; '.join(failed))
 
 
+def check_commit_author_passes_the_merge_github_itself_writes():
+    """The merge check judges the commit GitHub would write for a pull
+    request. GitHub authors it as the merging account under that account's
+    primary email, which nothing in a session sets, so with a person
+    declared the author check refused every pull request (2026-11-27).
+
+    THE FIXTURE: a person declared by PRECEDENT_COMMIT_*, and one merge
+    commit authored under the person's name with another email. THE CASES:
+    committed by GitHub, it passes; the same merge committed by the person
+    fails, so the committer is what passes it; committed by GitHub under
+    another name, it fails, so the name is still held; and a plain commit
+    committed by GitHub with the other email fails, so only a merge passes
+    (practice: control-asserts-which-failure)."""
+    import tempfile, shutil as _shutil
+    name = ('Commit author: the merge commit GitHub itself writes passes '
+            'under the declared name, and nothing else rides on it')
+    script = ROOT / 'tools' / 'check_commit_author.py'
+    need = [script, ROOT / 'tools' / 'precedent_session_check.py',
+            ROOT / 'tools' / 'precedent_identity.py',
+            ROOT / 'tools' / 'commit_checks_common.py']
+    absent = [str(p.relative_to(ROOT)) for p in need if not p.exists()]
+    if absent:
+        not_applicable(name, f'not in this tree: {absent}')
+        return
+    cases = []
+    with tempfile.TemporaryDirectory() as td:
+        tmp = pathlib.Path(td)
+        ambient, person, person_git = _engine_commit_env(tmp)
+        other = dict(person_git, GIT_AUTHOR_EMAIL='pat@primary.example')
+        by_github = dict(GIT_COMMITTER_NAME='GitHub',
+                         GIT_COMMITTER_EMAIL='noreply@github.com')
+        work = tmp / 'work'
+        (work / 'tools').mkdir(parents=True)
+        for p in need:
+            _shutil.copy2(p, work / p.relative_to(ROOT))
+
+        def git(*args, env=person_git):
+            return subprocess.run(['git', '-C', str(work), *args],
+                                  capture_output=True, text=True, env=env)
+
+        def commit(msg, env=person_git):
+            return git('commit', '-q', '--allow-empty', '-m',
+                       f'{msg}\n\nSession: none available (fixture)', env=env)
+
+        def merged(env):
+            """-> the check's (rc, output) over base..main after merging the
+            side branch with `env`, with main put back afterwards."""
+            git('checkout', '-q', 'main')
+            git('merge', '-q', '--no-ff', '-m', 'Merge pull request #1',
+                'side', env=env)
+            p = subprocess.run([sys.executable, str(work / 'tools' / script.name)],
+                               cwd=str(work), capture_output=True, text=True,
+                               env=dict(person, PRECEDENT_CHECK_RANGE='base..HEAD'))
+            git('reset', '-q', '--hard', 'base')
+            return p.returncode, p.stdout + p.stderr
+
+        git('init', '-q', '-b', 'main')
+        git('add', '-A')
+        commit('the base')
+        git('tag', 'base')
+        git('checkout', '-q', '-b', 'side')
+        commit('a person\'s change')
+
+        rc, out = merged(dict(other, **by_github))
+        cases.append((f'a merge committed by GitHub, authored under the '
+                      f'declared name with the account\'s other email, '
+                      f'passes (rc={rc}, {out[-200:]!r})', rc == 0))
+        rc, out = merged(other)
+        cases.append((f'the same merge committed by the person is refused '
+                      f'for its email (rc={rc})',
+                      rc != 0 and 'pat@primary.example' in out))
+        rc, out = merged(dict(other, GIT_AUTHOR_NAME='Somebody Else',
+                              **by_github))
+        cases.append((f'committed by GitHub under another name, it is '
+                      f'refused (rc={rc})',
+                      rc != 0 and 'Somebody Else' in out))
+        git('checkout', '-q', 'main')
+        commit('a plain commit', env=dict(other, **by_github))
+        p = subprocess.run([sys.executable, str(work / 'tools' / script.name)],
+                           cwd=str(work), capture_output=True, text=True,
+                           env=dict(person, PRECEDENT_CHECK_RANGE='base..HEAD'))
+        cases.append((f'a plain commit committed by GitHub with the other '
+                      f'email is refused: only a merge passes '
+                      f'(rc={p.returncode})',
+                      p.returncode != 0 and 'pat@primary.example' in p.stdout + p.stderr))
+    bad = [c for c, ok in cases if not ok]
+    check(name, not bad, '; '.join(bad))
+
+
 def check_install_report_lists_only_placeholders_an_adopter_fills():
     """The installer's "placeholders to adapt" list leaves out a generated
     block and a backslash-escaped `\\<date\\>`.
@@ -2451,6 +2540,121 @@ def check_person_zone_wins_in_a_shared_rooted_session():
                   not refused))
     failed = [c for c, ok_ in cases if not ok_]
     check(f'{name} ({len(cases)} stated cases)', not failed, '; '.join(failed))
+
+
+def check_repo_declared_zone_comes_first():
+    """A repository's declared `timezone` is the first source of the zone,
+    ahead of the person's own; with neither, the person is asked once.
+
+    Alex, 2026-12-01: "Timezone should be repo specific." (strength:
+    decided). Until then precedent.json could only declare a fallback, read
+    after the person's zone, so one repository's records and "done around"
+    times moved with whoever was working in it.
+
+    Later the same day, as relayed by the thread he was talking to: "all
+    repos need a timezone because work needs to be coordinated across their
+    users." So a repository with no `timezone` is owed the one question
+    even while a fallback or a person's zone answers for the stamp, and the
+    session check reports it as a failing row.
+
+    The control is the case that must not change: a repository that
+    declares only a fallback still stamps in the person's zone
+    (check_person_zone_wins_in_a_shared_rooted_session pins the hook's side
+    of that)."""
+    import tempfile
+    BA, NY, MAD = 'America/Argentina/Buenos_Aires', 'America/New_York', 'Europe/Madrid'
+    tool = ROOT / 'tools' / 'precedent_time.py'
+    cases = []
+    with tempfile.TemporaryDirectory() as td:
+        tmp = pathlib.Path(td)
+        indiv = tmp / 'individual'
+        indiv.mkdir()
+        (indiv / 'identity.json').write_text(json.dumps({'timezone': BA}),
+                                             encoding='utf-8')
+        with_person = tmp / 'config.json'
+        with_person.write_text(json.dumps({'individual': {'path': str(indiv)}}),
+                               encoding='utf-8')
+        nobody = tmp / 'no-config.json'
+
+        def run(declared, config, *args, tz=None):
+            repo = tmp / 'repo'
+            if repo.exists():
+                import shutil
+                shutil.rmtree(repo)
+            repo.mkdir()
+            (repo / 'precedent.json').write_text(
+                json.dumps(declared, indent=2) + '\n', encoding='utf-8')
+            env = dict(os.environ, PRECEDENT_USER_CONFIG=str(config),
+                       CLAUDE_PROJECT_DIR=str(repo), HOME=str(tmp))
+            for k in ('PRECEDENT_COMMIT_TZ', 'TZ'):
+                env.pop(k, None)
+            if tz:
+                env['TZ'] = tz
+            r = subprocess.run([sys.executable, str(tool)] + list(args),
+                               capture_output=True, text=True, env=env,
+                               cwd=str(repo), timeout=60)
+            try:
+                after = json.loads((repo / 'precedent.json').read_text(encoding='utf-8'))
+            except ValueError:
+                after = None
+            return r.returncode, r.stdout + r.stderr, after
+
+        _, out, _ = run({'timezone': MAD, 'fallback_timezone': NY}, with_person, tz=NY)
+        cases.append(("the repository's declared zone wins over the person's "
+                      'own and over TZ', f'zone: {MAD} ' in out))
+        _, out, _ = run({'fallback_timezone': NY}, with_person)
+        cases.append(("control: a repository declaring only a fallback still "
+                      "stamps in the person's zone", f'zone: {BA} ' in out))
+        cases.append(("and is still owed the one question: a person's zone "
+                      'does not stand in for the declaration', 'ASK ONCE' in out))
+        _, out, _ = run({'fallback_timezone': MAD}, nobody)
+        cases.append(('a fallback alone is applied to the stamp, and the '
+                      'question is still owed',
+                      f'zone: {MAD} ' in out and 'ASK ONCE' in out))
+        _, out, _ = run({'timezone': MAD}, nobody)
+        cases.append(('a declared zone is not asked about again',
+                      f'zone: {MAD} ' in out and 'ASK ONCE' not in out))
+        import precedent_session_check as psc
+        repo = tmp / 'repo'
+        (repo / 'precedent.json').write_text(
+            json.dumps({'fallback_timezone': NY}), encoding='utf-8')
+        _, ok_, detail = psc._zone_declared_row(repo)
+        cases.append(('the session check reports a repository with no declared '
+                      'zone as a failing row whose remedy is to ask and declare',
+                      ok_ is False and '--declare' in detail and 'Ask the person' in detail))
+        (repo / 'precedent.json').write_text(
+            json.dumps({'timezone': 'Nowhere/Town'}), encoding='utf-8')
+        cases.append(('a name that is not a zone is not a declaration',
+                      psc._zone_declared_row(repo)[1] is False))
+        (repo / 'precedent.json').write_text(
+            json.dumps({'timezone': MAD}), encoding='utf-8')
+        cases.append(('and passes one that declares it',
+                      psc._zone_declared_row(repo)[1:] == (True, MAD)))
+        _, out, _ = run({'format_version': 1}, nobody)
+        cases.append(('with nothing declared the stamp still carries an offset '
+                      'and the bare run says to ask once, never to guess',
+                      'ASK ONCE' in out and '--declare' in out
+                      and re.search(r'^\d{4}-\d\d-\d\d \d\d:\d\d [+-]\d{4}$', out, re.M)
+                      is not None))
+        rc, out, after = run({'format_version': 1, 'fallback_timezone': NY},
+                             with_person, '--declare', MAD)
+        cases.append(("--declare writes the answer to the repository's own "
+                      'declaration, keeps what was there, and it then governs',
+                      rc == 0 and after == {'timezone': MAD, 'format_version': 1,
+                                            'fallback_timezone': NY}
+                      and f'zone: {MAD} ' in out))
+        rc, out, after = run({'timezone': MAD}, nobody, '--declare', BA)
+        cases.append(('--declare replaces a zone already declared',
+                      rc == 0 and after == {'timezone': BA}))
+        rc, out, after = run({}, nobody, '--declare', BA)
+        cases.append(('--declare writes into an empty declaration',
+                      rc == 0 and after == {'timezone': BA}))
+        rc, out, after = run({'format_version': 1}, nobody, '--declare', 'Nowhere/Town')
+        cases.append(('--declare refuses a name that is not a zone and writes nothing',
+                      rc != 0 and after == {'format_version': 1}))
+    failed = [c for c, ok_ in cases if not ok_]
+    check(f"a repository's declared zone comes first, and an undeclared one is "
+          f'asked for once ({len(cases)} stated cases)', not failed, '; '.join(failed))
 
 
 def check_identity_reaches_a_repo_that_did_not_exist_yet():

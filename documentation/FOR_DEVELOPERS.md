@@ -20,7 +20,7 @@ with the project's own subject matter, at their real locations. Nothing is
 fetched while you work.
 
 One path. §1 below is described because installs made that way still
-exist, not because anyone should take it — it was retired 2026-09-23:
+exist, not because anyone should take it — it is retired:
 
 - **[INSTALL.md §0](../INSTALL.md#0-installing-directly-onto-the-precedent-loader)**
   — straight onto Precedent's three-source loader: the practice catalogue
@@ -119,9 +119,8 @@ misleading about its *difficulty*. These are the places real installs have
 gone wrong; each one fails quietly, which is why they are worth naming
 here rather than leaving to be discovered at the link.
 
-- **The harness hooks are not four judgment calls.** A real install
-  (2026-09-07) treated them as four and declined all four; three of those
-  calls were right and one was wrong.
+- **The harness hooks are not four judgment calls.** Some are always
+  wired, and declining one of those is a mistake.
   [INSTALL.md §1 step 2](../INSTALL.md#1-install-into-a-dependent-repo)
   carries a table saying which is which. `commit-identity.sh` in
   particular names nobody and pins nothing — **declining it is what leaves
@@ -247,7 +246,7 @@ worth doing. Either one is a small
 git repository you own, and anything in it applies everywhere you declare
 it — write the rule once, get it in every project.
 
-**You do not need anything from upstream to start.** Since 2026-09-21
+**You do not need anything from upstream to start.**
 [`tools/precedent_bootstrap_source.py`](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_bootstrap_source.py) ships with the engine into every
 project that installs Precedent, so the tool that creates a practice set is
 already sitting in your own `tools/` directory:

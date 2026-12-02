@@ -390,6 +390,88 @@ def self_check_changed():
     return fails
 
 
+def self_check_jobs():
+    """-> [failure]: the ledger run on a scratch repository. The verdict and
+    the facts are the same one script at a time and several at once; an
+    audit that finishes is on disk while a slower one listed BEFORE it is
+    still running; and the time-left figure is never under the slowest
+    script left."""
+    import contextlib, io, json, tempfile
+    global ROOT, LEDGER, REACH_DIRS, LEDGER_IGNORE
+    saved = ROOT, LEDGER, REACH_DIRS, LEDGER_IGNORE
+    fails = []
+    quick = "def self_check():\n    return []\n\n\ndef check_anchors():\n    return ['fig'], []\n"
+    files = {
+        "models/quick_a.py": quick,
+        "models/quick_b.py": quick.replace("'fig'", "'fig', 'fig2'"),
+        "models/bare.py": "X = 1\n",
+        "models/fails.py": "def self_check():\n    return ['planted']\n",
+    }
+    # listed first and slower: it looks for the quick script's fact on disk
+    slow = ("import pathlib, time\n\n\ndef self_check():\n"
+            "    led = pathlib.Path(__file__).resolve().parents[1] / 'facts.jsonl'\n"
+            "    for _ in range(100):\n"
+            "        if led.is_file() and 'models/quick_a.py' in led.read_text():\n"
+            "            return []\n"
+            "        time.sleep(0.1)\n"
+            "    return ['the quick audit was not saved while this one ran']\n")
+
+    def run(root, scripts, jobs):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            got = audit_with_ledger(scripts, full=True, jobs=jobs)
+        facts = []
+        for ln in (root / "facts.jsonl").read_text().splitlines():
+            f = json.loads(ln)
+            f.pop("secs", None)                   # a time, not a finding
+            facts.append(f)
+        return got, facts, buf.getvalue()
+
+    try:
+        with tempfile.TemporaryDirectory(prefix="model-audit-jobs-") as tmp:
+            root = Path(tmp).resolve()
+            for rel, text in files.items():
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).write_text(text)
+            ROOT, LEDGER, REACH_DIRS, LEDGER_IGNORE = root, "facts.jsonl", ("models",), ()
+            scripts = sorted(files) + ["models/absent.py"]
+            one, facts1, _ = run(root, scripts, 1)
+            (root / "facts.jsonl").unlink()
+            many, facts4, out = run(root, scripts, 4)
+            if one != many:
+                fails.append(f"--jobs: the verdict differs, 1 at once {one}, 4 at once {many}")
+            if facts1 != facts4:
+                fails.append("--jobs: the facts recorded differ between 1 at once and 4 at once")
+            if len(facts1) != 3:
+                fails.append(f"--jobs: {len(facts1)} fact(s) recorded, want the 3 clean audits "
+                             f"(a failing and an absent script get none)")
+            if len(one[0]) != 2 or one[2:] != (3, 3):
+                fails.append(f"--jobs: verdict {one}, want 2 failures, 3 checked, 3 anchors")
+            if "plan: 4 script(s) to audit, 4 at once" not in out:
+                fails.append(f"--jobs: no plan line before the run: {out.splitlines()[:2]}")
+            (root / "models/slow.py").write_text(slow)
+            (root / "facts.jsonl").unlink()
+            got, _, _ = run(root, ["models/slow.py", "models/quick_a.py"], 2)
+            if got[0]:
+                fails.append(f"settle as finished: {got[0]}")
+            # second run: every clean fact holds, nothing is audited
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                audit_with_ledger(["models/quick_a.py", "models/quick_b.py"], jobs=2)
+            if "auditing 1" not in buf.getvalue():      # quick_b's fact went with the unlink above
+                fails.append(f"a held fact was audited again: {buf.getvalue()!r}")
+    finally:
+        ROOT, LEDGER, REACH_DIRS, LEDGER_IGNORE = saved
+    # 100 s of compute left over 4 workers is 25 s, but one script has 90 s to go
+    if time_left([(100.0, 0.0)], [5.0, 5.0], 4, 10.0) != 90.0:
+        fails.append("time_left: under the slowest script left")
+    if time_left([(10.0, 0.0), (10.0, 0.0)], [40.0] * 8, 2, 0.0) != 170.0:
+        fails.append("time_left: not the compute left shared over the workers")
+    if time_left([(None, 0.0)], [None], 2, 5.0) is not None:
+        fails.append("time_left: a figure from no recorded time")
+    return fails
+
+
 def check_constants_register():
     import re
     if not CONSTANTS_REGISTER:
@@ -440,10 +522,22 @@ def check_constants_register():
 # check_anchors() reach, the files they read, and the result. A model whose
 # fact holds is not run again -- the audit of an unchanged tree takes the
 # time to fingerprint it, not the time to re-solve every model. Models run
-# in parallel (MODEL_AUDIT_JOBS, default the CPU count); a failing audit is
-# never recorded, so it runs every time until it passes. Hosts set LEDGER
-# (repo-relative, `merge=union`), REACH_DIRS and LEDGER_IGNORE as for
-# doc_sync.
+# side by side (--jobs N, else MODEL_AUDIT_JOBS, else the CPU count); a
+# failing audit is never recorded, so it runs every time until it passes.
+# Hosts set LEDGER (repo-relative, `merge=union`), REACH_DIRS and
+# LEDGER_IGNORE as for doc_sync.
+#
+# EACH AUDIT IS SETTLED AS IT FINISHES (2026-11-29). The pool's results were
+# read in list order and the ledger saved once, after the last one: a script
+# that took ninety minutes held back the line of every quicker script listed
+# after it, so the log of a run on four processors read as one script at a
+# time, and a run stopped at a time limit recorded none of the audits it had
+# finished and repeated them all. Now a result is reported and its fact
+# saved the moment its process exits, whatever the list order; the verdict
+# is still assembled in list order, so the report reads the same at any
+# --jobs. Each fact carries the seconds its audit took, which is what the
+# plan line before the run and the time-left figure during it are made of
+# (practice: slow-steps-report-and-cache).
 LEDGER = None
 REACH_DIRS = ()
 LEDGER_IGNORE = ()
@@ -500,16 +594,56 @@ def _audit_entries(path):
     return ents or sorted(names)
 
 
-def audit_with_ledger(scripts, full=False, verbose=False):
+def _mins(secs):
+    return f"{secs / 60:.1f} min"
+
+
+def plan_line(todo_secs, jobs):
+    """What a run is about to audit and, from the times earlier audits
+    recorded, roughly what it costs -- printed before the first one starts.
+    `todo_secs`: [(script, seconds its last audit took, or None)]."""
+    known = [(t, rel) for rel, t in todo_secs if t is not None]
+    unknown = len(todo_secs) - len(known)
+    line = f"model_audit: plan: {len(todo_secs)} script(s) to audit, {max(1, jobs)} at once"
+    if known:
+        total = sum(t for t, _ in known)
+        slow = sorted(known, reverse=True)[:3]
+        est = max(total / max(jobs, 1), slow[0][0])
+        line += (f"; the {len(known)} with a recorded time took {_mins(total)} of compute, "
+                 f"about {_mins(est)} here; slowest: "
+                 + ", ".join(f"{pathlib.PurePath(rel).name} {_mins(t)}" for t, rel in slow))
+    if unknown:
+        line += f"; {unknown} with no recorded time"
+    return line
+
+
+def time_left(running, waiting, jobs, now):
+    """Seconds until the run should finish, or None when no script still to
+    finish has a recorded time. `running`: [(seconds its last audit took or
+    None, when it started)]; `waiting`: [seconds or None] for the scripts
+    not started. The estimate is the larger of the compute left shared over
+    the workers and the longest single script left: no number of workers
+    finishes sooner than the slowest script."""
+    left = [max(0.0, t - (now - began)) for t, began in running if t is not None]
+    left += [t for t in waiting if t is not None]
+    if not left:
+        return None
+    return max(sum(left) / max(jobs, 1), max(left))
+
+
+HEARTBEAT_S = 60.0
+
+
+def audit_with_ledger(scripts, full=False, verbose=False, jobs=None):
     """(failures, warnings, checked, anchors_ok) for `scripts`, each audited
-    in its own process unless its fact holds."""
+    in its own process unless its fact holds, `jobs` at a time."""
     import concurrent.futures
     import json
     import subprocess
     import time
     led = _ledger()
-    failures, warnings, checked, anchors_ok = [], [], 0, 0
-    todo, held = [], 0
+    todo, held = [], {}
+    missing = {}
     t0 = time.time()
     led.begin()
     try:
@@ -518,33 +652,33 @@ def audit_with_ledger(scripts, full=False, verbose=False):
             if not path.exists():
                 path = HERE.parent / pathlib.PurePath(rel).name
             if not path.exists():
-                failures.append(f"MISSING: {rel} listed in INSTRUMENTED but absent from both {ROOT} and {HERE.parent}")
+                missing[rel] = f"MISSING: {rel} listed in INSTRUMENTED but absent from both {ROOT} and {HERE.parent}"
                 continue
             prel = str(path.resolve().relative_to(ROOT.resolve())) if ROOT.resolve() in path.resolve().parents else rel
             code = led.code_key(prel, _audit_entries(path), b"model-audit")
             f = None if full else led.find("#audit", prel, code)
             if f is not None:
-                held += 1
-                res = f["result"]
-                if res["has_sc"] or res["has_an"]:
-                    checked += 1
-                    anchors_ok += len(res["passes"])
-                else:
-                    warnings.append(f"{rel}: no self_check() or ANCHORS — it consumes a quantity it "
-                                    "does not own; assert the property or the recited figure")
+                held[rel] = f["result"]
                 continue
-            todo.append((rel, prel, path, code))
+            last = [x.get("secs") for x in led.facts.get(("#audit", prel), []) if x.get("secs") is not None]
+            todo.append((rel, prel, path, code, last[-1] if last else None))
     finally:
         led.end()
-    print(f"model_audit: ledger: {held} of {held + len(todo)} script(s) unchanged since their last clean "
+    jobs = max(1, min(jobs or int(os.environ.get("MODEL_AUDIT_JOBS", "0") or 0) or os.cpu_count() or 1,
+                      max(len(todo), 1)))
+    print(f"model_audit: ledger: {len(held)} of {len(held) + len(todo)} script(s) unchanged since their last clean "
           f"audit ({time.time() - t0:.1f} s); auditing {len(todo)}", flush=True)
+    if todo:
+        print(plan_line([(rel, secs) for rel, _, _, _, secs in todo], jobs), flush=True)
+
+    began = {}
 
     def one(item):
-        rel, prel, path, code = item
+        rel, prel, path, code, _ = item
         fd, out = tempfile.mkstemp(suffix=".json"); os.close(fd)
         fd, reads = tempfile.mkstemp(suffix=".reads"); os.close(fd)
         try:
-            t = time.time()
+            t = began[rel] = time.time()
             r = subprocess.run([sys.executable, str(Path(__file__).resolve()), "--_one", str(path), out],
                                capture_output=True, text=True, env=led.hook_env(reads), cwd=str(ROOT))
             try:
@@ -552,33 +686,67 @@ def audit_with_ledger(scripts, full=False, verbose=False):
             except (OSError, ValueError):
                 res = {"failures": [], "passes": [], "has_sc": False, "has_an": False,
                        "error": f"the audit process exited {r.returncode}:\n{r.stderr[-2000:]}"}
-            return rel, prel, code, res, led.parse_reads(reads), time.time() - t
+            return res, led.parse_reads(reads), time.time() - t
         finally:
             os.unlink(out)
             os.unlink(reads)
-    jobs = int(os.environ.get("MODEL_AUDIT_JOBS", "0") or 0) or os.cpu_count() or 1
-    done = 0
-    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, jobs)) as ex:
-        for rel, prel, code, res, reads, took in ex.map(one, todo):
-            done += 1
-            print(f"model_audit: [{done}/{len(todo)}] {rel} ({took:.0f} s)", flush=True)
-            if res["error"]:
-                failures.append(f"IMPORT FAILED: {rel}\n{res['error']}")
-                continue
-            res["failures"] = [x.replace("{rel}", rel) for x in res["failures"]]
-            if not (res["has_sc"] or res["has_an"]):
-                warnings.append(f"{rel}: no self_check() or ANCHORS — it consumes a quantity it "
-                                "does not own; assert the property or the recited figure")
-            else:
-                checked += 1
-                anchors_ok += len(res["passes"])
-            if verbose:
-                for p in res["passes"]:
-                    print(f"  ok  {rel}: {p}")
-            failures.extend(res["failures"])
-            if not res["failures"] and reads is not None:
-                led.put(led.make("#audit", prel, prel, code, json.dumps(res, sort_keys=True), reads, result=res))
-    led.save()
+
+    results = dict(held)
+    start = time.time()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as ex:
+        futs = {ex.submit(one, item): item for item in todo}
+        pending = set(futs)
+        done = 0
+        while pending:
+            finished, pending = concurrent.futures.wait(
+                pending, timeout=HEARTBEAT_S, return_when=concurrent.futures.FIRST_COMPLETED)
+            now = time.time()
+            running = [futs[f] for f in pending if futs[f][0] in began]
+            waiting = [futs[f][4] for f in pending if futs[f][0] not in began]
+            left = time_left([(it[4], began[it[0]]) for it in running], waiting, jobs, now)
+            clock = ""
+            if now - start >= 60:                 # a run over a minute says where it is
+                clock = (f" · {_mins(now - start)} elapsed"
+                         + (f" · ≈{_mins(left)} left" if left is not None else
+                            (" · time left unknown: no recorded time" if pending else "")))
+            for f in finished:
+                rel, prel, path, code, _ = futs[f]
+                res, reads, took = f.result()
+                done += 1
+                print(f"model_audit: [{done}/{len(todo)}] {rel} ({took:.0f} s){clock}", flush=True)
+                res["failures"] = [x.replace("{rel}", rel) for x in res["failures"]]
+                results[rel] = res
+                if not res["error"] and not res["failures"] and reads is not None:
+                    # settled now: a run stopped after this line keeps this audit
+                    led.put(led.make("#audit", prel, prel, code, json.dumps(res, sort_keys=True), reads,
+                                     result=res, secs=round(took, 1)))
+                    led.save()
+            if not finished and running:
+                print(f"model_audit: [{done}/{len(todo)}] still running: "
+                      + ", ".join(f"{pathlib.PurePath(it[0]).name} ({_mins(now - began[it[0]])})"
+                                  for it in sorted(running, key=lambda it: began[it[0]]))
+                      + (f"; {len(waiting)} waiting" if waiting else "") + clock, flush=True)
+
+    # the verdict, in list order whatever order the audits finished in
+    failures, warnings, checked, anchors_ok = [], [], 0, 0
+    for rel in scripts:
+        if rel in missing:
+            failures.append(missing[rel])
+            continue
+        res = results[rel]
+        if res.get("error"):
+            failures.append(f"IMPORT FAILED: {rel}\n{res['error']}")
+            continue
+        if not (res["has_sc"] or res["has_an"]):
+            warnings.append(f"{rel}: no self_check() or ANCHORS — it consumes a quantity it "
+                            "does not own; assert the property or the recited figure")
+        else:
+            checked += 1
+            anchors_ok += len(res["passes"])
+        if verbose and rel not in held:
+            for p in res["passes"]:
+                print(f"  ok  {rel}: {p}")
+        failures.extend(res["failures"])
     return failures, warnings, checked, anchors_ok
 
 
@@ -590,15 +758,19 @@ def main():
                     help="audit only the scripts whose import closure changed against "
                          "BASE (default BASE_REF); the full run stays the merge gate")
     ap.add_argument("--full", action="store_true", help="ignore the ledger and audit every script")
+    ap.add_argument("--jobs", type=int, default=0, metavar="N",
+                    help="audit N scripts at once (default MODEL_AUDIT_JOBS, else the CPU count); "
+                         "the verdict and the facts recorded are the same at any N")
     ap.add_argument("--self-check", action="store_true",
-                    help="check this engine's own --changed selection on a scratch repo")
+                    help="check this engine's own --changed selection and its --jobs run on a scratch repo")
     args = ap.parse_args()
     if args.self_check:
-        fails = self_check_changed()
+        fails = self_check_changed() + self_check_jobs()
         for f in fails:
             print(f"model_audit SELF-CHECK FAIL: {f}")
         if not fails:
-            print("model_audit self-check OK: --changed selects only the models a change reaches")
+            print("model_audit self-check OK: --changed selects only the models a change reaches; "
+                  "--jobs changes neither the verdict nor the facts, and each audit is saved as it finishes")
         return 1 if fails else 0
 
     failures, warnings, checked, anchors_ok = [], [], 0, 0
@@ -613,7 +785,8 @@ def main():
             return 0
 
     if LEDGER and not args.list:
-        f2, w2, checked, anchors_ok = audit_with_ledger(scripts, full=args.full, verbose=args.verbose)
+        f2, w2, checked, anchors_ok = audit_with_ledger(scripts, full=args.full, verbose=args.verbose,
+                                                        jobs=args.jobs)
         failures.extend(f2)
         warnings.extend(w2)
         scripts = []

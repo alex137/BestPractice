@@ -36,7 +36,9 @@ nothing** ("The three mechanics in full"):
 - **A long run saves each unit as it finishes.** A run of more than a few
   minutes writes each finished unit's result to disk before it starts the
   next, and can be restarted to continue from there. Results held only in
-  memory until a final step are lost with that step. Before starting a
+  memory until a final step are lost with that step. A costly run also
+  keeps what the next question would need, its inputs and the raw output
+  of every case, and says before it starts if it will delete either. Before starting a
   second heavy job beside a running one, check that both fit in memory at
   their largest step.
 - **Cache an expensive pure solve to disk** when several gates re-derive
@@ -47,10 +49,10 @@ nothing** ("The three mechanics in full"):
   environment switch that forces a fresh solve: the cache is an
   accelerator, never a dependency.
 
-- **Keep a ledger of verified facts, one per unit, and skip a unit whose fact still holds.** A gate that re-runs a script to prove nothing changed spends nearly all its time on that proof. A fact records the fingerprint of the code the unit can reach (the same key as the memo above, from the unit's own entry point), the files the run actually read and the modules it loaded outside that closure, each by content hash and recorded by an audit hook in the process that did the work, never declared by hand, and the hash of the result. Content hashes, never timestamps: a checkout rewrites every file's time. (Absorbed from `gate-ledger`, 2026-11-05.)
+- **Keep a ledger of verified facts, one per unit, and skip a unit whose fact still holds.** A gate that re-runs a script to prove nothing changed spends nearly all its time on that proof. A fact records the fingerprint of the code the unit can reach (the same key as the memo above, from the unit's own entry point), the files the run actually read and the modules it loaded outside that closure, each by content hash and recorded by an audit hook in the process that did the work, never declared by hand, and the hash of the result. Content hashes, never timestamps: a checkout rewrites every file's time.
 
 ## Detail
-Everything under the headings below from "The three mechanics in full" on was the Rule's own text until 2026-10-31, moved here whole when the Rule was cut to what a session does (Story, 2026-10-31). The Rule names each heading where it needs it.
+The headings below from "The three mechanics in full" on give the Rule in full. The Rule names each heading where it needs it.
 
 ### Profiling, memo keys and fallbacks
 **Profile before declaring the remainder "the next lever."** A two-minute
@@ -115,11 +117,7 @@ started without being priced, and never repeated for nothing:
   where its next run can read it (a gate ledger's fact is the natural
   place). The session reads that line before waiting on the run, and a run
   priced past a few minutes is proposed, not waited on
-  (answer-first-ask-before-long-work). Alex, 2026-10-08, decided: "should
-  we have a practice of doing a quick underwriting of how long a task
-  should take and reconsidering it before investing that time if it is
-  long?", after a drift gate run without a target spent many minutes
-  re-solving every block whose facts were stale.
+  (answer-first-ask-before-long-work).
 
 - **Progress with an estimate.** Any step expected to run for more than about
   a minute prints, on its error stream, a periodic line with items done,
@@ -140,6 +138,13 @@ started without being priced, and never repeated for nothing:
   never hits). Load the cache lazily at **every** entry point, not
   only the first one written, and keep an environment switch that forces a
   fresh solve: the cache is an accelerator, never a dependency.
+- **A solve that reads another solve's memo re-keys when that solve's code
+  changes.** A memo loader carries `# reach-key: io` so its plumbing is
+  not in its own solve's key; when another solve calls it, the key follows
+  its body, and so the upstream solve, by default. A loader that names
+  what it returns -- `# reach-key: io returns _solve` -- is followed
+  through that name alone, and `returns nothing` marks a writer whose value
+  no solve uses.
 
 ## Why
 A gate that takes twenty minutes gets skipped, run concurrently with its
@@ -190,6 +195,26 @@ machine out of memory during that last step, and all eleven results were
 lost. Other long scripts in the same session wrote their progress to disk
 after each unit and lost nothing. The rule had covered caching a solve so
 it is not repeated, and said nothing about a run saving its own progress.
+
+**2026-10-08: a run says what it will cost before it starts.** Behind the
+Detail's bullet on a slow run printing its cost before its first slow step:
+Alex, 2026-10-08, decided: "should we have a practice of doing a quick
+underwriting of how long a task should take and reconsidering it before
+investing that time if it is long?", after a drift gate run without a
+target spent many minutes re-solving every block whose facts were stale.
+
+**2026-11-22: a reached memo loader is followed.** Behind the Detail's
+bullet on a solve that reads another solve's memo: until 2026-11-22 a
+reached loader was skipped: a consumer's published page kept a figure well
+short of what the model computed, because the downstream memo never moved
+when the upstream one was re-solved, and hosts carried the upstream memo's
+file name in `extra` by hand to make up for it.
+
+**2026-11-30: a costly run keeps its inputs and raw outputs.** Behind the
+last sentence of the Rule's third point. One of the smaller lessons a
+session brought from several days of work in a dependent repo, when Alex
+asked what else that work should change here. The incident behind it was
+not written down with the lesson, so none is told here.
 
 ## Install
 Memoize the solve under a source-content key with a bypass switch; add a

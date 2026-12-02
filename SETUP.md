@@ -10,11 +10,10 @@ This conversation installs [INSTALL.md](INSTALL.md) §0 — the Precedent
 loader: the practice catalogue, the resident block and occasion index every
 session reads, and the enforced checks — with one command,
 [tools/precedent_install.py](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_install.py), which does the file
-work and then lists what is left for you to adapt. **Since 2026-09-14 this is
-the default** (Morgan, on the very deep check's recommendation; `strength:
-assented`): until then this page installed §1, the classic vendored model,
-which turns on none of the loader the rest of this repository describes.
-**§1 is no longer an install path at all** (retired 2026-09-23): a project
+work and then lists what is left for you to adapt. **This is
+the default.** §1, the classic vendored model,
+turns on none of the loader the rest of this repository describes.
+**§1 is no longer an install path at all**: a project
 that took it ran with every practice copied in and none in force. There is
 nothing to choose here — this page installs §0, always.
 
@@ -74,7 +73,7 @@ nothing to choose here — this page installs §0, always.
      `.claude/` hooks and settings", never a bare yes: auto mode clears an
      action only on words that name it.
    - *Should the vendored GitHub Actions workflows be on or off?* **Default
-     on, since 2026-09-25**: one light check that runs only on a pull
+     on**: one light check that runs only on a pull
      request into `main` (about one billed minute per merge into `main`),
      plus a leak gate that runs only in a public repository, and a
      branch-cleanup workflow that runs only when someone clicks it. In a
@@ -106,8 +105,8 @@ nothing to choose here — this page installs §0, always.
    `https://github.com/alex137/BestPractice` beside the project (a sibling
    directory, not inside it) **on its `main` branch** — every install
    takes its updates from `main` (`SOURCE_BRANCH` in
-   [tools/precedent_vendor_engine.py](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_vendor_engine.py),
-   since 2026-09-25), so installing from any other branch makes the first
+   [tools/precedent_vendor_engine.py](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_vendor_engine.py)),
+   so installing from any other branch makes the first
    session report the engine as behind — and run, from that clone:
 
    ```
@@ -264,8 +263,8 @@ nothing to choose here — this page installs §0, always.
       **environment variables** — the full path is in Anthropic's own
       guide at
       [code.claude.com/docs/en/claude-code-on-the-web](https://code.claude.com/docs/en/claude-code-on-the-web),
-      which is the place to check if the screen has moved since
-      2026-09-11. Add one line per setting, substituting their own
+      which is the place to check if the screen has moved (last
+      verified 2026-09-11). Add one line per setting, substituting their own
       values:
 
       ```

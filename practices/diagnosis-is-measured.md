@@ -51,8 +51,12 @@ input.
 **Ruling one thing out is not ruling the rest in** ("Ruled out is not
 ruled in"), however finished the message sounds.
 
+**A result that overturns something is reported as two things: the result,
+and what is being recounted because of it** ("What a result overturns").
+What else it changes is not stated until that recount is in.
+
 ## Detail
-Everything under the headings below from "Measuring in full" on was the Rule's own text until 2026-10-31, moved here whole when the Rule was cut to what a session does (Story, 2026-10-31). The Rule names each heading where it needs it.
+The headings below from "Measuring in full" on give the Rule in full. The Rule names each heading where it needs it.
 
 ### Looking again, and where the time went
 **Absence at the moment you looked is not absence.** A great many of these
@@ -138,12 +142,27 @@ whoever wrote it and however it was reached. Before a cause is written into a
 report, a brief or a research note, either measure it or mark it as a guess in
 the same sentence, and name the measurement that would settle it. A guess that
 later turns out wrong is corrected where it was published, saying that it was
-a guess.
+a guess. An explanation written as fact without the measurement can be the
+reverse of the truth, and nothing on the page says so.
 
-Seen 2026-11-19 in a dependent repo: three explanations written as fact, two
-in the project's main report and one in a research note, were each overturned
-within hours by a measurement nobody had made before writing them. One of the
-three was the reverse of the truth.
+### What a result overturns
+
+A first reading of a run arrives with its consequences half drawn already:
+if this figure is wrong, then that count, that comparison and that
+conclusion must be wrong too. The chain is an inference about figures
+nobody has recomputed yet, and it reads as part of the finding.
+
+- **Report what the run showed**, and that it is a first reading where it
+  is one.
+- **Name each thing being recounted because of it**, and when the recount
+  is due.
+- **Say nothing about how those will come out.** "This may also change X"
+  is already a claim about X. "X is being recounted" is not.
+- **When the recount lands, report it whichever way it went.**
+
+This binds hardest between sessions and toward the person: a coordinator
+reports only figures a script printed, and only settled ones
+([coordinating-sessions-through-models](coordinating-sessions-through-models.md)).
 
 ## Why
 **A guard's cause list is written from the author's imagination, and the
@@ -225,6 +244,17 @@ unmeasured diagnosis actually produces: not a wrong answer the reader can
 catch, but a confident one they cannot.
 
 **2026-10-31: the Rule cut to what a session does, and the rest moved to Detail whole.** The review of the longest quarter of active Rules listed this one at 467 words. Morgan asked for the longest Rules to be reviewed and shortened this way, and approved it (strength: assented); his words are in [todo-2026-10-30-very-deep-check-findings](https://github.com/alex137/BestPractice/blob/staging/todo/todo-2026-10-30-very-deep-check-findings.md). The Rule now holds the three steps, the comparing-check trap and the ruled-out trap, in 221 words (both counted with `wc -w` over the section). Every paragraph it held before moved whole into Detail, under a heading the Rule names. Nothing was deleted ([reduction-pass](reduction-pass.md), move 3).
+
+**2026-11-19, a cause you write yourself.** Behind the Detail's section of that name. Seen 2026-11-19 in a dependent repo: three explanations written as fact, two in the project's main report and one in a research note, were each overturned within hours by a measurement nobody had made before writing them. One of the three was the reverse of the truth.
+
+**2026-11-30: what a result overturns.** In a dependent repo, in the days
+before, a session relayed a first reading of a run to the person together
+with its own inference about what else was now wrong. A count twenty
+minutes later showed the inference false. The reading was a finding; the
+inference was a guess about figures nobody had recounted, and it went out
+in the same breath. Brought as one of five lessons when Alex asked a
+session what else that work should change here; the wording is the
+session's.
 
 ## Install
 No mechanical check, and the reason is specific rather than a shrug:
