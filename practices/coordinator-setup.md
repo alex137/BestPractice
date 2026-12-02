@@ -669,9 +669,18 @@ file: moved, never deleted, in a commit that touches nothing else, after
 the open check passes. It is a habit at each landing, because a single
 clean-up does not hold. **A report's row is written by a script from
 arguments** wherever the repository has one, because an edit carries the
-old text and the new through the coordinator's context. The engine ships no such script yet (as of 2026-12-02),
-and its open check reads the reports table, so it must learn to read the
-dated record before closed report rows can leave.
+old text and the new through the coordinator's context. The vendored
+engine tools ship no such script yet (as of 2026-12-02), though a repository
+may keep one of its own; and the engine's open check reads the reports
+table, so it must learn to read the dated record before closed report rows
+can leave. Until the repository has such a script, a report goes in with
+the shortest edit that adds its row, never by rewriting long lines in the
+coordinator's own context.
+
+**What the slimming does not reach.** The system prompt, the tool
+definitions and the first turn's own work are in no file, and moving rows
+leaves them untouched; how much of a real opening the moving saves is
+unknown until an opening is read from a session record.
 
 **Where readers merge the handover file's branch into a landing, the file
 is checked at the landing's own tier before every push of it,** not only by
@@ -922,6 +931,14 @@ between full checks: an abbreviation with no long form, a phrase read as
 lineage, a quoted tool's word. The rows-leave rule, the script-written
 report row, the check before each push, the fast-verdict caution and the
 seat that creates a session in another repository each answer one of these.
+
+**2026-12-02, the same project: what slimming saves.** One coordinator's
+context grew from 180,000 to 546,000 tokens in 107 minutes, most of it, by
+that coordinator's own reading, its edits to the handover file; the
+shortest-edit rule answers that. Of an opening recorded at about 200,000
+tokens, about 107,000 were in files. That 200,000 was taken from one
+session's note and not read from a session record, which is why the share
+the moving saves is written as unknown.
 
 ## Install
 The starter files arrive with the practice
