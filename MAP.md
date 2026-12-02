@@ -159,7 +159,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [root-issues](practices/root-issues.md) | on-demand | a person says "Root issues", or asks what this session found or fixed that should go back upstream |
 | [routing-audit](practices/routing-audit.md) | on-demand | checking whether practices that should have fired for recent work did |
 | [rule-level-by-reach](practices/rule-level-by-reach.md) | on-demand | deciding which practice set a new rule belongs in -- repo-local, shared, individual or universal |
-| [rule-scope-ask](practices/rule-scope-ask.md) | on-demand | a person gives an instruction meant to outlast the task, or a new rule is proposed |
+| [rule-scope-ask](practices/rule-scope-ask.md) | on-demand | a person gives a standing instruction, or proposes a new rule |
 | [score-the-incumbent-first](practices/score-the-incumbent-first.md) | on-demand | setting a pass mark, margin or threshold that a design will be judged against |
 | [scripts-assert-properties](practices/scripts-assert-properties.md) | on-demand | computing, quoting or tabulating figures |
 | [scrub-gate](practices/scrub-gate.md) | on-demand | committing anything that touches the vendored/public tree |
