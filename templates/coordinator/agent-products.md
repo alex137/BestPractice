@@ -54,12 +54,12 @@ had one (each older than the reading, so the live page is what was read):
 - Codex: the [command reference](https://learn.chatgpt.com/docs/developer-commands?surface=cli) ([archived 2026-11-30](https://web.archive.org/web/20261130055128/https://learn.chatgpt.com/docs/developer-commands?surface=cli)).
 - Gemini CLI: its [command reference](https://geminicli.com/docs/reference/commands) ([archived 2026-10-28](https://web.archive.org/web/20261028111143/https://geminicli.com/docs/reference/commands/)),
   [session management](https://geminicli.com/docs/cli/session-management) ([archived 2026-11-02](https://web.archive.org/web/20261102101751/https://geminicli.com/docs/cli/session-management/))
-  and [hooks reference](https://geminicli.com/docs/hooks/reference.md) (archive: pending).
-- Grok Build: its [command reference](https://docs.grok.com/build/cli/reference.md) (archive: pending)
-  and [hooks page](https://docs.grok.com/build/features/hooks.md) (archive: pending).
+  and [hooks reference](https://geminicli.com/docs/hooks/reference.md) (read again 2026-12-02; archive: pending).
+- Grok Build: its [command reference](https://docs.grok.com/build/cli/reference.md) (read again 2026-12-02; archive: pending)
+  and [hooks page](https://docs.grok.com/build/features/hooks.md) (read again 2026-12-02; archive: pending).
 
-The three marked pending had no archived copy, and the archive could not
-be reached to make one on 2026-12-02. The Gemini
+The three marked pending have no archived copy; each was read again at
+its own address on 2026-12-02. The Gemini
 CLI command reference carried a notice that day that the product "was
 replaced by Antigravity CLI on June 18th, 2026" for its unpaid tier and
 Google One users. The successor's pages were not read, so every Gemini CLI
