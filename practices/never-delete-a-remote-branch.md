@@ -30,7 +30,7 @@ strength:    decided
 ## Rule
 **Never try to delete a branch on the remote: not once, not as a retry,
 not by another route** ("What is forbidden, by name"). A session in Claude
-Code on the web cannot remove a remote ref (measured 2026-09-14). That rules
+Code on the web cannot remove a remote ref (verified 2026-09-14). That rules
 out `git push origin --delete` (or `:<branch>`), the GitHub Model Context
 Protocol (MCP) server (it has no delete tool), the REST or GraphQL API by
 hand, an Actions workflow written, edited or dispatched to do it, a subagent
@@ -46,7 +46,7 @@ tool the all-public button calls, and never publishes a page that calls it
 on load.
 
 **Instead, leave it to the branch cleanup page and say nothing of it.**
-Since 2026-10-30 a reply names no branch as deletable; the page lists
+A reply names no branch as deletable; the page lists
 every one, linked in the closing reply where the person's set provides
 one (the-boildown item 6). Only when the person asks which branches can go
 does a reply name them, each with its one-click link
@@ -54,13 +54,13 @@ does a reply name them, each with its one-click link
 an apology, an offer, or something blocking ("The one-click link").
 
 ## Detail
-Everything under the headings below from "What is forbidden, by name" on was the Rule's own text until 2026-10-31, moved here whole when the Rule was cut to what a session does (Story, 2026-10-31). The Rule names each heading where it needs it.
+The headings below from "What is forbidden, by name" on give the Rule in full. The Rule names each heading where it needs it.
 
 ### Why the failure reads like a network blip
 
 `git push origin --delete` fails like this — what the first line calls a
 remote procedure call (RPC) is git's own push negotiation over HTTPS
-([the measurement, 2026-09-14](https://github.com/alex137/BestPractice/blob/staging/gotchas/gotcha-2026-09-14-a-session-can-push-branches-but-cannot-delete-a-remote-branc.md)):
+([the measurement](https://github.com/alex137/BestPractice/blob/staging/gotchas/gotcha-2026-09-14-a-session-can-push-branches-but-cannot-delete-a-remote-branc.md)):
 
     error: RPC failed; HTTP 403 curl 22 The requested URL returned error: 403
     send-pack: unexpected disconnect while reading sideband packet
@@ -80,7 +80,7 @@ credential carries write access to *create* refs and not to *remove* them.
 
 ### There is no switch to turn it on
 
-Asked directly, 2026-09-21: **no setting in Claude Code on the web enables
+Verified 2026-09-21: **no setting in Claude Code on the web enables
 remote branch deletion, and none of the routes above is a configuration
 problem a repository can fix.** The MCP server exposes no delete tool to
 enable; the push refusal is the scope of the credential the session is handed,
@@ -100,7 +100,7 @@ capability is the one experiment whose failure case is worse than not knowing.
 **Do not try to delete a branch on the remote. Not once, not as a retry, and
 not by a different route after the first one failed.** A session running in
 Claude Code on the web cannot remove a remote ref — this is settled
-(measured 2026-09-14) and not worth one more token of anybody's budget.
+(verified 2026-09-14) and not worth one more token of anybody's budget.
 
 **Every one of these is forbidden**, listed by name so nobody rediscovers them
 one at a time:
@@ -131,10 +131,8 @@ delete-all button on the branch cleanup page. It deletes only branches
 already in `main`, never `main`, the landing branch, the engine's own branches, a
 `data-` branch or an open pull request's source. **A session
 never starts it, by any route, and never offers to;** the tool behind it
-refuses to delete anything outside that workflow. Morgan, 2026-10-16: "on
-both [private] and public, NEVER run the cleanup automatically. In both
-cases, [put] the buttons on the branch cleanup page" (strength: decided;
-[the plan](https://github.com/alex137/BestPractice/blob/staging/spec/BRANCH_CLEANUP_BUTTON_PLAN.md)).
+refuses to delete anything outside that workflow
+([the plan](https://github.com/alex137/BestPractice/blob/staging/spec/BRANCH_CLEANUP_BUTTON_PLAN.md)).
 **The page's all-public button is the same click, made once for every
 public repository:** the page asks GitHub, through the person's own GitHub
 connector, to run each one's workflow, and only that click calls it
@@ -197,6 +195,10 @@ command, it is the search that follows it.
 **2026-10-31: the Rule cut to what a session does, and the rest moved to Detail whole.** The review of the longest quarter of active Rules listed this one at 490 words. Morgan asked for the longest Rules to be reviewed and shortened this way, and approved it (strength: assented); his words are in [todo-2026-10-30-very-deep-check-findings](https://github.com/alex137/BestPractice/blob/staging/todo/todo-2026-10-30-very-deep-check-findings.md). The Rule now holds what is forbidden, the cleanup workflow only a person starts, and the link to hand over instead, in 192 words (both counted with `wc -w` over the section). Every paragraph it held before moved whole into Detail, under a heading the Rule names. Nothing was deleted ([reduction-pass](reduction-pass.md), move 3).
 
 **2026-11-02: the tools stopped asking for the link in the reply.** The-boildown retired its delete-links item on 2026-10-30, but the lander's DONE WITH line, the ladder Promote's copy-branch line and Update Vendors' replaced-branches list still said "Hand the link over", and this Rule still said to hand it over every time. A consumer session followed the tool and put a done branch in its Boildown; Morgan: "Because now we have the branch cleanup page, you don't need to tell me in The Boildown on what branches to delete. I thought we discussed you no longer telling me that in the boildown." All three messages and this Rule now leave the branch to the cleanup page.
+
+**2026-10-16: a session never starts the cleanup.** Behind the Detail's "A session never starts it, by any route, and never offers to": Morgan, 2026-10-16: "on both [private] and public, NEVER run the cleanup automatically. In both cases, [put] the buttons on the branch cleanup page" (strength: decided; [the plan](https://github.com/alex137/BestPractice/blob/staging/spec/BRANCH_CLEANUP_BUTTON_PLAN.md)).
+
+**2026-09-21: no switch.** The Detail's "There is no switch to turn it on" is the answer to the question asked directly that day, the day of Morgan's complaint above.
 
 ## Install
 Nothing to install — this is a rule a session applies, routed by its line in

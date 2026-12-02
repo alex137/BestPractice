@@ -1908,6 +1908,7 @@ def _repin_installed_workflow(repo, rel, old_sha, new_sha, source):
     if not isinstance(entry, dict) or entry.get('sha256') != old_sha:
         return False
     entry['sha256'] = new_sha
+    # record-not-instruction: the record -- an approval line.
     entry['approved_by'] = (
         f'{entry.get("approved_by") or ""}; Update Vendors, '
         f'{precedent_time.today(repo)}: refreshed from {source}\'s template, '
@@ -1964,7 +1965,7 @@ def renamed_sources_step(repo, rep, engine_out):
     if stale:
         rep.step('environment', 'PRECEDENT_FRESHNESS_ALSO still names the retired '
                  'precedent-team-* sets (' + ', '.join(stale) + '). It has not been '
-                 'needed since 2026-09-30 -- the freshness guard checks every '
+                 'needed -- the freshness guard checks every '
                  'declared set on its own -- so delete it from your environment\'s '
                  'settings rather than repointing it')
     done = [(m.group(1), m.group(2)) for m in _REPOINTED.finditer(engine_out)]
@@ -3451,6 +3452,7 @@ def upstream_changes_block(repo, old, new, sets=()):
     note = (f'could not be read here: {", ".join(unread)}.\n' if unread else '')
     if not sections:
         return f'WHAT OTHERS CHANGED UPSTREAM: {note}' if note else ''
+    # "Always makes the cut": Morgan, 2026-10-12.
     return '\n'.join([
         f'WHAT OTHERS CHANGED UPSTREAM in what this update brings in -- '
         f'{total} commit(s) by people other than you.',
@@ -3460,7 +3462,7 @@ def upstream_changes_block(repo, old, new, sets=()):
         'key phrase in bold, saying who did it and what it changes for this '
         'repository and its sessions. A change to a rule or to how sessions '
         'behave always makes the cut (the others-did practice, in the ladder '
-        'set; Morgan, 2026-10-12).',
+        'set).',
         '']) + '\n' + '\n'.join(sections) + note
 
 
@@ -3517,6 +3519,106 @@ CATALOGUE_SYNC_NAME = 'CATALOGUE_SYNC.json'
 # conventions, Morgan, strength: assented).
 CATALOGUE_COMPANIONS = ('precedent-source.json', 'record/WITHDRAWN_FROM_UNIVERSAL.md',
                         'close_detect.json', 'reply_check.json')
+
+
+# The sync's own line for a `ships:` file it could not find in its source
+# (precedent_materialize._plan_ships). Read from its output, never recomputed.
+SHIPS_NOT_DELIVERED = re.compile(
+    r'precedent_materialize: shipped file\(s\) a practice declares that are '
+    r'not in its source tree, NOT delivered[^:]*:\s*(.+)')
+
+
+def catalogue_ships(rev, source=None):
+    """-> (paths, missing): every file a practice in force in the source's
+    practices/ at commit `rev` declares under `ships:`, and those of them the
+    source does not carry at that commit.
+
+    WHY (2026-12-01, a consumer's first use of a universal practice that
+    ships files). The section 0 copy carried practices/ and four named
+    companions and nothing else, so the eight files coordinator-setup
+    declares and the two registry-source-of-truth declares were at no path
+    the sync could read: it printed "shipped file(s) a practice declares
+    that are not in its source tree, NOT delivered", the update said DONE,
+    and the consumer copied two tools in by hand. The declaration is what
+    delivers a file (practice: practice-carries-its-files), so the copy
+    carries what the declarations name, read at the same commit."""
+    import shutil
+    import tempfile
+    import build_views as bv
+    import checkin
+    source = pathlib.Path(source or SOURCE)
+    arc = subprocess.run(['git', '-C', str(source), 'archive', '--format=tar',
+                          rev, 'practices'], capture_output=True)
+    if arc.returncode != 0 or not arc.stdout:
+        return [], []
+    paths = set()
+    td = tempfile.mkdtemp(prefix='precedent-ships-')
+    try:
+        checkin.extract_archive(arc.stdout, td)
+        for fm, _sections, f in bv.load_practices(pathlib.Path(td) / 'practices',
+                                                  announce=False):
+            try:
+                declared = bv.ships_paths(fm)
+            except ValueError:
+                continue        # the source's own push check refuses it
+            paths |= {pathlib.PurePosixPath(d).as_posix() for d in declared
+                      if not bv.ship_path_problem(d)}
+    finally:
+        shutil.rmtree(td, ignore_errors=True)
+    listed = subprocess.run(['git', '-C', str(source), 'ls-tree', '-r', '-z', rev,
+                             '--', *sorted(paths)], capture_output=True, text=True)
+    have = {e.partition('\t')[2] for e in listed.stdout.split('\0') if e} \
+        if paths and listed.returncode == 0 else set()
+    return sorted(paths), sorted(paths - have)
+
+
+def _recorded_ships(text):
+    """-> the shipped paths a CATALOGUE_SYNC.json's text records, [] when none."""
+    try:
+        ships = json.loads(text).get('ships')
+    except (ValueError, AttributeError):
+        return []
+    return [s for s in ships if isinstance(s, str)] if isinstance(ships, list) else []
+
+
+def write_catalogue_ships(repo, rel, rev, ships, prior=(), source=None):
+    """Write each of `ships` from the source at `rev` to <rel>/<path>, mode
+    kept, and remove each of `prior` (what the last record listed) that no
+    practice declares any more. -> the paths written."""
+    source = pathlib.Path(source or SOURCE)
+    base = pathlib.Path(repo) / rel
+    for old in sorted(set(prior) - set(ships)):
+        gone = base / old
+        if gone.is_file() and not bv_ship_problem(old):
+            gone.unlink()
+            d = gone.parent
+            while d != base and d.is_dir() and not any(d.iterdir()):
+                d.rmdir()
+                d = d.parent
+    for path in ships:
+        shown = subprocess.run(['git', '-C', str(source), 'show', f'{rev}:{path}'],
+                               capture_output=True)
+        mode = subprocess.run(['git', '-C', str(source), 'ls-tree', rev, '--', path],
+                              capture_output=True, text=True).stdout[:6]
+        dest = base / path
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(shown.stdout)
+        os.chmod(dest, 0o755 if mode == '100755' else 0o644)
+    return list(ships)
+
+
+def catalogue_ship_dests(repo, rel):
+    """-> {repo-relative path} of each shipped file the catalogue's record lists."""
+    try:
+        text = (pathlib.Path(repo) / rel / CATALOGUE_SYNC_NAME).read_text(encoding='utf-8')
+    except OSError:
+        return set()
+    return {f'{rel}/{s}' for s in _recorded_ships(text)}
+
+
+def bv_ship_problem(path):
+    import build_views as bv
+    return bv.ship_path_problem(path)
 
 
 def _blob_id(data):
@@ -3666,6 +3768,21 @@ def vendor_universal_catalogue(repo, rep, rev, last_synced=None):
         rep.step('catalogue', f'refused: {len(edited)} file(s) in {rel}/practices '
                  f'carry local edits')
         return None
+    # What the practices at `rev` declare they ship travels in the same step,
+    # and a declared file the source does not carry stops the update before
+    # anything here is replaced: a practice in force whose tool never arrives
+    # is not an update that is done (2026-12-01).
+    ships, absent = catalogue_ships(rev)
+    if absent:
+        return (f'the source at {rev[:12]} declares shipped file(s) it does not '
+                f'carry, so they cannot be delivered: {", ".join(absent)}. A '
+                f'practice names each under `ships:`; fix the declaration or add '
+                f'the file in {CLONE}, then run this again')
+    try:
+        prior_ships = _recorded_ships((repo / rel / CATALOGUE_SYNC_NAME)
+                                      .read_text(encoding='utf-8'))
+    except OSError:
+        prior_ships = []
     with le.Swap(repo, swap_edits) as swap:
         arc = subprocess.run(['git', '-C', str(SOURCE), 'archive', '--format=tar',
                               rev, 'practices'], capture_output=True)
@@ -3681,8 +3798,12 @@ def vendor_universal_catalogue(repo, rep, rev, last_synced=None):
             'source_commit': rev,
             'written_by': 'tools/precedent_update.py (Update Vendors)',
             'why': 'the upstream commit practices/ here was last replaced from; '
-                   'the next update judges local edits against it'}, indent=2) + '\n',
+                   'the next update judges local edits against it',
+            'ships': ships}, indent=2) + '\n',
             encoding='utf-8')
+        # The files those practices ship, at the same commit, beside the
+        # catalogue: the sync delivers each from here to its own path.
+        write_catalogue_ships(repo, rel, rev, ships, prior_ships)
         # The source's own files that travel with it (CATALOGUE_COMPANIONS),
         # by the same read at the same commit.
         for comp in CATALOGUE_COMPANIONS:
@@ -3697,7 +3818,9 @@ def vendor_universal_catalogue(repo, rep, rev, last_synced=None):
                 '; no record of the last sync here, so only uncommitted edits '
                 'were checked for')
         rep.step('catalogue', f'{rel}/practices replaced from the source at '
-                 f'{rev[:12]} ({n} practice files; INSTALL.md section 2, step 0){note}')
+                 f'{rev[:12]} ({n} practice files; INSTALL.md section 2, step 0)'
+                 + (f', with the {len(ships)} file(s) its practices ship' if ships
+                    else '') + note)
         rep.add_edits(le.resolve(repo, swap), swap.merges)
         return True
 
@@ -5154,6 +5277,56 @@ def allow_list_what(cases):
             'Code runs the Precedent tools and attaches the declared practice '
             'sources without stopping for a permission prompt; nothing already '
             'in the file changes' + (f'. The rules: {rules}' if rules else ''))
+
+
+# WHAT EACH NEW CLONE LINE IS FOR, IN THE TOOL'S OWN OUTPUT (Alex,
+# 2026-11-24: "they are public so why do you need to ask me. Is there a fix
+# to BestPractice so we don't have this problem in the future?"). A
+# repository's declared practice set lived under a second GitHub account, so
+# an update added four clone lines for that account and applied them on the
+# yes already on record, as allow_list_only() and ALLOW_LIST_KEY say it
+# should. The report said only that settings changed "with the person's
+# recorded yes", quoting a yes given weeks earlier for other lines; the
+# session reading it could not tell the new lines were in the class that yes
+# covers, held the update and asked the person again. The behaviour was
+# right and the message was not. So the message names the account, the
+# declared set that lives there, that the lines only let a session read,
+# and that the yes on record covers them.
+_CLONE_LINE_OWNER_RE = re.compile(
+    r'git clone (?:--depth 1 )?https://github\.com/([\w.-]+)/\*\)')
+
+
+def clone_lines_explained(repo, cases):
+    """-> one sentence saying what the clone lines among `cases` permit and
+    which declared practice set each account serves, or '' when the change
+    adds none. Never raises: an account whose set cannot be named here is
+    still named, without one."""
+    owners = sorted({o for c in cases for o in _CLONE_LINE_OWNER_RE.findall(c)})
+    if not owners:
+        return ''
+    sets = {}
+    try:
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+        import precedent_hooks
+        for name, where in precedent_hooks._attach_hints(pathlib.Path(repo)).items():
+            if where and '/' in where:
+                sets.setdefault(where.split('/')[0], []).append(name)
+    except Exception:                                        # noqa: BLE001
+        sets = {}
+    parts = []
+    for o in owners:
+        names = sorted(sets.get(o) or [])
+        parts.append(f'{o}' + (f' (where the declared practice set'
+                               f'{"s" if len(names) > 1 else ""} '
+                               f'{", ".join(names)} live'
+                               f'{"" if len(names) > 1 else "s"})'
+                               if names else ''))
+    return ('the clone lines let a session clone, without a permission '
+            f'prompt, repositories of {"; ".join(parts)}. They only read: a '
+            'clone needs access the session already has, and nothing is '
+            'pushed. They are derived from the practice sets declared here, '
+            'so a yes on record for the allow-list covers them and no fresh '
+            'ask is owed')
 
 
 def allow_list_words(repo):
@@ -7069,7 +7242,8 @@ def update(repo, skip_check=False, ref=None, move=False, take=None, code=None,
             before = {p for p in before if not (p.startswith(f'{rel}/practices/')
                                                 or p == f'{rel}/{CATALOGUE_SYNC_NAME}'
                                                 or p in {f'{rel}/{c}' for c in
-                                                         CATALOGUE_COMPANIONS})}
+                                                         CATALOGUE_COMPANIONS}
+                                                or p in catalogue_ship_dests(repo, rel))}
             rep.before = before
 
     # After the templates have moved: what they replaced that an update
@@ -7161,6 +7335,19 @@ def update(repo, skip_check=False, ref=None, move=False, take=None, code=None,
             rc, out = take_decommissioned(
                 repo, sync, gone, sets_this_update_dropped(repo, dropped_sets),
                 rep)
+        undelivered = SHIPS_NOT_DELIVERED.search(out)
+        if undelivered:
+            # A warning until 2026-12-01, and the update said DONE over it:
+            # a practice in force here names a file as part of itself, and
+            # the file is not here. That is a failed update, not a note.
+            return rep.close(
+                'a practice in force here declares shipped file(s) that were '
+                'NOT delivered: ' + undelivered.group(1).strip() + '. Its source '
+                'does not carry them at the path the practice names, or the '
+                'copy of that source here is stale. Refresh that source (for '
+                'the universal catalogue, run this again from a current '
+                'clone), or decline the file with a reason under '
+                '"declined_ships" in precedent.json, then run this again')
         in_force_nowhere_step(repo, rep, out)
         removed_links_step(rep, out)
         hooks_not_here_step(rep, out)
@@ -7328,6 +7515,8 @@ def update(repo, skip_check=False, ref=None, move=False, take=None, code=None,
                         f'(precedent.json {pve.ALLOW_LIST_KEY}): ' if standing
                         else 'the person\'s go-ahead: ')
                      + f'"{words}"'
+                     + (f'; {_c}' if (_c := clone_lines_explained(repo, cases))
+                        else '')
                      + (f'; recorded the hash of {", ".join(rehashed)} in '
                         f'{ENGINE_MANIFEST_REL}' if rehashed else '')
                      + (f'; re-recorded the baseline of {", ".join(rebased)}'

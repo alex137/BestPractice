@@ -47,6 +47,19 @@ and it is a hand-made page again, refused. The gate exists so typed-in
 figures cannot drift from a model; a generator has no model to drift from,
 only its own output.
 
+THE COORDINATOR'S PAGE (2026-12-01). tools/coordination_status.py --page
+builds the one page of what needs the person from a repository's handover
+file (practice: coordinator-setup), and that practice has it published at a
+private address from setup onward. It was not in GENERATORS, so on the
+first project to publish one the gate refused the page the practice told
+the session to publish, and the page fell back to a file in the
+repository. It is a generator in the same sense as the first: no document
+and no model stands behind the page, only the handover file, and a wrong
+line is fixed there and the page rebuilt. Contract for every name in
+GENERATORS: the tool calls record_generated() on each page it writes and on
+nothing else, and a page passes only as those exact bytes, within
+FRESH_SECONDS.
+
 FAIL-OPEN ON THE PLUMBING (practice: fail-gracefully). An unparseable
 payload, or a registry that will not load, lets the call through with a
 line on stderr: a gate that breaks a session over its own missing
@@ -68,7 +81,7 @@ HOST_FILE = 'tools/artifact_publish_gate_host.json'
 DEFAULT_REGISTRY = 'tools/doc_html.py'
 # The engine's own page generators: a page one of these wrote, unedited and
 # recent, may be published. Only an engine change adds one.
-GENERATORS = ('precedent_stale_branches.py',)
+GENERATORS = ('precedent_stale_branches.py', 'coordination_status.py')
 FRESH_SECONDS = 3600
 LEDGER_KEEP = 50
 PRACTICE_NOTE = '(practice: docs-track-models, "Published pages")'
@@ -315,6 +328,35 @@ def self_check():
             cases.append(('one edited byte makes it a hand-made page, refused',
                           'not a render' in ' '.join(check(
                               [str(page)], registry, root, now=5000 + 60))))
+            for name in GENERATORS:
+                own = root / f'page-of-{name}.html'
+                own.write_text(f'<h1>{name}</h1>', encoding='utf-8')
+                record_generated(own, name, now=5000)
+                cases.append((f'a fresh page {name} wrote passes',
+                              not check([str(own)], registry, root, now=5000 + 60)))
+                own.write_text(f'<h1>{name}, edited</h1>', encoding='utf-8')
+                cases.append((f'...and the same page edited by hand is refused',
+                              bool(check([str(own)], registry, root, now=5000 + 60))))
+            # The coordinator's page end to end: the tool itself writes the
+            # page and notes it, and the gate passes exactly that file.
+            tool = Path(__file__).resolve().parent / 'coordination_status.py'
+            starter = (Path(__file__).resolve().parents[1] / 'templates'
+                       / 'coordinator' / 'COORDINATION.md')
+            if tool.is_file() and starter.is_file():
+                import subprocess
+                needs = root / 'needs-you.html'
+                ran = subprocess.run(
+                    [sys.executable, str(tool), '--file', str(starter),
+                     '--page', str(needs)], capture_output=True, text=True,
+                    env=dict(os.environ, PYTHONDONTWRITEBYTECODE='1'))
+                cases.append(("the coordinator's page, as its own tool wrote "
+                              'it, passes',
+                              ran.returncode == 0 and needs.is_file()
+                              and not check([str(needs)], registry, root)))
+                needs.write_text(needs.read_text(encoding='utf-8') + ' ',
+                                 encoding='utf-8')
+                cases.append(('...and with one byte added it is refused',
+                              bool(check([str(needs)], registry, root))))
             record_generated(page, 'some_other_tool.py', now=5000)
             cases.append(('a tool not in GENERATORS cannot vouch for a page',
                           bool(check([str(page)], registry, root, now=5000 + 60))))

@@ -277,15 +277,33 @@ def _vendor_catalogue(dest):
     # exactly its HEAD. Without it a fresh install's every session start said
     # "freshness: NOT VERIFIED" and that the 180 practices just copied were
     # "absent this session" (2026-10-11 install rehearsal).
+    # And the files its practices ship (`ships:`), which the sync delivers
+    # from here to their own paths. Until 2026-12-01 neither the install nor
+    # Update Vendors carried them, so a universal practice's tools and
+    # starter files reached no repository installed this way.
+    import build_views as _bv
+    ships = set()
+    for fm, _sections, _f in _bv.load_practices(ROOT / 'practices', announce=False):
+        ships |= {pathlib.PurePosixPath(d).as_posix() for d in _bv.ships_paths(fm)
+                  if not _bv.ship_path_problem(d)}
+    ships = sorted(ships)
+    absent = [s for s in ships if not (ROOT / s).is_file()]
+    if absent:
+        raise SystemExit('precedent_install FAIL: a practice declares shipped '
+                         'file(s) this clone does not carry: ' + ', '.join(absent))
+    for rel in ships:
+        (dest / UNIVERSAL_PATH / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / rel, dest / UNIVERSAL_PATH / rel)
     head = _run(['git', 'rev-parse', 'HEAD'], ROOT)
     dirty = _run(['git', 'status', '--porcelain', '--', 'practices',
-                  *CATALOGUE_COMPANIONS], ROOT)
+                  *CATALOGUE_COMPANIONS, *ships], ROOT)
     if head.returncode == 0 and dirty.returncode == 0 and not dirty.stdout.strip():
         (dest / UNIVERSAL_PATH / 'CATALOGUE_SYNC.json').write_text(json.dumps({
             'source_commit': head.stdout.strip(),
             'written_by': 'tools/precedent_install.py (install)',
             'why': 'the upstream commit practices/ here was copied from; '
-                   'the first Update Vendors judges local edits against it'},
+                   'the first Update Vendors judges local edits against it',
+            'ships': ships},
             indent=2) + '\n', encoding='utf-8')
     return sum(1 for _ in target.glob('*.md'))
 

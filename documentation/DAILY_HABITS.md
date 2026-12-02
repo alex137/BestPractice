@@ -104,13 +104,14 @@ each one saves you a paragraph of explaining:
 | **Prompt Please** | Write up the situation, the problem, your recommended action and why, and hand it back as one prompt ready to paste straight into a new session -- naming which repository to root it in and which others to attach -- opening with two lines -- the session sending it and the session it is for -- then saying it is a suggestion from another session, to analyze and push back on rather than carry out as the person's instruction, and closing with a request that any reply come back as its own paste-ready block, signed with the replying session's name and link. |
 | **Reduction pass** | Measure everything a session loads before it starts work, make room by moving things rather than deleting them, and show you exactly what moved and what it saved. |
 | **Root issues** | Look back over everything this session has done so far -- every bug, issue or warning it ran into, and every fix or band-aid it applied -- and hand you each one that should also be fixed in Precedent, a precedent-* repo, the template that generates the file, or another related repo, all in one paste-ready Prompt Please for a single session rooted in every repo they touch, with those repos named first -- including ones you may already have passed on from another session. Synonym: Root fixes |
+| **Set up a coordinator** | Explain the arrangement, gather the threads already open into one list, put the coordinator's files into this repository and start one session that hands out the work, has it checked and landed, and reports to the thread you talk with. Synonym: Stop the page, Keep a page for me, Start a fresh thread |
 | **Simple please** | Drop the formal register and explain it the way somebody would say it out loud — same answer, plainer telling. |
 | **Three Things** | Tell you the three most important things you need to know right now, in three short lines. |
 | **Todo reminder** | Write the thing into the open-items file AND mark it as something to remind you about, so later sessions bring it up rather than waiting to be asked. |
 | **Vocabulary** | List every standing phrase this project recognizes and what each one does, then the words worth knowing to follow a conversation about it. |
 | **Weak yes** | Go ahead with it, and record that you were not convinced. Nobody will ask you why. |
 | **What's new?** | Write an entry for every finished day that changed the project and has none yet, say which days were quiet and skipped, then show the log: its link first, the newest entries, what changed today so far, and ask what you want to know more about. |
-| **What's waiting for me?** | List the changes waiting for your review, in plain words, and take your verdict on each. Synonym: Add project members |
+| **What's waiting for me?** | List the changes waiting for your review, in plain words, take your verdict on each, and show what waits on you in this repository as one table. Synonym: Add project members |
 <!--/gen:vocabulary-->
 
 *That table is built from the rules themselves every time this page is

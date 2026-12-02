@@ -188,14 +188,63 @@ def declared_repos(root):
     return out
 
 
+def _respell(spec, hit):
+    """-> `spec`, its address kept, with the repository name (and the owner,
+    when `hit` gives one) in `hit`'s spelling. For a declaration that is a
+    spelling and not an address: a bare name, or owner/name."""
+    rs, rh = parse(spec), parse(hit)
+    text = str(spec).strip()
+    if not rs or not rh:
+        return text
+    tail = re.search(r'(/*(?:\.git)?/*)$', text).group(1)
+    body = text[:len(text) - len(tail)] if tail else text
+    if not body.endswith(rs.name):
+        return text
+    body = body[:len(body) - len(rs.name)] + rh.name
+    if rh.owner and rs.owner:
+        stem = body[:len(body) - len(rh.name) - 1]
+        if stem.endswith(rs.owner):
+            body = (stem[:len(stem) - len(rs.owner)] + rh.owner + '/'
+                    + rh.name)
+    return body + tail
+
+
 def declared_spelling(spec, root=None, declared=None):
     """-> the spelling to WRITE for `spec`: the declaration in `root`'s
     precedent.json (or in `declared`) naming the same repository, else
     `spec` as given. An origin URL never decides the spelling on record
-    when a declaration names its repository."""
+    when a declaration names its repository.
+
+    A DECLARATION THAT IS ONLY A NAME GIVES THE SPELLING, NEVER THE ADDRESS
+    (2026-11-29). A public consumer declares a set as `"repo": "some-set"`
+    so that it publishes no account (precedent_source_bootstrap._clone_url
+    joins it to the base address). Returning that bare name here in place of
+    a full URL put it in a copy's manifest as the repository on record, and
+    the freshness check then asked git for a repository called `some-set`,
+    which is a folder name to git: "NOT VERIFIED -- could not reach
+    some-set", at every run, for a source the session could read. So only a
+    declaration that carries a host replaces `spec` whole; a bare name or an
+    owner/name respells `spec` and leaves where it points alone."""
     pool = list(declared or ()) + (declared_repos(root) if root else [])
     hit = find_repo(spec, pool)
-    return hit if hit else (str(spec).strip() if spec else spec)
+    if not hit:
+        return str(spec).strip() if spec else spec
+    rh, rs = parse(hit), parse(spec)
+    if rh and not rh.host and rs and (rs.host or (rs.owner and not rh.owner)):
+        return _respell(spec, hit)
+    return hit
+
+
+def is_address(spec):
+    """True when `spec` says where a repository is (a URL or an scp-style
+    remote, or a path on this disk written as one), not only what it is
+    called. A bare name or owner/name handed to git as a remote is read as
+    a folder beside wherever git happens to be running."""
+    text = str(spec or '').strip()
+    if text.startswith(('/', './', '../', '~', 'file://')):
+        return True
+    rid = parse(text)
+    return bool(rid and rid.host)
 
 
 # THE CHECK THAT KEEPS RAW COMPARISONS OUT (engine check

@@ -2155,18 +2155,27 @@ def check_build_views_summary_matches_what_it_wrote():
         m_out = re.search(r'resident (\d+)/(\d+) practices, ~(\d+) tokens',
                           r.stdout)
         header = (repo / 'AGENTS.md').read_text(encoding='utf-8')
-        m_file = re.search(
-            r'## Resident block \(~(\d+) of \d+ token budget, '
-            r'(\d+) of (\d+) practices', header)
-        if not m_out or not m_file:
+        # The heading carries no figures (practice: record-not-instruction),
+        # so what was written is measured: the token count by the one
+        # reader of a committed block, the resident count by the practices
+        # under the heading.
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import build_views as _bv
+        measured = _bv.resident_block_measure(header, repo)
+        bare = re.search(r'^## Resident block[ \t]*$', header, re.M)
+        if not m_out or not measured or not bare:
             check('build_views summary reports the block it wrote', False,
-                  f'could not parse both figures (stdout matched: '
-                  f'{bool(m_out)}, AGENTS.md matched: {bool(m_file)})')
+                  f'could not read both (stdout matched: {bool(m_out)}, '
+                  f'AGENTS.md measured: {measured}, bare heading: '
+                  f'{bool(bare)})')
             return
-        printed = (int(m_out.group(1)), int(m_out.group(2)), int(m_out.group(3)))
-        written = (int(m_file.group(2)), int(m_file.group(3)), int(m_file.group(1)))
-        check('build_views summary reports the block it wrote '
-              '(resident, total and token count all match AGENTS.md)',
+        section = header[bare.end():].split('\n## ', 1)[0]
+        n_written = len(re.findall(r'^\*\*[a-z0-9-]+\.\*\* ', section, re.M))
+        printed = (int(m_out.group(1)), int(m_out.group(3)))
+        written = (n_written, measured[0])
+        check('build_views summary reports the block it wrote, under a '
+              'heading with no figures (resident count and token count '
+              'both match AGENTS.md as measured)',
               printed == written,
               f'printed {printed}, wrote {written}')
     finally:
@@ -4755,9 +4764,18 @@ def check_sync_views_cross_source():
                       'uni-fixture' in agents_text and 'team-fixture' in agents_text))
         # The individual set is not in a private consumer's tracked block
         # (2026-10-19): it reaches its person through the session file.
-        cases.append(('the resident-count-by-level header counts only the '
-                      'RESIDENT practices, of the three the block carries',
-                      '2 of 3 practices (1 shared, 1 universal)' in agents_text))
+        # The heading carries no counts (practice: record-not-instruction),
+        # so the property is read off the block: under a bare heading, the
+        # two resident practices and nothing else of the three it carries.
+        _res = re.search(r'^## Resident block[ \t]*$(.*?)(?=^## |\Z)',
+                         agents_text, re.S | re.M)
+        _res_slugs = sorted(re.findall(r'^\*\*([a-z0-9-]+)\.\*\* ',
+                                       _res.group(1), re.M)) if _res else None
+        cases.append(('under a heading with no counts, the resident block '
+                      'holds only the RESIDENT practices, of the three the '
+                      'block carries',
+                      _res_slugs == ['team-fixture', 'uni-fixture'],
+                      f'resident section holds {_res_slugs}'))
         cases.append(('the occasion index reaches the on-demand repo-local '
                       'practice, and not the individual one',
                       'local-fixture' in agents_text and '  ind-fixture \u2014' not in agents_text))
@@ -4971,6 +4989,109 @@ def check_sync_views_cross_source():
           f'silently overwritten, alone or shadowed, and build_views.py '
           f'--check agrees with what this tool wrote)',
           not bad, '; '.join(f"{n}{' (' + d + ')' if d else ''}" for n, d in bad))
+
+
+def check_doc_sync_gate_leaves_the_tracked_ledger_alone():
+    """A gate run that finds nothing to change never rewrites the tracked
+    ledger because the environment differs from the run that recorded it.
+
+    Found 2026-11-29, from a consumer: its read-only gate printed OK and
+    left the ledger file modified. The one line that changed had the same
+    code and output hashes and a different list of environment variables;
+    the end-of-turn check then demanded a commit while a landing was under
+    way. Built in a scratch project: the fact is recorded with TOY_FLAG
+    unset, and the gate then runs with TOY_FLAG=0, which reads differently
+    and computes the same. CONTROLS: the same machine skips the block the
+    second time (the fact is kept, outside the tracked file); a value that
+    changes the output is DRIFT, never a skip; and a real change to the
+    output still rewrites the tracked ledger."""
+    name = ('a doc_sync gate run that changes nothing leaves the tracked ledger as it was, '
+            'whatever the environment')
+    engine = ROOT / 'tools' / 'doc_sync.py'
+    if not engine.is_file() or not (ROOT / 'tools' / 'reach_key.py').is_file():
+        not_applicable(name, 'tools/doc_sync.py or tools/reach_key.py is absent')
+        return
+    import tempfile as _tf
+    bad = []
+    with _tf.TemporaryDirectory() as d:
+        d = pathlib.Path(d)
+        (d / '.git').mkdir()
+        (d / 'tools').mkdir()
+        for f in ('doc_sync.py', 'reach_key.py', 'fact_ledger.py', 'content_record.py',
+                  'generated_blocks.py'):
+            if (ROOT / 'tools' / f).is_file():
+                shutil.copy2(ROOT / 'tools' / f, d / 'tools' / f)
+        (d / 'data.txt').write_text('7\n')
+        (d / 'model.py').write_text(
+            'import os, sys\n'
+            'def emit_table():\n'
+            '    here = __file__.rsplit("/", 1)[0]\n'
+            '    open(here + "/emits.log", "a").write("x")\n'
+            '    v = int(open(here + "/data.txt").read()) * 2 + int(os.environ.get("TOY_FLAG", "0"))\n'
+            '    return f"| v |\\n|---|\\n| {v} |"\n'
+            'EMITTERS = {"table": emit_table}\n'
+            'if __name__ == "__main__":\n'
+            '    if len(sys.argv) == 3 and sys.argv[1] == "--emit":\n'
+            '        print(EMITTERS[sys.argv[2]]())\n'
+            '        sys.exit(0)\n')
+        (d / 'doc.md').write_text('# Doc\n\n<!--gen:table-->\n<!--/gen:table-->\n\nNumbers by: model.py\n')
+        (d / 'shim.py').write_text(
+            'import importlib.util, sys\n'
+            'spec = importlib.util.spec_from_file_location("ds_engine", "tools/doc_sync.py")\n'
+            'e = importlib.util.module_from_spec(spec); spec.loader.exec_module(e)\n'
+            'e.PAIRS = [("doc.md", "table", "model.py")]\n'
+            'e.LEDGER = "ledger.jsonl"\n'
+            'e.DOC_GLOB = "*.md"\n'
+            'e.main()\n')
+
+        def gate(flag, *extra):
+            env = {k: v for k, v in os.environ.items() if k not in ('PYTHONNOUSERSITE', 'TOY_FLAG')}
+            if flag is not None:
+                env['TOY_FLAG'] = flag
+            p = subprocess.run([sys.executable, 'shim.py', *extra], cwd=d, capture_output=True,
+                               text=True, env=env)
+            return p.returncode, p.stdout + p.stderr
+
+        def emits():
+            f = d / 'emits.log'
+            return len(f.read_text()) if f.is_file() else 0
+
+        ledger = d / 'ledger.jsonl'
+        rc, out = gate(None, '--write')
+        if rc != 0 or not ledger.is_file():
+            bad.append(f'the first --write recorded no fact: {failure_detail(out, 300)}')
+        tracked = ledger.read_bytes() if ledger.is_file() else b''
+
+        n = emits()
+        rc, out = gate('0')
+        if rc != 0 or emits() != n + 1:
+            bad.append('CONTROL: a variable that reads differently did not re-emit the block '
+                       f'(rc {rc}, {emits() - n} emit(s)) -- the case is not being exercised')
+        if ledger.read_bytes() != tracked:
+            bad.append('a gate run that printed OK rewrote the tracked ledger: only the '
+                       'environment it ran in differed')
+        n = emits()
+        rc, out = gate('0')
+        if rc != 0 or emits() != n:
+            bad.append('the same machine emitted the block again on its next run: the fact '
+                       'for its own environment was not kept')
+        if ledger.read_bytes() != tracked:
+            bad.append('the second gate run in that environment rewrote the tracked ledger')
+        rc, out = gate('1')
+        if rc == 0 or 'DRIFT' not in out:
+            bad.append('CONTROL: a variable that changes the output was not reported as DRIFT '
+                       f'(rc {rc}): {failure_detail(out, 300)}')
+        if ledger.read_bytes() != tracked:
+            bad.append('a gate run that found DRIFT rewrote the tracked ledger')
+        n = emits()
+        rc, out = gate(None)
+        if rc != 0 or emits() != n:
+            bad.append('the recording environment no longer skips on the tracked fact')
+        (d / 'data.txt').write_text('8\n')
+        rc, out = gate(None, '--write')
+        if rc != 0 or ledger.read_bytes() == tracked:
+            bad.append('CONTROL: a real change to the output did not reach the tracked ledger')
+    check(name, not bad, '; '.join(bad))
 
 
 def check_doc_sync_ledger():
@@ -6398,6 +6519,43 @@ def check_proper_names_and_date_formats_are_not_acronyms():
     ]
     bad = [n for n, ok in cases if not ok]
     check(f'a proper name or date format is not an acronym ({len(cases)} stated cases)',
+          not bad, '; '.join(bad))
+
+
+def check_quoted_speech_acronyms_are_not_flagged():
+    """An acronym inside somebody's quoted words ("we're stepping into
+    clients with uh, worst CQ now") is never reported as unglossed, while
+    one in a quoted Title-Case title, a single quoted term and the same
+    acronym outside the quote still are.
+
+    WHY. 2026-12-02, a consumer: a call summary quoting a developer was
+    refused over CQ, which blocked a Produce of unrelated work; glossing it
+    would alter the quote."""
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import doc_lint as _dl
+    sys.path.pop(0)
+    saved = _dl.looks_like_a_word
+    _dl.looks_like_a_word = lambda tok: False
+    try:
+        speech = _dl.scan_unglossed(
+            'He said "we\'re stepping into clients with uh, worst CQ now."\n',
+            set(), 'r.md')
+        title = _dl.scan_unglossed(
+            'Title it "Weekly Technical QZY Audit Report" today.\n', set(), 'r.md')
+        term = _dl.scan_unglossed('Use the "QZV" field.\n', set(), 'r.md')
+        outside = _dl.scan_unglossed(
+            'He said "we are fine with it now." Then QZX came up.\n', set(), 'r.md')
+    finally:
+        _dl.looks_like_a_word = saved
+    hit = lambda found, tok: any(tok in str(f) for f in found)
+    cases = [
+        ('CQ in quoted speech is skipped', not hit(speech, 'CQ')),
+        ('QZY in a quoted Title-Case title is still checked', hit(title, 'QZY')),
+        ('QZV as a single quoted term is still checked', hit(term, 'QZV')),
+        ('QZX outside the quote is still checked', hit(outside, 'QZX')),
+    ]
+    bad = [n for n, ok in cases if not ok]
+    check(f'an acronym in quoted speech is not flagged ({len(cases)} stated cases)',
           not bad, '; '.join(bad))
 
 

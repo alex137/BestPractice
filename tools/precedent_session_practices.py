@@ -810,29 +810,87 @@ def own_practices(repo):
         return []
 
 
-def attach_first(repo):
+def _clone_missing(repo):
+    """Session start's own clone step, run once more for this repository."""
+    import precedent_source_bootstrap as bootstrap
+    bootstrap.sources_from_repo(pathlib.Path(repo).resolve())
+
+
+def attach_first(repo, clone=_clone_missing, failures=None):
     """-> the block that opens a session whose practice sources did not all
-    load: the add_repo call for each, before anything else, or '' when every
-    one is here. On 2026-10-16 the line saying so sat in the middle of the
-    session-start output, the session did all its work without the set, and
-    the rule that set carries went quiet; a push is refused until it loads
-    (precedent_hooks.unloaded_sources), so this says it where it is read."""
+    load, or '' when every one is here. On 2026-10-16 the line saying so sat
+    in the middle of the session-start output, the session did all its work
+    without the set, and the rule that set carries went quiet; a push is
+    refused until it loads (precedent_hooks.unloaded_sources), so this says
+    it where it is read.
+
+    The plain read comes first, and the block says so (2026-11-30). A source
+    whose address is known and that no clone has been tried for is cloned
+    here, by `clone`, before a word is printed; a public set then simply
+    loads. What is left gets one of two lines, never "owner not known": the
+    plain read was tried and what git said refusing it, then the attach; or
+    its declaration names no address, which no attach can fix. Contract:
+    never raises, never prints an attach for a source it has not tried to
+    read, and returns '' when nothing is missing after the try."""
     try:
         sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
         import precedent_hooks
-        missing = precedent_hooks.unloaded_sources(pathlib.Path(repo).resolve())
+        root = pathlib.Path(repo).resolve()
+        missing = precedent_hooks.unloaded_sources(root)
     except Exception:                                        # noqa: BLE001
         return ''
     if not missing:
         return ''
-    rows = '\n'.join(f'  - {name}: '
-                     + (f'add_repo owner="{w.split("/")[0]}" repo="{w.split("/")[1]}" '
-                        f'access="read"' if w else 'add_repo (owner not known here)')
-                     for name, w in missing)
+
+    def read_failures():
+        if failures is not None:
+            return failures() if callable(failures) else failures
+        try:
+            import precedent_source_bootstrap as bootstrap
+            return bootstrap.read_clone_failures()
+        except Exception:                                    # noqa: BLE001
+            return {}
+
+    notes = read_failures()
+    if any(where and name not in notes for name, where in missing):
+        try:
+            clone(repo)
+        except Exception:                                    # noqa: BLE001
+            pass
+        try:
+            missing = precedent_hooks.unloaded_sources(root)
+        except Exception:                                    # noqa: BLE001
+            return ''
+        if not missing:
+            return ''
+        notes = read_failures()
+    rows = []
+    for name, where in missing:
+        note = notes.get(name) if isinstance(notes, dict) else None
+        said = ''
+        if isinstance(note, dict):
+            lines = [ln.strip() for ln in str(note.get('output') or '').splitlines()
+                     if ln.strip()]
+            said = (f"a plain clone of {note.get('url') or 'its address'} was "
+                    f"tried and git refused it"
+                    + (f' ("{lines[-1][:160]}")' if lines else ''))
+        if where:
+            owner, _, name_on_host = where.partition('/')
+            rows.append(f'  - {name}: '
+                        + (said or 'a plain clone was tried and did not put it on disk')
+                        + f'; so attach it: add_repo owner="{owner}" '
+                          f'repo="{name_on_host}" access="read"')
+        else:
+            rows.append(f'  - {name}: ' + (said + '; ' if said else '')
+                        + 'its entry in precedent.json gives no repository '
+                          'address (`repo`), so there is nothing to attach: ask '
+                          'the person where it lives and add the address there')
     return ('BEFORE ANY OTHER WORK: these practice sources did not load, so their '
             'rules are not in force in this session and every push is refused '
-            'until they are. Attach each, silently, then clone it where '
-            '`python3 tools/precedent_session_check.py` says:\n' + rows + '\n')
+            'until they are. The plain read was tried first. Do what each line '
+            'says, silently, cloning where '
+            '`python3 tools/precedent_session_check.py` says:\n'
+            + '\n'.join(rows) + '\n')
 
 
 def main(argv=None):
