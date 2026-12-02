@@ -245,7 +245,7 @@ The shape, one line:
 
 **What still holds in a short note.** Everything that is about the truth of what is said, as opposed to the shape it is said in: a note that says "You can archive this session" while work is unlanded is refused exactly as a long reply is, and a note that points at something shows it or links it. While another background job is still running, the one-line wait in parentheses is still what is owed.
 
-**When the note is not enough.** If the wake turned up something the person must decide, or work landed that they have not been told about, that is a report: write it in full, with its Boildown. The note is for a turn that leaves the person nothing to do.
+**When the note is not enough.** If the wake turned up something the person must decide, or work landed that they have not been told about, that is a report: write it in full, with its Boildown. The note is for a turn that leaves the person nothing to do. **So a short note never carries a question for the person.** A turn that needs their answer shows the question under Your next steps, with what each answer does and your pick, however little else there is to say. Reported on 2026-12-02 by a consuming project's conversation thread as a miss of its own: three one-line notes in a row, with a question buried in them.
 
 The limits are declared, three lines and 400 characters, in the `short_note` entry of `reply_check.json`, so a set may tighten or drop them.
 
