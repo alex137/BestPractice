@@ -130,7 +130,7 @@ created, and a build graph and a cache by name.
 **2026-12-02: keeping both rows had no end.** In the same repository this
 practice then said that until a JSON registry is split, a conflict there is
 resolved by keeping both rows. That is what its sessions did, by hand in
-more than twenty merges, then with a merge script, then under a standing
+nineteen merges, then with a merge script, then under a standing
 ruling, for six days. Each step complied with the sentence, so nothing
 raised the split. The sentence now allows it once.
 
