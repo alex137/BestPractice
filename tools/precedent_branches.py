@@ -1140,6 +1140,7 @@ MOVES_CORE = (
     'promote_branch_name',
     'repo_has_tiers',
     'resolve_main_test_target',
+    'run_tests',
     'run_tests_record',
     'staging_branch',
 )
