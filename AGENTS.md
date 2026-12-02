@@ -178,6 +178,7 @@ When computing, quoting or tabulating figures:
   tabular-shared-renderer — a sortable multi-column table ships from the one shared renderer
   verify-decomposition — check the parts, not the total; never assert an impossibility
 When creating, adding to, or merging a file several threads add entries to (index, registry, log, build graph, cache):
+  entry-store-ships-with-the-engine — use the installed entry store; a repository owns its entries, never the format
   shared-index-is-a-directory — one file per entry; generate the view; rebuild it on conflict
 When creating, renaming or retagging a session:
   session-spend-follows-the-task — name the model for the job at creation; refused, the next one down, said

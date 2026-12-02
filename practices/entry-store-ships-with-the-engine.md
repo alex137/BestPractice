@@ -1,0 +1,110 @@
+---
+slug:        entry-store-ships-with-the-engine
+title:       The store for records several threads add to is installed with the engine, and no repository designs its own format
+tier:        on-demand
+severity:    default
+applies_to:  ["**"]
+applies_to_why: "A moment, not a file: a session about to create a build's records, a cache or any other store of entries, wherever the repository keeps it. It shares the occasion of shared-index-is-a-directory, which is the same moment. Decided: 2026-12-02, when the practice was proposed."
+occasion:    "creating, adding to, or merging a file several threads add entries to (index, registry, log, build graph, cache)"
+gates:       []
+index_clause: "use the installed entry store; a repository owns its entries, never the format"
+checked_by:  null
+defines:     ["entry store"]
+status:      active
+in_force_at: null
+supersedes:  []
+overrides:   null
+added:       "2026-12-02"
+approved_by: "pending review. The direction is Alex's, 2026-12-02 (strength: decided, as a direction): \"The easiest would be that installing best practice also installs the cache.\" This text and the engine work it asks for are a proposal."
+---
+## Rule
+**A repository that needs to keep records several threads add to -- the
+steps of a build, what has settled, a cache's entries -- uses the entry
+store the engine installs. It does not design a format of its own.** The
+store keeps one file per entry, builds the single file that tools read as a
+view, checks that view, and rebuilds it after a merge.
+
+**A repository owns its entries and nothing else**: which stores it has,
+what an entry holds, and the tools that read the view. The layout on disk,
+the join, the check and the merge handling are the engine's, and are the
+same in every repository.
+
+**A repository that already keeps such records in a format of its own is
+moved onto the store by the vendor update**, in a commit of its own that
+refuses unless the view it builds matches the file it replaces, byte for
+byte.
+
+## Detail
+**What the engine installs.** One tool and one declaration:
+
+- **A declaration of the repository's stores**, each with a name, the
+  folder that holds its entries, the view built from them, and the field an
+  entry is named by. An installed repository starts with none declared and
+  adds one in a line.
+- **A tool that adds, joins and checks.** It writes an entry as its own
+  file, joins the entries into the view, says with `--check` whether the
+  view is current, and lists every declared view in the generated-files
+  list, so the commit backstop and the merge resolver already treat it as
+  generated ([shared-index-is-a-directory](shared-index-is-a-directory.md)).
+- **A split for a file that exists.** Given one JSON file whose entries sit
+  under a key, it writes the folder, leaves the file in place as the view,
+  and refuses unless the join gives the same bytes back. This is the
+  Markdown split, in the second format.
+- **A merge step for a branch that predates the split**: what the incoming
+  branch changed in the view alone is carried into the entry files, then
+  the view is rebuilt; a change both sides made to the same entry stops.
+
+**What the engine already has, and what this adds.** The engine keeps its
+own shared records one entry to a file: the result cache
+([shared-result-cache](shared-result-cache.md)) and the lease board
+([lease-in-flight-work](lease-in-flight-work.md)), both on a branch of
+their own. It splits and joins a Markdown index, keeps the list of
+generated files, and rebuilds a generated file after a merge. What it does
+not have is the same for structured records kept in the working tree, and
+that is the gap a repository fills with its own design.
+
+**Stores on a branch and stores in the tree are different jobs.** A result
+that any session can recompute belongs in the result cache, on its branch,
+where nothing is ever merged. A record that is part of the work -- a
+build's steps, a settled mark -- is committed with the work and merges with
+it, and that is what the entry store is for.
+
+**What install and the vendor update each do.** Install lays down the tool
+and an empty declaration, and names the store in the project's
+instructions file, so the first session that needs one finds it there
+before it writes its own. The vendor update brings the tool to a
+repository that has the engine already; it then looks for a tracked JSON
+file that the repository's own history shows several branches adding
+entries to, proposes the split for each one it finds, and makes it only on
+a yes, one commit per file.
+
+## Why
+A rule that says "one file per entry" still leaves each repository to
+build the store, and the cheapest thing to build is one file. A store that
+is already there costs less than designing one, so the right shape is also
+the easy one. And when every repository's records are laid out alike, a
+fix to the merge handling is made once.
+
+## Story
+**2026-11-23 to 2026-12-02, a downstream repository.** A session built a
+build tool and kept its list of steps in one JSON file that every thread
+added to. The engine it had installed already kept three kinds of record
+one entry to a file, and the practice asking for that shape was in force.
+None of it was a store the session could use for a build's steps: the
+result cache holds heavy results on a branch, and the split works on
+Markdown. So it wrote its own, as one file. Landings conflicted on that
+file for six days, and the repository grew four scripts to put JSON files
+back together after a merge. When the person asked for the format to be
+made the same across repositories, and for the fix to cover why this one
+had gone wrong, his answer to how was: "The easiest would be that
+installing best practice also installs the cache."
+
+The repository's own split, made the same day, is the pattern: a folder
+of entry files, a join with a check, the view listed as generated, and a
+merge step for branches from before the split.
+
+## Install
+**Proposed 2026-12-02; the engine does not ship the store yet.** Until it
+does, [shared-index-is-a-directory](shared-index-is-a-directory.md)
+governs, and a repository that splits a file by hand follows the layout
+above so the vendor update finds little to move.
