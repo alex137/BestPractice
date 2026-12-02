@@ -1026,6 +1026,20 @@ def check_catalogue_copy_carries_what_its_practices_ship():
         practice(ck.UPSTREAM, ['tools/shipped_tool.py'])
         with contextlib.redirect_stdout(io.StringIO()):
             dropped, _kept = ck._drop_what_the_copy_no_longer_carries(tmp, src)
+        import precedent_check as pc
+        saved_pc = pc.ROOT
+        try:
+            pc.ROOT = tmp
+            (tmp / 'process' / 'manifest.json').write_text(
+                json.dumps({'upstream': {'vendored_at': 'process/upstream'}}),
+                encoding='utf-8')
+            got = pc._mirrored_ships()
+        finally:
+            pc.ROOT = saved_pc
+            (tmp / 'process' / 'manifest.json').unlink()
+        cases.append(('...and a consumer that decommissioned the copy\'s tools/ '
+                      'does not read a shipped file there as the old engine back',
+                      got == {'process/upstream/tools/shipped_tool.py'}, repr(got)))
         cases.append(('the stale sweep leaves a file the copy\'s own practices ship',
                       (ck.UPSTREAM / 'tools' / 'shipped_tool.py').is_file()
                       and 'tools/shipped_tool.py' not in map(str, dropped),
