@@ -4,7 +4,7 @@ title:       The practice-export loop (how this repo propagates)
 tier:        on-demand
 severity:    default
 applies_to:  ["PRACTICES.md", "practices/**", "templates/**", "tools/**", "process/upstream/**", "precedent/universal/**"]
-applies_to_why: "Set at phase 1 from the Install text, which named a path unambiguously. Decided: phase 1."
+applies_to_why: "Set at phase 1 from the Install text, which named a path unambiguously. Decided: phase 1. precedent/universal/** added 2026-12-02: a section 0 install vendors the catalogue there, and the rule named only process/upstream/."
 occasion:    "merging a branch that improved a generic practice"
 gates:       ["merge"]
 gates_why:   "The export gate fires before a thread ends; a merge is where that is checked."
@@ -23,23 +23,22 @@ source_practice_number: 14
 ---
 ## Rule
 A dependent repo vendors this repo as plain tracked files (at
-`process/upstream/`, or at its universal source's path such as
-`precedent/universal/` in a section 0 install) (no submodule — zero runtime dependency, sessions never break
+`process/upstream/`, or `precedent/universal/` in a section 0 install) (no submodule — zero runtime dependency, sessions never break
 on a missing remote). Install is **adaptive** (generic → specific: an agent
 instantiates templates with the repo's subject matter); therefore export is
 **abstractive** (specific → generic), and the mapping is recorded in
 `process/manifest.json` so neither direction relies on memory. The **export
 gate**: before a thread ends, if it improved a generic practice, fold the
 abstracted form into the vendored copy in the same branch.
-**Proposing it back here needs read access only:** save a paste-ready
-`## Prompt Please` block in an open todo/ item that names each changed
-file, and give that item's path wherever a gate asks for the handover
-(`owed-upstream` in `upstream_edits`, `send-upstream` in a block verdict).
-A session that can write to this repository may open the pull request and
-link it instead. **No session pushes to this repository to propose a
-change.**
+**Proposing it back needs read access only:** a `## Prompt Please` in an
+open todo/ item naming each changed file, its path given wherever a gate
+asks for the handover. **No session pushes here to propose a change.**
 
 ## Detail
+The gates that ask are `owed-upstream` in `upstream_edits` and
+`send-upstream` in a kept divergence's block verdict; `upstream-fix` reads
+the same item. A session that can write to this repository may open the
+pull request and link it instead.
 
 ## Why
 Live coupling (submodules read at session start) breaks sessions
