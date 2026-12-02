@@ -96,9 +96,9 @@ open, never in a task.
 | Limit | Value | Set by, and when |
 |---|---|---|
 | The agent product and model these sessions run on | `<product and model>`; done by hand here: `<which of the eight capabilities in the practice, or "none">` | `<which session, when>`; on a product or model other than the one the starter values below were measured on, each starter value is asked of the person, never kept |
-| Coordinator hands over at | 250,000 tokens of context | starter value, 2026-11-30; `<confirm or change>` |
-| Conversation thread hands itself over at | 250,000 tokens of context | starter value, 2026-12-01, the same as the coordinator's; `<confirm or change>` |
-| A conversation thread's first turn is at most | 125,000 tokens of context | starter value, 2026-12-01, half the thread's mark; a thread starts from this file as finished and reads named sections only, so lower it to what the first real start is read to cost; `<confirm or change>` |
+| Coordinator hands over at | 500,000 tokens of context | starter value, 2026-12-01, raised from 250,000 because a coordinator's opening read alone came to about 200,000; `<confirm or change>` |
+| Conversation thread hands itself over at | 500,000 tokens of context | starter value, 2026-12-01, the same as the coordinator's; `<confirm or change>` |
+| A conversation thread's first turn is at most | 125,000 tokens of context | starter value, 2026-12-01, set at half the thread's mark when that was 250,000 and kept when the mark rose to 500,000; a thread starts from this file as finished and reads named sections only, so lower it to what the first real start is read to cost; `<confirm or change>` |
 | A session's context size is read from | `<where this harness's session record shows it, by tool or screen>`; a record that shows 0 has not been filled yet, which is how it reads until a session's first turn ends, and is written "unknown" | `<who, when>` |
 | A new coordinator's first message is due within | 10 minutes of its start; past that the conversation thread reads the session, and a coordinator the product refused is started again on the next model down | starter value, 2026-12-01; `<confirm or change>` |
 | A coordinator quiet longer than | 60 minutes is replaced, not woken | starter value, 2026-12-01, the harness keeping a session's context ready for about an hour as of that date; `<confirm or change>` |
