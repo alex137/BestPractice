@@ -2066,6 +2066,29 @@ def _tested_nothing(gh, slug, run):
     return len(ran) < len(jobs) and all(j.get('name') == DECISION_JOB for j in ran)
 
 
+def _cancelled_unstarted(gh, slug, run):
+    """Contract: True when a finished run was CANCELLED before any of its
+    jobs ran a step -- it tested nothing and decides nothing, like a skipped
+    run; a cancelled run in which a step had run still counts against main.
+
+    WHY (2026-12-02, a consumer). A Produce merges its pull request into
+    main at once; GitHub then cancels that pull request's test within
+    seconds, before a runner starts (zero steps). Counted as a failure, it
+    read main's test as FAILED twice in one day and sent the session to
+    "fix main now" over a test that never ran. One call, for a completed
+    run's jobs, which never change."""
+    if (run.get('status') != 'completed' or run.get('conclusion') != 'cancelled'
+            or not run.get('id')):
+        return False
+    data, err = gh.call(f'repos/{slug}/actions/runs/{run["id"]}/jobs?per_page=100')
+    if err or not isinstance(data, dict):
+        return False
+    jobs = data.get('jobs') or []
+    return all(not [st for st in (j.get('steps') or [])
+                    if st.get('conclusion') in ('success', 'failure')]
+               for j in jobs)
+
+
 def github_test_state(root, sha, tests, gh=None, via_pulls=True,
                       _slug_override=None, _renamed_from=None, completed_only=False):
     """-> (state, detail): did main's GitHub test run on `sha` and pass?
@@ -2102,6 +2125,7 @@ def github_test_state(root, sha, tests, gh=None, via_pulls=True,
             more, _err = _runs_on(gh, slug, head)
             runs = runs + [dict(r, _via=heads[head]) for r in more or []]
     wanted = {p for p, _ in tests}
+    unstarted = {}
 
     def _newest(runs):
         # A SKIPPED run did not happen. GitHub records one, free, for every
@@ -2114,6 +2138,14 @@ def github_test_state(root, sha, tests, gh=None, via_pulls=True,
             path = r.get('path')
             if r.get('conclusion') == 'skipped':
                 continue
+            if r.get('conclusion') == 'cancelled':
+                # Cancelled before a step ran: did not happen either. See
+                # _cancelled_unstarted(); asked once per run.
+                key = r.get('id')
+                if key not in unstarted:
+                    unstarted[key] = _cancelled_unstarted(gh, slug, r)
+                if unstarted[key]:
+                    continue
             if completed_only and r.get('status') != 'completed':
                 continue
             if path in wanted and (path not in newest or (r.get('created_at') or '')
