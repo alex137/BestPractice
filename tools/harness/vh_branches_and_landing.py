@@ -1094,6 +1094,84 @@ def check_wait_main_test_finds_a_merged_pull_requests_head():
           not bad, '; '.join(map(str, bad)))
 
 
+def check_main_test_cancelled_before_a_step_is_no_result():
+    """A run of main's test that was cancelled before any step ran is no
+    result, the way a skipped run is; one cancelled after a step ran still
+    fails. And a wait whose commit main already carries, with no result from
+    GitHub, runs the full local suite on main instead of saying "fix main".
+
+    WHY. 2026-12-02, a consumer: every Produce merges at once, GitHub cancels
+    the pull request's test within seconds with zero steps, and the wait
+    reported FAILED twice in one day over a test that never ran."""
+    import precedent_branches as pb
+    sys.path.insert(0, str(ROOT / 'tools' / 'ladder'))
+    try:
+        import ladder_branches as lb
+    finally:
+        sys.path.pop(0)
+    saved_core = lb.core
+    lb.bind(pb)
+    wf = '.github/workflows/light-check.yml'
+    sha = 'b' * 40
+
+    class FakeGH:
+        def __init__(self, steps):
+            self.steps = steps
+
+        def call(self, path, cache=True):
+            if f'runs?head_sha={sha}' in path:
+                return {'workflow_runs': [{'id': 9, 'path': wf, 'status': 'completed',
+                                           'conclusion': 'cancelled', 'head_sha': sha,
+                                           'created_at': '2026-12-02T14:51:11Z'}]}, None
+            if path.endswith('/runs/9/jobs?per_page=100'):
+                return {'jobs': [{'name': 'Light check', 'steps': self.steps}]}, None
+            if path.endswith(f'/commits/{sha}/pulls'):
+                return [], None
+            if 'actions/runs?per_page=50' in path:
+                return {'workflow_runs': []}, None
+            if path == 'repos/acme/consumer':
+                return {'full_name': 'acme/consumer'}, None
+            return None, 'not faked'
+    tests = [(wf, None)]
+    cases = []
+    st, why = pb.github_test_state(ROOT, sha, tests, gh=FakeGH([]),
+                                   _slug_override='acme/consumer')
+    cases.append(('cancelled with no step run is no result, not failed', st == 'none',
+                  f'{st}: {why}'))
+    st, why = pb.github_test_state(ROOT, sha, tests, gh=FakeGH(
+        [{'name': 'Run checks', 'conclusion': 'success'}]), _slug_override='acme/consumer')
+    cases.append(('CONTROL: cancelled after a step ran still fails', st == 'failed',
+                  f'{st}: {why}'))
+    said, ran = [], []
+    saved = (lb._main_test_state, lb._on_main_already, lb._run_expected,
+             lb.core.github_tests, lb.core.run_tests, lb.GITHUB_START_WAIT_SECONDS)
+    try:
+        lb.core.github_tests = lambda root, s: tests
+        lb._main_test_state = lambda root, s, t, gh: ('none', f'{wf} never ran on it')
+        lb._run_expected = lambda root, s, gh: (None, '')
+        lb.GITHUB_START_WAIT_SECONDS = 0
+        lb._on_main_already = lambda root, s: True
+        lb.core.run_tests = lambda root, branch, say: ran.append(branch) or 0
+        rc = lb.wait_for_main_test(ROOT, sha, say=said.append)
+        cases.append(('merged with no result: the local suite runs on main, and decides',
+                      rc == 0 and ran == [lb.core.MAIN]
+                      and any('NO RESULT' in x for x in said)
+                      and not any('fix main now' in x.lower() or 'straight into it' in x
+                                  for x in said), said))
+        ran.clear(); said.clear()
+        lb._on_main_already = lambda root, s: False
+        rc = lb.wait_for_main_test(ROOT, sha, say=said.append)
+        cases.append(('CONTROL: not merged yet, no result still says do not merge',
+                      rc == 1 and not ran and any('Do not merge' in x for x in said), said))
+    finally:
+        (lb._main_test_state, lb._on_main_already, lb._run_expected,
+         lb.core.github_tests, lb.core.run_tests, lb.GITHUB_START_WAIT_SECONDS) = saved
+        lb.bind(saved_core)
+    bad = [f'{n}: {x}' for n, ok, x in cases if not ok]
+    check(f'a main test cancelled before a step ran is no result ({len(cases)} stated cases)',
+          not bad, '; '.join(map(str, bad)))
+
+
 def check_stale_branches_lists_one_repository_once():
     """precedent_stale_branches.py lists a repository once, however it is
     reached.
