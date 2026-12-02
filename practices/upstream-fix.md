@@ -61,9 +61,6 @@ back over a whole session for causes upstream is
    a [Prompt Please](prompt-please.md)**, with no merge authorization unless
    the person gave one for this handoff. **First check that the thing lives
    there:** read that repository for the file or record the finding names.
-   On 2026-12-02 a finding about stale counts went to a shared set, and a
-   session was asked of the person to fix it there; the counts were in the
-   consuming repository's own registry and had never been in the set.
 5. **A check that catches the problem later is not the fix. Remove what
    made the mistake possible**: a second copy kept in step by hand, a manual
    step, a misleading instruction, a list someone must remember. Add a check
@@ -383,6 +380,12 @@ why the mistake happened and how to stop it, Morgan approved the fix:
 *"Also, act on the plan, including booked."* Strength: decided.
 
 **2026-11-05: the index line was shortened** to the wording a reduction pass proposed, same meaning (S. Alexander Jacobson, 2026-11-05 (strength: decided): "Actually apply your suggested rows", on the reduction pass of 2026-11-04).
+
+**2026-12-02, a finding sent to the wrong repository.** A finding about
+stale counts went to a shared set, and a session was asked of the person to
+fix it there; the counts were in the consuming repository's own registry
+and had never been in the set. Step 4's check that the thing lives there
+answers it.
 
 ## Install
 **Where the answer goes: [The Boildown](the-boildown.md)'s fix line**,

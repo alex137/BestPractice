@@ -245,7 +245,7 @@ The shape, one line:
 
 **What still holds in a short note.** Everything that is about the truth of what is said, as opposed to the shape it is said in: a note that says "You can archive this session" while work is unlanded is refused exactly as a long reply is, and a note that points at something shows it or links it. While another background job is still running, the one-line wait in parentheses is still what is owed.
 
-**When the note is not enough.** If the wake turned up something the person must decide, or work landed that they have not been told about, that is a report: write it in full, with its Boildown. The note is for a turn that leaves the person nothing to do. **So a short note never carries a question for the person.** A turn that needs their answer shows the question under Your next steps, with what each answer does and your pick, however little else there is to say. Reported on 2026-12-02 by a consuming project's conversation thread as a miss of its own: three one-line notes in a row, with a question buried in them.
+**When the note is not enough.** If the wake turned up something the person must decide, or work landed that they have not been told about, that is a report: write it in full, with its Boildown. The note is for a turn that leaves the person nothing to do. **So a short note never carries a question for the person.** A turn that needs their answer shows the question under Your next steps, with what each answer does and your pick, however little else there is to say.
 
 The limits are declared, three lines and 400 characters, in the `short_note` entry of `reply_check.json`, so a set may tighten or drop them.
 
@@ -415,6 +415,11 @@ Authorized in full: *"Let's go - go merge, do it, go update."*
 **2026-10-29: the one-line form dropped the question.** Behind "A question still waiting on the person is never folded into that one line": the one-line form had been dropping it, and sessions wrote "the voice pack question, as before" instead. The 2026-10-13 and 2026-10-29 entry above has the person's words.
 
 **2026-10-31: a helper's output given up.** Behind condition 1's "Never delete or give up a helper's output not yet filed": 62 verdicts were lost that way.
+
+**2026-12-02, a question buried in short notes.** A consuming project's
+conversation thread reported a miss of its own: three one-line notes in a
+row, with a question buried in them. A short note now never carries a
+question for the person.
 
 ## Install
 Enforced the same way `next-steps-after-commit` and `session-spend-follows-the-task` were, with one change since 2026-09-17: `reply_check.json` declares the required heading pattern (still blocking) and the two fixed sentence-pairs (archive, compact -- now `advisory: true`, each its own entry), and [tools/precedent_reply_check.py](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_reply_check.py) refuses a reply missing the heading via the Stop hook, same as before, but only NAMES an unmet advisory sentence rather than refusing over it -- `violations()` still detects it, `main()` no longer lets it into the blocking set. `close_detect.json` declares this practice's slug and the archive-ready phrase for [tools/precedent_close_detect.py](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_close_detect.py), which still gates the practice-idea bullet on real evidence from the session's own transcript rather than on the occasion alone. Neither script needed changing for the original consolidation -- only the JSON declarations moved, from the two practices this absorbs to this one; [tools/precedent_reply_check.py](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_reply_check.py) itself changed only for the 2026-09-17 advisory split.
