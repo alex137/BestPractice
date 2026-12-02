@@ -52,6 +52,11 @@ are for the session that sets the arrangement up.
   is full.**" and the link. "Start a fresh thread" asks for the same at any
   size. One seat changes at a time: if the coordinator's hand-over is under
   way, finish it first.
+- **Before you hand over or are archived, have what the thread learned
+  reviewed for the practice set.** Ask the coordinator for a one-task
+  worker that writes the lessons from the repository's files and proposes
+  the generic ones by the export route. Start it early enough to finish
+  before your mark.
 - **When the person returns after the time section 4 declares,** your first
   reply opens with what `python3 tools/coordination_status.py --away`
   prints.

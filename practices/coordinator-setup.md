@@ -431,6 +431,21 @@ archives it once the person has written in the new thread, never before,
 so the person is not left holding a link to nothing. "Start a fresh thread"
 runs the same four steps at any size.
 
+**Before a conversation thread ends, what it learned is reviewed for the
+practice set** (Alex, 2026-12-02, decided: "Let's also do a review of what
+we've learned here to add to BestPractice.  We should do that before the
+end of every interface thread session." and, a quarter of an hour later,
+"Before we run out of 750k tokens"). Before it hands itself over or is
+archived, and early enough to finish before its mark, the thread has the
+coordinator start a one-task worker that writes the review from the
+repository's files and never from a transcript: each lesson in a line, what
+happened with its commit or session, the rule it argues for, and where
+upstream it would live. The generic ones are proposed to the practice set
+by the export route ([practice-export-loop](practice-export-loop.md)), each
+as its own small change so it can be taken or left. The first thread to do
+it read "early enough" as started by 600,000 tokens against a mark of
+750,000; that figure is its reading and moves with the mark.
+
 **What cannot be automatic.** The person has to open the new thread; no
 session can move their window, and until they do, the new thread waits. A
 session reads its size only when it takes a turn, so a thread nobody writes
