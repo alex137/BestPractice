@@ -243,6 +243,7 @@ When writing or revising a brief, report or write-up for people to read:
 When writing or running a step that reads the same file, folder, page, view or channel every time:
   pin-fixed-targets — pin it by ID in one place; search only for what is new, then fix the pin
 When writing, running or reviewing a gate, audit, cache or heavy solve:
+  check-says-what-it-could-not-read — could not count is an answer; say what it skipped; no pass over unread rows
   checks-read-only-the-work — read this change and its branch; never the whole history or other branches
   gates-fail-fast — cheap checks first; the first failure stops everything else
   review-against-a-contract — skip/cache/hold/refuse code: one-line contract; a finding counts once reproduced
