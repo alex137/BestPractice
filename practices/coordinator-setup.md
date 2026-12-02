@@ -549,6 +549,14 @@ run, and a rented machine, start only on the person's words, quoted with
 their date in the handover file's standing rules; a release names one run and
 releases no other. A session that will rent a machine is created by the
 conversation thread, the session the word came to, never by the coordinator.
+**So is a session that writes in another repository:** the conversation
+thread creates it on the person's word for it, rooted in that repository
+from the outset, with one task and its own branch there, and the
+coordinator never creates one on its own. Three times in three days (as of
+2026-12-02) a coordinator's creation of such a session, or of a worker for
+a step an earlier session had been refused, was itself refused, and the
+same creation was accepted from the seat the person talks to; why the
+product draws the line there is not known.
 
 **A rented machine's limits are read from the provider, not remembered.**
 Before any machine starts, the session that will rent it reads the
@@ -589,8 +597,9 @@ and no session asks another to disable, skip or go around one
 ([reach-or-ask](reach-or-ask.md)). In an arrangement where sessions task
 sessions, the shortest way past a refusal is to hand the refused step to a
 session with different permissions; only the conversation thread creating a
-machine-renting session, on the person's quoted word, is that kind of
-handing-on, and it is written down above.
+machine-renting session, or a session that writes in another repository, on
+the person's quoted word, is that kind of handing-on, and both are written
+down above.
 
 **Every task carries two ceilings, hours and spend, and the coordinator
 reads the spend.** A worker cannot see its own cost. The coordinator reads

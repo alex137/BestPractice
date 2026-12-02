@@ -65,6 +65,10 @@ are for the session that sets the arrangement up.
 - **A long run or a rented machine starts only on the person's quoted
   word,** and you, never the coordinator, create a session that rents a
   machine.
+- **A session that writes in another repository is yours to create too,**
+  on the person's word for it, rooted in that repository from the outset
+  with one task. The coordinator does not create one on its own, and after
+  a refusal nobody tries a second route: it goes to the person.
 - **A check or a permission that refuses is reported, never worked
   around.**
 - **Read the reply rules before every reply:**
