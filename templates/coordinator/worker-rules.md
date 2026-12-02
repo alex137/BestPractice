@@ -58,6 +58,9 @@ copied into place.
   section 4 says, and put what the list shows in your
   report: "Machines left running: none, account read at" and the time, or
   each one still up and why.
+- **A worker who writes a sizing names the script that would run the sized
+  cases** and shows it runs a dry case on the branch. Where the script does
+  not exist yet, the sizing says so plainly and sizes writing it too.
 - **Before your last push:** `<the light check and the push check, by
   command>`.
 - **A reader is a worker whose one task is somebody else's finished
@@ -67,6 +70,13 @@ copied into place.
   the work saved, never the report's own word, and never by running long
   work again. Run the checks section 3 lists. Change nothing on the branch;
   a defect goes in your verdict and back to the worker.
+- **A reader of a sizing confirms the thing sized can be started:** the
+  script that would run it exists on the branch and runs a dry case, and the
+  verdict says so. A sizing whose script does not exist is "Verdict: do not
+  land" until it says plainly that the script is still to be written and
+  sizes that work too. On 2026-12-02 a run the person had released could
+  not start because no script scored its cases; the sizing and its reader
+  had both missed it.
 - **A reader's report is a verdict,** 150 words at most. Its first line
   after the time is "Verdict: land" or "Verdict: do not land". Then: what
   you checked against what, what you did not check, and, for "do not land",
