@@ -81,6 +81,11 @@ standing ruling written to put the file's entries back together after a
 merge is the warning sign that the split is overdue: it is the work of a
 split, spent on keeping the conflict.
 
+**A file kept whole on purpose says so.** Where a file several threads add
+to stays one file, the reason is written where the file is described: who
+chose it, when, and why one file serves better here. With no such line the
+choice was never made, and the file is split when the question comes up.
+
 ## Why
 A table every thread appends to puts every thread's new row on the same
 last line. Git cannot merge two different lines added at the same place, so
@@ -128,6 +133,12 @@ resolved by keeping both rows. That is what its sessions did, by hand in
 more than twenty merges, then with a merge script, then under a standing
 ruling, for six days. Each step complied with the sentence, so nothing
 raised the split. The sentence now allows it once.
+
+**2026-12-02: nobody could say whose call it was.** When the person asked
+whether the single file had been the right choice, the repository held no
+line saying who chose it or why: not in the commit that added it, not in
+the tool's how-to. A review had to rebuild the answer from the merges. A
+file kept whole now carries its reason.
 
 **2026-11-05: the index line was shortened** to the wording a reduction pass proposed, same meaning (S. Alexander Jacobson, 2026-11-05 (strength: decided): "Actually apply your suggested rows", on the reduction pass of 2026-11-04).
 
