@@ -1329,6 +1329,38 @@ def upstream_handoff(text):
     paste-ready block in a fence."""
     return bool(UPSTREAM_LINK_RE.search(text) or UPSTREAM_PROMPT_RE.search(text))
 UPSTREAM_FIX_TOOL = 'python3 tools/upstream_fix.py'
+_HANDOFF_PATH_RE = re.compile(r'(?<![\w./-])(todo/todo-[\w.-]+\.md)\b')
+
+
+def handoff_reference_holds(root, detail, names=()):
+    """True when `detail`, the record of a fix owed upstream, points at a
+    handover a session with READ access alone can make: a link to the pull
+    request or issue, or the repo-relative path of an open todo/ item that
+    hands the fix over (upstream_handoff) and names each of `names`.
+
+    THE ONE ANSWER for every gate that records a fix owed upstream
+    (upstream_edits.py, the kept-divergence block verdicts,
+    precedent_check's upstream-fix). WHY (2026-12-02, a consumer and its
+    coordinator): upstream-fix took a saved Prompt Please, while the other
+    two took only a URL. A session that can read BestPractice but not
+    write to it could satisfy one gate and not the others, so sessions
+    reached for a push to BestPractice and were refused. A practice set
+    that is publicly readable needs no write access to be proposed to."""
+    detail = str(detail or '')
+    if re.search(r'https?://\S+', detail):
+        return True
+    root = pathlib.Path(root)
+    for rel in _HANDOFF_PATH_RE.findall(detail):
+        try:
+            text = (root / rel).read_text(encoding='utf-8', errors='ignore')
+        except OSError:
+            continue
+        st = re.search(r'^status:[ \t]*["\']?([\w-]+)', text, re.M)
+        if (st.group(1) if st else 'open') != 'open' or not upstream_handoff(text):
+            continue
+        if all(n in text for n in names):
+            return True
+    return False
 # The provenance sentence tools/todo_migrate.py writes into every item it
 # migrated. It names a vendored tool and says nothing about a fix: measured
 # 2026-10-06 in a consumer, it alone made 180 of its open items read as

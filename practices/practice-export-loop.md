@@ -3,7 +3,7 @@ slug:        practice-export-loop
 title:       The practice-export loop (how this repo propagates)
 tier:        on-demand
 severity:    default
-applies_to:  ["PRACTICES.md", "practices/**", "templates/**", "tools/**", "process/upstream/**"]
+applies_to:  ["PRACTICES.md", "practices/**", "templates/**", "tools/**", "process/upstream/**", "precedent/universal/**"]
 applies_to_why: "Set at phase 1 from the Install text, which named a path unambiguously. Decided: phase 1."
 occasion:    "merging a branch that improved a generic practice"
 gates:       ["merge"]
@@ -22,15 +22,22 @@ approved_by: "BestPractice (pre-fork)"
 source_practice_number: 14
 ---
 ## Rule
-A dependent repo vendors this repo at `process/upstream/` as plain
-tracked files (no submodule — zero runtime dependency, sessions never break
+A dependent repo vendors this repo as plain tracked files (at
+`process/upstream/`, or at its universal source's path such as
+`precedent/universal/` in a section 0 install) (no submodule — zero runtime dependency, sessions never break
 on a missing remote). Install is **adaptive** (generic → specific: an agent
 instantiates templates with the repo's subject matter); therefore export is
 **abstractive** (specific → generic), and the mapping is recorded in
 `process/manifest.json` so neither direction relies on memory. The **export
 gate**: before a thread ends, if it improved a generic practice, fold the
-abstracted form into `process/upstream/` in the same branch.
-**Periodically**, propose accumulated vendored changes back here as a PR.
+abstracted form into the vendored copy in the same branch.
+**Proposing it back here needs read access only:** save a paste-ready
+`## Prompt Please` block in an open todo/ item that names each changed
+file, and give that item's path wherever a gate asks for the handover
+(`owed-upstream` in `upstream_edits`, `send-upstream` in a block verdict).
+A session that can write to this repository may open the pull request and
+link it instead. **No session pushes to this repository to propose a
+change.**
 
 ## Detail
 
@@ -64,6 +71,17 @@ The adaptive/abstractive pairing follows from that asymmetry: install goes
 generic to specific, so export must go specific to generic, and the mapping
 is recorded in the manifest so neither direction depends on anyone
 remembering what was changed.
+
+**One route, 2026-12-02.** The rule said to propose changes back "as a
+PR", one gate took a saved Prompt Please as the handover, and two others
+took only the link to a pull request or issue. A consumer session that
+could read this repository but not write to it satisfied one gate and not
+the others, so sessions kept reaching for a push here and were refused.
+Alex: *"Why do we keep having a problem with this shared practice set that
+is publicly readable and doesn't need to be written to? ... Clearly the
+prior fixes didn't work."* Every gate now takes the same two answers
+(`doc_lint.handoff_reference_holds`), and the one that needs read access
+only is the rule's first.
 
 ## Install
 [INSTALL.md](https://github.com/alex137/BestPractice/blob/staging/INSTALL.md) is the full playbook;

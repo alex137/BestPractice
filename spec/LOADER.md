@@ -208,7 +208,7 @@ a number in a sentence. That is `docs-track-models`, happening here.
 | Resident, loaded every session | 6 of 215 practices |
 | Resident block size | ≈802 tokens of a 1750-token hard cap |
 | `## Rule` share of the catalogue | 15% of the catalogue |
-| Rules still over 150 words | 112 |
+| Rules still over 150 words | 113 |
 | Carrying a `## Detail` | 181 |
 | Carrying a `## Story` | 215 |
 | Enforced by a check | 72 of 215 practices carry a `checked_by` |
