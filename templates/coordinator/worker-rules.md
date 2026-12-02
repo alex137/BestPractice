@@ -69,7 +69,9 @@ copied into place.
   against the stored results section 3 of COORDINATION.md names: the files
   the work saved, never the report's own word, and never by running long
   work again. Run the checks section 3 lists. Change nothing on the branch;
-  a defect goes in your verdict and back to the worker.
+  a defect goes in your verdict and back to the worker. Take real time: a
+  verdict sent inside a minute carries little weight, and the coordinator
+  records how long you ran.
 - **A reader of a sizing confirms the thing sized can be started:** the
   script that would run it exists on the branch and runs a dry case, and the
   verdict says so. A sizing whose script does not exist is "Verdict: do not

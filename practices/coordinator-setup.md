@@ -231,7 +231,14 @@ land", the one file the verdict names, to decide whether the work goes back
 to the worker or the question goes up to the person. It reads no diff, no
 log and no transcript, and it runs no merge. A reader's verdict is a
 session's judgment, so a coordinator that doubts one starts a second reader;
-it does not open the branch.
+it does not open the branch. **A verdict that comes back inside a minute
+carries little weight.** The coordinator reads how long the reader ran from
+its session record and writes that beside the verdict when it is short; what
+the verdict is then worth is the conversation thread's to judge. On
+2026-12-02 a verdict of "holds" arrived about 40 seconds after its reader
+was created, from one turn of 37.8 seconds: long enough for the unit tests
+to run, thin for the full reading and the hand trials it listed. It was
+recorded as received, with that caution beside it.
 
 **Open for the person: one list, and three things that cannot happen
 without it.** A worker never ends on a question in its own window, which the
