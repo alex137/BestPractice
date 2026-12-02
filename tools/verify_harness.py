@@ -4081,6 +4081,7 @@ def main():
     check_sync_removes_a_stale_ship_named_only_as_another_repos()
     check_update_keeps_the_harness_go_ahead_with_its_content()
     check_wait_main_test_finds_a_merged_pull_requests_head()
+    check_main_test_cancelled_before_a_step_is_no_result()
     check_push_to_staging_runs_own_checks_inside_a_budget()
     check_push_check_refuses_a_deleted_test_that_keeps_its_time()
     check_failure_detail_puts_the_naming_line_first()
