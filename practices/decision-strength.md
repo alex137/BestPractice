@@ -29,6 +29,13 @@ Every recorded approval says **how firmly it was given**.
 **An unmarked approval means unknown, never `decided`.** A session citing one
 says *"this is recorded from `<date>`"*, never *"you decided this"*.
 
+**A rule is called the person's only where their words are quoted beside
+it.** A figure, a default or a paraphrase a session supplied stays that
+session's working call, however long it has stood, and no note, ruling or
+question calls it "their rule" or asks them to protect it. When the person
+says a rule was never theirs, every place that says so is found and
+reworded, and where it entered is traced.
+
 ## Detail
 **Where it is written.** A `strength:` key in the frontmatter of a practice
 file or a decision record, holding one of the two words and nothing else —
@@ -160,6 +167,16 @@ laundry list of stuff and I approve it, that should be 'Assented' not
 `decided` from 2026-10-01; the record traced back to one yes over a batch
 of items ("do both Tier 2 items"), and he did not remember making that
 call at all.
+
+**2026-12-02, a consuming project: a working choice had become "his
+rule".** A number format a session had chosen early was listed among the
+person's rules without his words. When the list was split into his rules
+and the sessions' calls it moved to the calls, but later rulings, and the
+wording of a run he was asked to release, still called it his rule and
+promised to leave it unchanged. Alex: *"I don't have a six bit rule. That
+is something that came from you."* A worker then found 24 places that said
+so. The check on the list tests each entry for quoted words; nothing
+tested prose elsewhere that leaned on the entry.
 
 ## Install
 The word the person can say to mark an approval weak at the moment they give
