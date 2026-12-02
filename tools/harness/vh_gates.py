@@ -2577,7 +2577,7 @@ def check_turn_start_print_opens_with_what_every_reply_is_refused_without():
     for word in ('Boildown', 'The work of this session is now on:',
                  "Don't archive this session", "What's blocking",
                  'states the question'):
-        cases.append((f'the block carries {word!r}', word in opening, opening[-600:]))
+        cases.append((f'the block carries {word!r}', word in opening, failure_detail(opening, 600)))
     cases.append(('the full list still follows it',
                   'Hard requirements' in out[end:], out[end:end + 200]))
 
@@ -2594,7 +2594,7 @@ def check_turn_start_print_opens_with_what_every_reply_is_refused_without():
         cases.append(('CONTROL: more core than fits is cut inside the limit, and says so',
                       len(block.encode('utf-8')) <= pg.CORE_MAX_BYTES
                       and 'more did not fit' in block and 'rule 0 ' in block,
-                      f'{len(block.encode("utf-8"))} bytes: {block[-200:]}'))
+                      f'{len(block.encode("utf-8"))} bytes: {failure_detail(block, 200)}'))
 
         def big():
             print(pg.CORE_HEADING + '\n' + 'x' * (pg.BRIEF_PRINT_CEILING + 10))
@@ -2608,7 +2608,7 @@ def check_turn_start_print_opens_with_what_every_reply_is_refused_without():
         cases.append(('CONTROL: a print over its ceiling says so, at the end',
                       said.startswith(pg.CORE_HEADING)
                       and 'over the' in said[-400:] and 'NOTE: this print is' in said[-400:],
-                      said[-300:]))
+                      failure_detail(said, 300)))
     finally:
         prc.declared_requirements, pg.main = saved[0], saved[1]
         sys.argv[:] = saved[2]
@@ -2660,7 +2660,7 @@ def check_turn_start_rules_are_a_pointer_after_the_first_turn():
 
         first = pg.unchanged_as_pointer(brief(), state, 0)
         cases.append(('a session\'s first turn prints everything',
-                      first == brief(), first[-200:]))
+                      first == brief(), failure_detail(first, 200)))
 
         second = pg.unchanged_as_pointer(brief(), state, 0)
         cases.append(('the next turn leaves out the rules already printed, '
@@ -2687,13 +2687,13 @@ def check_turn_start_rules_are_a_pointer_after_the_first_turn():
 
         after = pg.unchanged_as_pointer(brief(last='- y'), state, 1)
         cases.append(('CONTROL: after a compaction everything prints again',
-                      after == brief(last='- y'), after[-200:]))
+                      after == brief(last='- y'), failure_detail(after, 200)))
 
         blind = pg.unchanged_as_pointer(brief(last='- y'), state, None)
         cases.append(('CONTROL: a transcript that cannot be read prints '
                       'everything, and leaves the record alone',
                       blind == brief(last='- y')
-                      and json.loads(state.read_text())['compactions'] == 1, blind[-200:]))
+                      and json.loads(state.read_text())['compactions'] == 1, failure_detail(blind, 200)))
 
         t = tmp / 't.jsonl'
         t.write_text(json.dumps({'type': 'user', 'message': {

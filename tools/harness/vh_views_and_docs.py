@@ -6522,6 +6522,43 @@ def check_proper_names_and_date_formats_are_not_acronyms():
           not bad, '; '.join(bad))
 
 
+def check_quoted_speech_acronyms_are_not_flagged():
+    """An acronym inside somebody's quoted words ("we're stepping into
+    clients with uh, worst CQ now") is never reported as unglossed, while
+    one in a quoted Title-Case title, a single quoted term and the same
+    acronym outside the quote still are.
+
+    WHY. 2026-12-02, a consumer: a call summary quoting a developer was
+    refused over CQ, which blocked a Produce of unrelated work; glossing it
+    would alter the quote."""
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import doc_lint as _dl
+    sys.path.pop(0)
+    saved = _dl.looks_like_a_word
+    _dl.looks_like_a_word = lambda tok: False
+    try:
+        speech = _dl.scan_unglossed(
+            'He said "we\'re stepping into clients with uh, worst CQ now."\n',
+            set(), 'r.md')
+        title = _dl.scan_unglossed(
+            'Title it "Weekly Technical QZY Audit Report" today.\n', set(), 'r.md')
+        term = _dl.scan_unglossed('Use the "QZV" field.\n', set(), 'r.md')
+        outside = _dl.scan_unglossed(
+            'He said "we are fine with it now." Then QZX came up.\n', set(), 'r.md')
+    finally:
+        _dl.looks_like_a_word = saved
+    hit = lambda found, tok: any(tok in str(f) for f in found)
+    cases = [
+        ('CQ in quoted speech is skipped', not hit(speech, 'CQ')),
+        ('QZY in a quoted Title-Case title is still checked', hit(title, 'QZY')),
+        ('QZV as a single quoted term is still checked', hit(term, 'QZV')),
+        ('QZX outside the quote is still checked', hit(outside, 'QZX')),
+    ]
+    bad = [n for n, ok in cases if not ok]
+    check(f'an acronym in quoted speech is not flagged ({len(cases)} stated cases)',
+          not bad, '; '.join(bad))
+
+
 def check_sync_names_a_field_its_engine_does_not_know():
     """The sync says, in plain words, when a practice uses a frontmatter
     field this engine does not know: the set needs a newer engine, so Update
