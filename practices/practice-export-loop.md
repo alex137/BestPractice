@@ -34,12 +34,14 @@ abstracted form into `process/upstream/` in the same branch.
 
 **Where a repository declares its sources in `precedent.json`, the vendored
 copy is at the path that file gives its universal source,** not at
-`process/upstream/`, and the fold goes there. The generated copies are
-rebuilt with `python3 tools/precedent_sync_views.py --repo .` before the
-drift check will pass. **The route needs read access only:** a consumer's
+`process/upstream/`, and the fold goes there. **The route needs read access only:** a consumer's
 session never attaches this repository with push to propose a practice.
 
 ## Detail
+In a repository that declares its sources in `precedent.json`, the
+generated copies of a folded change are rebuilt with
+`python3 tools/precedent_sync_views.py --repo .` before the drift check will
+pass.
 
 ## Why
 Live coupling (submodules read at session start) breaks sessions

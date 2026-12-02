@@ -35,10 +35,11 @@ when all of these hold:
 
 **Renting the machine and spending the money still need the person's
 word,** as [outside-code-needs-a-word](outside-code-needs-a-word.md) says.
+
+## Detail
 This practice settles what may run once that word is given; it gives no
 word of its own.
 
-## Detail
 **How the two practices fit.** outside-code-needs-a-word decides when a
 session must ask: anything obscure, anything wanting a credential, any
 rented machine. This one answers what the person can say yes to. A

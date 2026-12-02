@@ -163,10 +163,13 @@ ANCHORS = [
     # 27->29 on 2026-10-31, when permutation-frontier-column and
     # verify-decomposition each gained a Detail holding their Rule's
     # paragraphs in full, moved there whole when the long-Rule review cut
-    # both Rules.
+    # both Rules. Then 29->30 on 2026-12-02, when practice-export-loop
+    # gained a Detail: a change carried up from a dependent repository took
+    # its Rule past 150 words, and the rebuild step moved word for word into
+    # a Detail it did not have yet, as scrub-gate's did on 2026-10-01.
     # See phase3_snapshot_stats's docstring.
     ('spec/PRACTICE_FORMAT.md, "The Rule/Detail Split" — practices with a Detail',
-     29, 29, lambda: (phase3_snapshot_stats()['with_detail'], phase3_snapshot_stats()['with_detail'])),
+     30, 30, lambda: (phase3_snapshot_stats()['with_detail'], phase3_snapshot_stats()['with_detail'])),
     # Rules over 150 words moved 7->8 on 2026-11-05, when engine-plus-host-shims
     # absorbed judgment-check-or-tool's rule as a paragraph (PR #1518).
     ('spec/PRACTICE_FORMAT.md, "The Rule/Detail Split" — Rules over 150 words',
