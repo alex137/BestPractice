@@ -173,7 +173,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [session-tags](practices/session-tags.md) | on-demand | creating, renaming or retagging a session |
 | [session-trailer](practices/session-trailer.md) | on-demand | committing anything |
 | [settings-are-carried-out](practices/settings-are-carried-out.md) | on-demand | adding a setting, variant or option to code that produces results |
-| [shared-index-is-a-directory](practices/shared-index-is-a-directory.md) | on-demand | adding to, or merging, a file many threads append to (index, registry, log) |
+| [shared-index-is-a-directory](practices/shared-index-is-a-directory.md) | on-demand | creating, adding to, or merging a file several threads add entries to (index, registry, log, build graph, cache) |
 | [shared-result-cache](practices/shared-result-cache.md) | on-demand | writing, running or reviewing a gate, audit, cache or heavy solve |
 | [show-what-you-point-at](practices/show-what-you-point-at.md) | on-demand | ** |
 | [slow-steps-report-and-cache](practices/slow-steps-report-and-cache.md) | on-demand | writing, running or reviewing a gate, audit, cache or heavy solve |

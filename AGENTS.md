@@ -151,8 +151,6 @@ When about to download, install or run code from outside the repository, or to r
   outside-code-needs-a-word — well-known open-source tool, official source: go; anything else, ask first
 When about to run less-trusted outside code, in a sandbox or on a rented machine:
   sandbox-less-trusted-code — holds nothing; public inputs up, data back; shuts itself down; cost first
-When adding to, or merging, a file many threads append to (index, registry, log):
-  shared-index-is-a-directory — one file per entry; generate the view; rebuild it on conflict
 When an environment or tooling trap costs real time:
   environment-gotchas — one file per trap under gotchas/, with the story, not just the fix
 When an unattended job hits something blocking its normal work, or something optional it cannot reach:
@@ -179,6 +177,8 @@ When computing, quoting or tabulating figures:
   scripts-assert-properties — a script a document cites asserts its own properties and cited anchors
   tabular-shared-renderer — a sortable multi-column table ships from the one shared renderer
   verify-decomposition — check the parts, not the total; never assert an impossibility
+When creating, adding to, or merging a file several threads add entries to (index, registry, log, build graph, cache):
+  shared-index-is-a-directory — one file per entry; generate the view; rebuild it on conflict
 When creating, renaming or retagging a session:
   session-spend-follows-the-task — name the model for the job at creation; refused, the next one down, said
   session-tags — tag at creation: subject, repo, role, wants; never retrofitted
