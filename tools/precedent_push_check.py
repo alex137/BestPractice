@@ -296,9 +296,9 @@ STANDIN_COMMIT_ENV = 'PRECEDENT_STANDIN_COMMIT'
 IDENTITY_NAMES = ('commit_author', 'commit_dates')
 IDENTITY_CHECKS = (
     ('commit_author', ['{engine}/check_commit_author.py'],
-     "precedent-individual's commit-identity.yml, retired 2026-09-21"),
+     "precedent-individual's commit-identity.yml, retired"),
     ('commit_dates', ['{engine}/check_commit_dates.py'],
-     "precedent-individual's commit-identity.yml, retired 2026-09-21"),
+     "precedent-individual's commit-identity.yml, retired"),
     ('session_trailer', ['{engine}/checks/check_session_trailer.py'],
      'nothing -- the trailer was judged only inside a full sweep'),
 )
@@ -395,11 +395,16 @@ OPTIONAL = {'deep_check', 'commit_author', 'commit_dates', 'session_trailer',
 # does not run (ci_workflows, light_check, views_sync, scrub_gate,
 # practice_export_loop, rename_links) were measured on 2026-10-17 in two
 # consuming repositories, three runs each, from the slower repo's median.
+# record-not-instruction: the record -- each check's approval, in the
+# person's words, as the table below keeps it.
 _IN_FORCE_AT_CLOSING = ('in force when Morgan closed the tier, 2026-10-16: '
                         '"all the testing EXCEPT THE BARE ESSENTIAL AND LEAK '
                         'GATES SHOULD GO INTO DEBUT"')
+# record-not-instruction: the record
 _LEAKS = 'Morgan, 2026-09-25: "Good on nothing private going out"'
+# record-not-instruction: the record
 _WORKFLOWS = 'Morgan, 2026-09-25: "we need to absolutely put a hard stop to this"'
+# record-not-instruction: the record
 BASIC_CHECKS_APPROVED = {
     'leak_gate': (_LEAKS, 16),
     'leak_gate_commits': (_LEAKS, 4),
@@ -464,20 +469,20 @@ PUSH_CHECKS = {
         ('leak_gate', ['{engine}/leak_gate.py'],
          'leak-gate.yml (structural half only in CI)'),
         ('doc_lint', ['{engine}/doc_lint.py'],
-         'docs.yml, retired 2026-09-21'),
+         'docs.yml, retired'),
         PRACTICE_SHAPE_CHECK,
         DEEP_CHECK_SUITE,
         *IDENTITY_CHECKS,
     ),
     'source': (
         ('precedent_check', ['{engine}/precedent_check.py', '--full-sweep'],
-         'precedent-check.yml, retired 2026-09-21'),
+         'precedent-check.yml, retired'),
         ('build_views', ['{engine}/build_views.py', '--repo', '.', '--check'],
-         "precedent-check.yml's views-drift job, retired 2026-09-21"),
+         "precedent-check.yml's views-drift job, retired"),
         ('leak_gate', ['{engine}/leak_gate.py'],
-         'leak-gate.yml, retired 2026-09-21'),
+         'leak-gate.yml, retired'),
         ('doc_lint', ['{engine}/doc_lint.py'],
-         'doc-lint.yml, retired 2026-09-21'),
+         'doc-lint.yml, retired'),
         GENERATED_FILES_CHECK,
         RENAME_LINKS_CHECK,
         CI_WORKFLOWS_CHECK,
@@ -491,7 +496,7 @@ PUSH_CHECKS = {
         ('leak_gate', ['{engine}/leak_gate.py'],
          'leak-gate.yml (structural half only in CI)'),
         ('doc_lint', ['{engine}/doc_lint.py'],
-         'bestpractice-docs.yml, retired 2026-09-21'),
+         'bestpractice-docs.yml, retired'),
         GENERATED_FILES_CHECK,
         RENAME_LINKS_CHECK,
         CI_WORKFLOWS_CHECK,

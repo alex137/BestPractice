@@ -2492,6 +2492,74 @@ def check_update_vendors_updates_a_section_0_catalogue():
                           (gone, 'precedent') in lost.get('withdrawn_upstream', [])
                           and (gone, 'precedent') not in lost['blocking']))
 
+        # What a universal practice ships travels with the catalogue
+        # (2026-12-01: a consumer's update brought coordinator-setup's text
+        # and none of its eight files, said DONE, and the sync could only
+        # print that they were not delivered).
+        ships, absent = pu.catalogue_ships(rev)
+        same = all((vend / s_).is_file() and (vend / s_).read_bytes() ==
+                   subprocess.run(['git', '-C', str(ROOT), 'show', f'{rev}:{s_}'],
+                                  capture_output=True).stdout for s_ in ships)
+        cases.append(('every file a practice at that commit declares under '
+                      '`ships:` is in the vendored copy, byte for byte, and the '
+                      'record lists them',
+                      bool(ships) and not absent and same
+                      and 'tools/coordination_status.py' in ships
+                      and json.loads((vend / pu.CATALOGUE_SYNC_NAME).read_text())
+                      .get('ships') == ships))
+        cases.append(('...and the sync finds each there, so none is reported '
+                      'as not delivered',
+                      _section0_ships_resolve(d, ships)))
+        # A file the last record listed and no practice declares now goes.
+        (vend / 'tools' / 'no_longer_shipped.py').write_text('x\n', encoding='utf-8')
+        pu.write_catalogue_ships(d, 'precedent/universal', rev, ships,
+                                 ships + ['tools/no_longer_shipped.py'])
+        cases.append(('a file the last record listed and no practice ships now '
+                      'is removed from the copy',
+                      not (vend / 'tools' / 'no_longer_shipped.py').exists()
+                      and (vend / 'tools' / 'coordination_status.py').is_file()))
+        # A source that declares a file it does not carry stops the update
+        # before anything is replaced.
+        src = pathlib.Path(tempfile.mkdtemp(dir=tmp))
+        subprocess.run(['git', 'init', '-q', str(src)], env=env, check=True)
+        (src / 'practices').mkdir()
+        body = (ROOT / 'practices' / 'small-calls.md').read_text(encoding='utf-8')
+        (src / 'practices' / 'small-calls.md').write_text(body.replace(
+            'status:      active', 'ships:       ["tools/carried.py", '
+            '"tools/never_written.py"]\nstatus:      active', 1), encoding='utf-8')
+        (src / 'tools').mkdir()
+        (src / 'tools' / 'carried.py').write_text('print(1)\n', encoding='utf-8')
+        subprocess.run(['git', '-C', str(src), 'add', '-A'], env=env, check=True)
+        subprocess.run(['git', '-C', str(src), 'commit', '-qm', 'source'],
+                       env=env, check=True)
+        src_rev = subprocess.run(['git', '-C', str(src), 'rev-parse', 'HEAD'],
+                                 capture_output=True, text=True).stdout.strip()
+        cases.append(('a declared file the source does not carry is named',
+                      pu.catalogue_ships(src_rev, src) ==
+                      (['tools/carried.py', 'tools/never_written.py'],
+                       ['tools/never_written.py'])))
+        d = repo_with(universal)
+        real_source, pu.SOURCE = pu.SOURCE, src
+        try:
+            rep = pu.Report()
+            ok = pu.vendor_universal_catalogue(d, rep, src_rev)
+        finally:
+            pu.SOURCE = real_source
+        cases.append(('...and the update FAILS on it, with the old catalogue '
+                      'left as it was',
+                      isinstance(ok, str) and 'tools/never_written.py' in ok
+                      and (d / 'precedent' / 'universal' / 'practices' /
+                           'retired-long-ago.md').is_file()))
+        said = ('precedent_materialize: shipped file(s) a practice declares that '
+                'are not in its source tree, NOT delivered -- the source names a '
+                'file it does not carry, or its clone here is stale: '
+                'tools/x.py (some-practice, precedent)')
+        hit = pu.SHIPS_NOT_DELIVERED.search('views written\n' + said + '\n')
+        cases.append(("the sync's own not-delivered line is read as a failure, "
+                      'naming the file',
+                      bool(hit) and 'tools/x.py' in hit.group(1)
+                      and not pu.SHIPS_NOT_DELIVERED.search('views written\n')))
+
         d = repo_with(universal)
         (d / 'precedent' / 'universal' / 'practices' / 'retired-long-ago.md'
          ).write_text('edited here\n', encoding='utf-8')
@@ -2548,6 +2616,24 @@ def check_update_vendors_updates_a_section_0_catalogue():
         shutil.rmtree(tmp, ignore_errors=True)
     failed = [name for name, ok in cases if not ok]
     return (not failed, f'{len(cases)} stated cases', '; '.join(failed))
+
+
+def _section0_ships_resolve(repo, ships):
+    """True when the materializer's own plan finds every one of `ships` in
+    the vendored universal source of `repo`, reading that tree and no clone."""
+    import precedent_materialize as pm
+    vend = pathlib.Path(repo) / 'precedent' / 'universal'
+    res = {'practices': {}}
+    for fm, _sections, f in pm.pr.bv.load_practices(vend / 'practices', announce=False):
+        res['practices'][fm.get('slug', f.stem)] = {
+            'fm': fm, 'file': str(f), 'source': 'precedent'}
+    import contextlib
+    import io
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        plan, _declined = pm._plan_ships(res)
+    return 'NOT delivered' not in err.getvalue() and \
+        {row[0] for row in plan} >= set(ships)
 
 
 def _section0_fixture_env():
@@ -8654,6 +8740,25 @@ def check_allow_list_answer_is_recorded_and_reminded():
                   broad in out and f'"{say}"' in out))
     cases.append(('Update All reads the sentence from the update\'s output',
                   pua._allow_list_sentence(out) == say, pua._allow_list_sentence(out)))
+    # 2026-11-24: clone lines for a second account were applied on the
+    # recorded yes and a session held them, because nothing said what they
+    # were for (precedent_update.clone_lines_explained).
+    with tempfile.TemporaryDirectory() as td2:
+        d2 = pathlib.Path(td2)
+        (d2 / 'precedent.json').write_text(json.dumps({'sources': [
+            {'level': 'shared', 'name': 'someset', 'path': '../someset',
+             'repo': 'https://github.com/otheracct/someset'}]}), encoding='utf-8')
+        clone_case = ('settings.json allows 2 more command(s): '
+                      + ', '.join(pve.clone_allow_rules(['otheracct'])[:2]))
+        told = pu.clone_lines_explained(d2, [clone_case])
+        cases.append(('clone lines are explained: the account, the declared '
+                      'set it serves, read-only, covered by the yes on record',
+                      'otheracct' in told and 'someset' in told
+                      and 'only read' in told and 'no fresh ask' in told, told))
+        cases.append(('a change with no clone line gets no such sentence',
+                      pu.clone_lines_explained(d2, [allow_case]) == ''))
+        cases.append(('a clone-lines-only change still stands on a recorded yes',
+                      pu.allow_list_only([clone_case])))
     src = pathlib.Path(pua.__file__).read_text(encoding='utf-8')
     cases.append(('Update All prints every waiting repository in one list',
                   'for repo, say in allow_waiting:' in src))

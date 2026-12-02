@@ -270,7 +270,7 @@ def owned_figures_cached(script, ledger):
     if not _binds_owned(script):
         return []
     code = _led().code_key(script, ["owned_figures"], b"owned")
-    for f in ledger.get(("#owned", script), []):
+    for f in _led().known("#owned", script):
         if not FULL and f.get("code") == code and f.get("figures") is not None \
                 and _led().reads_hold(f):
             return [(lab, forms) for lab, forms in f["figures"]]
@@ -290,8 +290,8 @@ def owned_figures_cached(script, ledger):
         os.unlink(out)
         os.unlink(reads)
     if rd is not None:
-        ledger[("#owned", script)] = [_led().make("#owned", script, script, code, json.dumps(figs), rd,
-                                                  figures=figs)]
+        _led().put(_led().make("#owned", script, script, code, json.dumps(figs), rd,
+                              figures=figs))
         save_ledger(ledger)
     return [(lab, forms) for lab, forms in figs]
 
@@ -575,6 +575,14 @@ def load_ledger():
 
 
 def save_ledger(ledger):
+    # A fact about a document that is no longer there goes: a rename leaves
+    # the old name's line behind, nothing else ever removes it, and the
+    # check on renames used to read it as a link left unrepointed
+    # (2026-11-29). Dropped when the ledger is being written anyway, never
+    # as a write of its own. A scope that is not a path ("#owned") stays.
+    for key in [k for k in ledger if not str(k[0]).startswith("#")
+                and not (ROOT / str(k[0])).is_file()]:
+        del ledger[key]
     _led().facts = ledger
     _led().save()
 
@@ -908,9 +916,15 @@ def main():
                          "joins BATCH_MODELS")
     ap.add_argument("--full", action="store_true",
                     help="ignore the ledger and emit every selected block (facts are still recorded)")
+    ap.add_argument("--jobs", type=int, default=0, metavar="N",
+                    help="run N emits at once (default DOC_SYNC_JOBS, else the CPU count); "
+                         "the blocks and the facts recorded are the same at any N")
     args = ap.parse_args()
     global FULL
     FULL = args.full
+    if args.jobs > 0:
+        # one spelling downstream: the plan line and emit_all both read it
+        os.environ["DOC_SYNC_JOBS"] = str(args.jobs)
     if args.verify_batch:
         names = [n for _, n, s in PAIRS if s == args.verify_batch]
         if not names:
@@ -974,7 +988,7 @@ def main():
                 print(f"[doc_sync] note  {script}: no fingerprint ({type(e).__name__}); its blocks emit")
                 continue
             if not FULL and any(fact_holds(f, codes[(doc, name)], m.group(2))
-                                for f in ledger.get((doc, name), [])):
+                                for f in _led().known(doc, name)):
                 held.add((doc, name))
         if hasattr(rk, "end_session"):
             rk.end_session()
@@ -1027,8 +1041,11 @@ def main():
                 if verified and LEDGER and (doc, name) in codes:
                     reads = READS.get((script, name))
                     if reads is not None:
-                        ledger[(doc, name)] = [make_fact(doc, name, script, codes[(doc, name)], want,
-                                                         reads)]
+                        # put(), never ledger[...] = : a fact that differs from the
+                        # tracked one only in this run's environment stays out of
+                        # the tracked file (fact_ledger.Ledger.put)
+                        _led().put(make_fact(doc, name, script, codes[(doc, name)], want,
+                                             reads))
                         recorded = True
                     else:
                         print(f"[doc_sync] note  {doc} [{name}]: its reads were not recorded, so "

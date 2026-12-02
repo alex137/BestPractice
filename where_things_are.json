@@ -52,7 +52,7 @@
       "go_to": "[documentation/SHARED_PRACTICE_SETS.md](documentation/SHARED_PRACTICE_SETS.md)"
     },
     {
-      "looking_for": "Whether an open item may be raised with Morgan at all, and what \"Drop it\" writes",
+      "looking_for": "Whether an open item may be raised with the person at all, and what \"Drop it\" writes",
       "go_to": "[practices/open-item-disposition.md](practices/open-item-disposition.md), phrase at [practices/park-it.md](practices/park-it.md)",
       "quick": 2
     },
@@ -61,7 +61,7 @@
       "go_to": "[spec/CHIEF_OF_STAFF.md](spec/CHIEF_OF_STAFF.md) — built 2026-09-14, retired 2026-10-16; its staging check now rides the branch-cleanup page"
     },
     {
-      "looking_for": "Inherited practices whose meaning or mechanism changed under Precedent (Alex needs to hear about these)",
+      "looking_for": "Inherited practices whose meaning or mechanism changed under Precedent (a closed record, written for the repository's owner)",
       "go_to": "[spec/CHANGES_TO_TELL_ALEX.md](spec/CHANGES_TO_TELL_ALEX.md)"
     },
     {
@@ -113,11 +113,11 @@
       "go_to": "[spec/CANDIDATE_FORMAT.md](spec/CANDIDATE_FORMAT.md)"
     },
     {
-      "looking_for": "The phase-5 deep-check before phase 6: real bugs found and fixed, real candidates landed, open questions for Morgan",
+      "looking_for": "The phase-5 deep-check before phase 6: real bugs found and fixed, real candidates landed, open questions for the person",
       "go_to": "[spec/PHASE5_DEEPCHECK.md](spec/PHASE5_DEEPCHECK.md)"
     },
     {
-      "looking_for": "The phase-6 brief: what's closed, what's blocked and needs Morgan, what's still ahead and needs the target repo attached",
+      "looking_for": "The phase-6 brief: what's closed, what's blocked and needs the person, what's still ahead and needs the target repo attached",
       "go_to": "[spec/PHASE6_BRIEF.md](spec/PHASE6_BRIEF.md)"
     },
     {
@@ -463,12 +463,12 @@
       "go_to": "[PRACTICES.md](PRACTICES.md)"
     },
     {
-      "looking_for": "Repo map, generated (phase 2)",
+      "looking_for": "Repo map, generated",
       "go_to": "[MAP.md](MAP.md) — regenerate with [`tools/build_views.py`](tools/build_views.py), never hand-edit",
       "quick": 9
     },
     {
-      "looking_for": "Canonical names, generated (phase 2)",
+      "looking_for": "Canonical names, generated",
       "go_to": "[GLOSSARY.md](GLOSSARY.md) — built from every practice's `defines:` field"
     },
     {
@@ -597,6 +597,18 @@
     {
       "looking_for": "Skeletons dependent repos instantiate",
       "go_to": "[templates/](templates/) (+ per-agent adapters in [templates/harness/](templates/harness/))"
+    },
+    {
+      "looking_for": "Whether Precedent can make sessions start warm by sharing one opening across people, how each provider's prompt cache works, and what the opening costs",
+      "go_to": "[spec/SHARED_OPENINGS.md](spec/SHARED_OPENINGS.md); its figures come from [spec/shared_openings_figures.py](spec/shared_openings_figures.py), and the provider pages it quotes are stored under [spec/shared-openings-sources/](spec/shared-openings-sources/)"
+    },
+    {
+      "looking_for": "How one thread talks with the person while a coordinator runs the workers, and how to turn that on in a repository",
+      "go_to": "[practices/coordinator-setup.md](practices/coordinator-setup.md) — say \"Set up a coordinator\"; starter files and the plain-language introduction ([INTRODUCTION.md](templates/coordinator/INTRODUCTION.md)) in [templates/coordinator/](templates/coordinator/); the check that no unlanded branch goes unlisted is [tools/coordination_open_check.py](tools/coordination_open_check.py); the size reading at each landing (the coordinator's and the conversation thread's own, which hands itself over past its mark or on \"Start a fresh thread\", with [thread-successor-prompt.md](templates/coordinator/thread-successor-prompt.md)), the digest of calls made while the person was away and the one page of what needs them are [tools/coordination_status.py](tools/coordination_status.py), the page kept from setup until \"Stop the page\""
+    },
+    {
+      "looking_for": "The sections and fields a registry of design choices must have, and the check for one",
+      "go_to": "[spec/REGISTRY_SHAPE.md](spec/REGISTRY_SHAPE.md) — starter at [templates/registry/registry.json](templates/registry/registry.json), `python3 tools/registry_shape.py FILE`"
     }
   ]
 }

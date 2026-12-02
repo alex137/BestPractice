@@ -32,6 +32,13 @@ declared and everything else derives from it (practice:
 registry-source-of-truth).
 
   1. PRECEDENT_COMMIT_TZ            — an explicit override
+  1a. precedent.json's `timezone`   — THIS REPOSITORY's declared zone, since
+     2026-12-01. Alex, that day: "Timezone should be repo specific."
+     (strength: decided). A repository that declares it has said which zone
+     its records and its replies carry, and every session in it uses that
+     one, whoever is working. A repository that declares none keeps the
+     person-first order below, so nothing changed for one that only ever
+     wrote a `fallback_timezone`. `--declare ZONE` writes it.
   2. this repo's own identity.json  — the repo IS somebody's individual source
   3. the individual source's identity.json, via
      ~/.config/precedent/config.json -- the PERSON's zone, in every repo
@@ -47,6 +54,19 @@ registry-source-of-truth).
                                       from identity.json at session start
   5. precedent.json's `fallback_timezone` — THIS REPOSITORY's declared fallback
   6. America/New_York — the engine's own last resort
+
+EVERY REPOSITORY DECLARES ONE (rung 1a), since later the same day. Alex,
+2026-12-01, as relayed by the thread he was talking to: "all repos need a
+timezone because work needs to be coordinated across their users."
+(strength: decided). Where a repository declares none, the stamp still
+carries an offset, from whichever rung below answers, because a stamp
+without one is the bug; and the session ASKS THE PERSON ONCE which zone the
+repository's users coordinate on and writes the answer with `--declare`.
+`undeclared()` says when that is owed, the bare run prints the ask, and
+precedent_session_check.py reports it as a failing row. A zone is never
+guessed from a person's name, an address or the hour a message arrived. A
+`fallback_timezone` or a person's own zone keeps the stamps orderable
+meanwhile and does not stand in for the declaration.
 
 Rungs 5 and 6 are a decision, not a guess. Morgan, 2026-09-09, asked for a
 real offset rather than UTC-because-nobody-said — *"if you can't find/get my
@@ -126,6 +146,16 @@ FALLBACK_TZ = 'America/New_York'
 # which is what timestamps-carry-offset is for.
 FALLBACK_OFFSET = datetime.timezone(datetime.timedelta(hours=-5), 'EST')
 
+# The source phrases two callers compare against, so each is written once.
+REPO_DECLARED = "this repository's declared zone (`timezone` in precedent.json)"
+ENGINE_FALLBACK = ('the engine fallback (no zone was found, and this repo '
+                   'declared none)')
+
+ASK = ('this repository declares no time zone of its own. Ask the person '
+       'which zone its users coordinate on, then run '
+       '`python3 tools/precedent_time.py --declare Area/City`. Never guess it '
+       'from a name or from when a message arrived.')
+
 _USER_CONFIG = '~/.config/precedent/config.json'
 
 
@@ -143,6 +173,12 @@ def _individual_identity_zone():
     except Exception:
         return None
     return _read_identity_zone(pathlib.Path(path).expanduser() / 'identity.json')
+
+
+def _repo_declared_zone(root):
+    """precedent.json's `timezone` -- the zone this repository declares for
+    itself. The first source after an explicit override."""
+    return _read_key(pathlib.Path(root) / 'precedent.json', 'timezone')
 
 
 def _repo_fallback_zone(root):
@@ -187,6 +223,7 @@ def resolved(root=None):
 
     candidates = [
         (os.environ.get('PRECEDENT_COMMIT_TZ'), 'the PRECEDENT_COMMIT_TZ override'),
+        (_repo_declared_zone(root), REPO_DECLARED),
         (_read_identity_zone(root / 'identity.json'),
          "this repository's own identity.json"),
         (_individual_identity_zone(),
@@ -197,8 +234,7 @@ def resolved(root=None):
         (os.environ.get('TZ'), 'TZ in the environment'),
         (_repo_fallback_zone(root),
          "this repository's declared fallback_timezone (no zone was found for this person)"),
-        (FALLBACK_TZ,
-         'the engine fallback (no zone was found, and this repo declared none)'),
+        (FALLBACK_TZ, ENGINE_FALLBACK),
     ]
 
     for name, source in candidates:
@@ -211,6 +247,67 @@ def resolved(root=None):
             except Exception:
                 continue  # an unloadable name is not an answer; try the next rung
     return FALLBACK_OFFSET, FALLBACK_TZ, 'the declared fallback (zoneinfo unavailable)'
+
+
+def undeclared(root=None):
+    """True when this repository declares no zone of its own (`timezone`
+    in precedent.json, loadable), so the person is owed one question --
+    whichever lower rung is keeping the stamps orderable meanwhile."""
+    root = pathlib.Path(root or os.environ.get('CLAUDE_PROJECT_DIR') or os.getcwd())
+    name = _repo_declared_zone(root)
+    if not name:
+        return True
+    if ZoneInfo is None:
+        return False
+    try:
+        ZoneInfo(name.strip())
+    except Exception:
+        return True
+    return False
+
+
+def declare(name, root=None):
+    """Write `"timezone": NAME` into this repository's precedent.json.
+
+    Returns (ok, message). Refuses a name the zone database does not know,
+    and a precedent.json that is missing or would not parse afterwards. The
+    file is edited as text, so its comments and layout stay as they were.
+    """
+    root = pathlib.Path(root or os.environ.get('CLAUDE_PROJECT_DIR') or os.getcwd())
+    name = (name or '').strip()
+    if ZoneInfo is None:
+        return False, 'no zone database on this machine, so the name cannot be checked'
+    try:
+        ZoneInfo(name)
+    except Exception:
+        return False, (f'"{name}" is not a zone name the zone database knows '
+                       f'(the form is Area/City, such as Europe/Madrid)')
+    cfg = root / 'precedent.json'
+    try:
+        text = cfg.read_text(encoding='utf-8')
+        data = json.loads(text)
+    except Exception:
+        return False, f'{cfg} is missing or is not valid JSON; nothing was written'
+    if not isinstance(data, dict):
+        return False, f'{cfg} does not hold an object; nothing was written'
+    import re
+    line = f'"timezone": {json.dumps(name)}'
+    if not data:
+        new, n = '{\n  ' + line + '\n}\n', 1
+    elif 'timezone' in data:
+        new, n = re.subn(r'(?m)^(\s*)"timezone"\s*:\s*("[^"]*"|null)',
+                         lambda m: m.group(1) + line, text, count=1)
+    else:
+        new, n = re.subn(r'\{[ \t]*\n?', '{\n  ' + line + ',\n', text, count=1)
+    try:
+        ok = n == 1 and json.loads(new).get('timezone') == name
+    except ValueError:
+        ok = False
+    if not ok:
+        return False, (f'could not place "timezone" in {cfg} without breaking '
+                       f'it; add the line {line} by hand')
+    cfg.write_text(new, encoding='utf-8')
+    return True, f'wrote {line} to {cfg}'
 
 
 def zone(root=None):
@@ -299,7 +396,16 @@ def main(argv=None):
                     default='human')
     ap.add_argument('--quiet', action='store_true',
                     help='print the stamp alone, for use in a script')
+    ap.add_argument('--declare', metavar='ZONE',
+                    help="write ZONE as this repository's declared zone "
+                         '("timezone" in precedent.json), then print the time')
     args = ap.parse_args(argv)
+
+    if args.declare:
+        ok, message = declare(args.declare)
+        print(message, flush=True)
+        if not ok:
+            return 1
 
     _, name, source = resolved()
     value = {'human': stamp, 'iso': stamp_iso, 'date': today,
@@ -307,6 +413,8 @@ def main(argv=None):
     print(value)
     if not args.quiet:
         print(f'  zone: {name} -- from {source}', flush=True)
+        if undeclared():
+            print('  ASK ONCE: ' + ASK, flush=True)
     return 0
 
 

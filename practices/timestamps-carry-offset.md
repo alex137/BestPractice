@@ -15,7 +15,7 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-09-09"
-approved_by: "Morgan"
+approved_by: "Morgan; the repository's declared zone ahead of the person's, and the one question when nothing is declared: Alex, 2026-12-01: \"Timezone should be repo specific.\" (strength: decided); every repository declares one, the same day, as relayed by the thread he was talking to: \"all repos need a timezone because work needs to be coordinated across their users.\" (strength: decided)"
 strength:    assented
 ---
 ## Rule
@@ -37,6 +37,17 @@ and **its last rung is a real zone, never UTC-because-nobody-said**:
 5. the repository's **declared fallback zone** — `fallback_timezone` in
    `precedent.json`;
 6. the engine's own last resort.
+
+**Every repository declares one time zone, because its users coordinate
+on one clock.** The declaration is `timezone` in `precedent.json`, read
+straight after the explicit override and ahead of every person's own zone.
+**Where a repository declares none,** the stamp still carries an offset,
+from rungs 2 to 6 as numbered, and the session asks the person once which
+zone the repository's users coordinate on and writes the answer with
+`python3 tools/precedent_time.py --declare Area/City`. A person's own zone
+or a fallback keeps stamps orderable meanwhile; neither stands in for the
+declaration. **A zone is never guessed** from a name, an address or the
+hour a message arrived.
 
 **The fallback is applied and never enforced**, and the two halves have
 different reasons. Applied, because the alternative is not "no zone", it is
@@ -61,7 +72,11 @@ not have to become local to be correct. What must never survive is a stamp
 that *does not say* which of the two it is.
 
 **Where each rung's value lives is a layering question, not a taste
-question** ([layered-practice-packs](layered-practice-packs.md)). A
+question** ([layered-practice-packs](layered-practice-packs.md)). The zone a
+repository's records and replies carry is the repository's to say, as
+`timezone` in its `precedent.json`, and every repository says it. A
+`fallback_timezone` alone is applied to the stamp and does not answer the
+question. A
 person's zone is person-level and belongs in their `identity.json`. The
 fallback for a person the project could not identify is repo-level and
 belongs in `precedent.json`, so an adopting repo sets its own without
@@ -112,7 +127,33 @@ same session that found this had already been bitten by the missing global
 commit backstop, whose install gate is the identical
 `declared`-versus-inferred distinction.
 
+**2026-12-01: the repository's own zone comes first.** A session had listed
+"New York time" among one person's preferences, to be carried from thread to
+thread. Alex: "Timezone should be repo specific." Until then a repository
+could declare only a fallback, read after the person's zone (Morgan,
+2026-09-25, above), so the times in one repository's records moved with
+whoever was working there. The new key sits ahead of the person's zone and
+the fallback stays where it was, so a repository that declared only a
+fallback stamps as before. Asked whether this repository should declare
+New York, he answered for all of them: "all repos need a timezone because
+work needs to be coordinated across their users." So the declaration is
+owed everywhere, the session check fails a repository without one, and
+this repository declares New York. That narrows two earlier decisions of
+Morgan's, both still applied to the stamp itself: the person's zone ahead
+of a repository's fallback (2026-09-25), and a zone default applied without
+asking ([declared-default-is-applied](declared-default-is-applied.md),
+2026-09-14). The commit hook still dates commits by the
+person's zone; bringing it into line is
+[todo-2026-12-01-commit-hook-reads-the-repository-zone](https://github.com/alex137/BestPractice/blob/staging/todo/todo-2026-12-01-commit-hook-reads-the-repository-zone.md).
+
 ## Install
+**A repository with no `timezone` in its `precedent.json`** fails one row
+of `python3 tools/precedent_session_check.py`, "this repository declares
+its time zone", from its next catalogue refresh. The remedy is the row's
+own: ask the person once, then
+`python3 tools/precedent_time.py --declare Area/City`.
+`check_repo_declared_zone_comes_first` pins it.
+
 **Engine.** [tools/precedent_time.py](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_time.py) — the
 ladder, plus `today()`, `now()`, `stamp()`, `stamp_iso()`, `compact()`,
 `utc_iso()`, `from_unix()` and `date_from_unix()`. Run it directly

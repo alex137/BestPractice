@@ -24,6 +24,9 @@ Built from every practice's `defines:` frontmatter field -- the terms that pract
 | capture sweep | [capture-gate](practices/capture-gate.md) |
 | code owner | [inner-workings-for-code-owners](practices/inner-workings-for-code-owners.md) |
 | conservative corner | [constants-are-risk-inputs](practices/constants-are-risk-inputs.md) |
+| conversation thread | [coordinator-setup](practices/coordinator-setup.md) |
+| coordinator | [coordinating-sessions-through-models](practices/coordinating-sessions-through-models.md) |
+| coordinator | [coordinator-setup](practices/coordinator-setup.md) |
 | cross-source rollout | [cross-source-rollout](practices/cross-source-rollout.md) |
 | decided | [decision-strength](practices/decision-strength.md) |
 | declared fallback zone | [timestamps-carry-offset](practices/timestamps-carry-offset.md) |
@@ -41,6 +44,8 @@ Built from every practice's `defines:` frontmatter field -- the terms that pract
 | generated artifact | [generated-artifact-provenance](practices/generated-artifact-provenance.md) |
 | headline capitalization | [headline-capitalization](practices/headline-capitalization.md) |
 | heartbeat | [master-maintainer](practices/master-maintainer.md) |
+| Keep a page for me | [coordinator-setup](practices/coordinator-setup.md) |
+| lander | [coordinator-setup](practices/coordinator-setup.md) |
 | lease board | [lease-in-flight-work](practices/lease-in-flight-work.md) |
 | light check | [two-check-levels](practices/two-check-levels.md) |
 | live citation | [practice-change-propagates](practices/practice-change-propagates.md) |
@@ -49,6 +54,7 @@ Built from every practice's `defines:` frontmatter field -- the terms that pract
 | merge runbook | [merge-runbook](practices/merge-runbook.md) |
 | My options | [my-options](practices/my-options.md) |
 | negative control | [control-asserts-which-failure](practices/control-asserts-which-failure.md) |
+| paper worker | [coordinator-setup](practices/coordinator-setup.md) |
 | parallel-artifact family | [parallel-artifact-ledger](practices/parallel-artifact-ledger.md) |
 | pin | [pin-fixed-targets](practices/pin-fixed-targets.md) |
 | positive control | [control-asserts-which-failure](practices/control-asserts-which-failure.md) |
@@ -62,7 +68,9 @@ Built from every practice's `defines:` frontmatter field -- the terms that pract
 | Protocol | [practice-standing](practices/practice-standing.md) |
 | quick checks | [quick-tier-is-closed](practices/quick-tier-is-closed.md) |
 | quick tier | [quick-tier-is-closed](practices/quick-tier-is-closed.md) |
+| reader | [coordinator-setup](practices/coordinator-setup.md) |
 | Reduction pass | [reduction-pass](practices/reduction-pass.md) |
+| register | [undeclared-reader-is-not-technical](practices/undeclared-reader-is-not-technical.md) |
 | repo: | [session-tags](practices/session-tags.md) |
 | result cache | [shared-result-cache](practices/shared-result-cache.md) |
 | retired vocabulary | [migration-scrubs-vocabulary](practices/migration-scrubs-vocabulary.md) |
@@ -73,10 +81,13 @@ Built from every practice's `defines:` frontmatter field -- the terms that pract
 | routing audit | [routing-audit](practices/routing-audit.md) |
 | search allowance | [grep-before-search](practices/grep-before-search.md) |
 | session load | [session-load-budget](practices/session-load-budget.md) |
+| Set up a coordinator | [coordinator-setup](practices/coordinator-setup.md) |
 | Simple please | [plain-words](practices/plain-words.md) |
 | skipped heading level | [heading-outline](practices/heading-outline.md) |
 | source manifest | [source-naming](practices/source-naming.md) |
 | speculative document | [speculation-is-marked](practices/speculation-is-marked.md) |
+| Start a fresh thread | [coordinator-setup](practices/coordinator-setup.md) |
+| Stop the page | [coordinator-setup](practices/coordinator-setup.md) |
 | subject: | [session-tags](practices/session-tags.md) |
 | the origin artifact | [upstream-fix](practices/upstream-fix.md) |
 | Three Things | [three-things](practices/three-things.md) |

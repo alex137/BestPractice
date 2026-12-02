@@ -77,6 +77,155 @@ def check_freshness_reads_a_private_source_through_its_clone():
           not bad, '; '.join(f"{n} -- {d[:400]}" for n, d in bad))
 
 
+def check_freshness_asks_an_address_for_a_set_declared_by_name():
+    """A copied set declared by name only is compared with its repository,
+    never reported as unreachable because its name was used as an address.
+
+    Found 2026-11-29, from a consumer: it declared a private set as
+    `"repo": "the-set"` (a public-safe declaration: no account), the
+    spelling check told a session to write that bare name into the copy's
+    manifest in place of the full URL, and the freshness check then ran
+    `git ls-remote the-set`, which git reads as a folder. "NOT VERIFIED --
+    could not reach the-set" printed at every run, with the repository
+    attached and cloned beside the project and the copy behind.
+    Git is stubbed: a bare name always fails, the real address answers.
+    CONTROLS: with no address to be had the row says so in those words, and
+    a refusal, a missing branch and a request that failed read differently."""
+    import contextlib, io, tempfile
+    import precedent_engine_freshness as pef
+    import precedent_repo_id as rid
+    cases = []
+    url = 'https://github.com/example/the-set'
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix='freshness-by-name-'))
+    root = tmp / 'project'
+    saved = (pef._git, os.environ.get('PRECEDENT_SOURCE_BASE_URL'),
+             os.environ.get('PRECEDENT_USER_CONFIG'))
+    asked = []
+    answer = {'rc': 0, 'out': 'new222\trefs/heads/main', 'said': ''}
+
+    def fake_git(*args, cwd=None, timeout=25):
+        if args[:1] == ('ls-remote',):
+            asked.append(args[1])
+            if args[1] != url:
+                return 128, ''          # a bare name is a folder to git
+            pef._GIT_SAID[0] = answer['said']
+            return answer['rc'], answer['out']
+        return saved[0](*args, cwd=cwd, timeout=timeout)
+
+    def write(declared, recorded):
+        (root / 'process' / 'the-set').mkdir(parents=True, exist_ok=True)
+        (root / 'precedent.json').write_text(json.dumps({'sources': [
+            {'level': 'shared', 'name': 'the-set', 'path': 'process/the-set',
+             'repo': declared}]}), encoding='utf-8')
+        (root / 'process' / 'manifest_the-set.json').write_text(json.dumps(
+            {'upstream': {'repo': recorded, 'branch': 'main',
+                          'commit': 'old111',
+                          'vendored_at': 'process/the-set'}}), encoding='utf-8')
+
+    def run():
+        del asked[:]
+        buf = io.StringIO()
+        pef.report(str(root), out=buf)
+        return '\n'.join(l for l in buf.getvalue().splitlines() if 'the-set' in l)
+
+    try:
+        pef._git = fake_git
+        os.environ['PRECEDENT_USER_CONFIG'] = str(tmp / 'no-config.json')
+        os.environ.pop('PRECEDENT_SOURCE_BASE_URL', None)
+
+        cases.append(('a name-only declaration never replaces a full address',
+                      rid.declared_spelling(url, declared=['the-set']) == url,
+                      rid.declared_spelling(url, declared=['the-set'])))
+        cases.append(('...and still gives the name its declared capitals',
+                      rid.declared_spelling(url, declared=['The-Set'])
+                      == 'https://github.com/example/The-Set',
+                      rid.declared_spelling(url, declared=['The-Set'])))
+
+        write('the-set', url)
+        out = run()
+        cases.append(('declared by name, recorded by address: compared, and BEHIND',
+                      'BEHIND UPSTREAM' in out and 'NOT VERIFIED' not in out
+                      and asked == [url], f'{out} asked={asked}'))
+
+        write('the-set', 'the-set')
+        os.environ['PRECEDENT_SOURCE_BASE_URL'] = 'https://github.com/example'
+        out = run()
+        cases.append(('recorded by name only: asked at the account the sets '
+                      'are kept under, never at the bare name',
+                      'BEHIND UPSTREAM' in out and asked == [url],
+                      f'{out} asked={asked}'))
+
+        os.environ.pop('PRECEDENT_SOURCE_BASE_URL', None)
+        subprocess.run(['git', 'init', '-q', str(tmp / 'the-set')], check=True)
+        subprocess.run(['git', '-C', str(tmp / 'the-set'), 'remote', 'add',
+                        'origin', url], check=True)
+        out = run()
+        cases.append(('recorded by name only, a clone beside the project: '
+                      'its origin is the address',
+                      'BEHIND UPSTREAM' in out and 'the-set' not in
+                      [a for a in asked if a == 'the-set'],
+                      f'{out} asked={asked}'))
+        shutil.rmtree(tmp / 'the-set')
+
+        out = run()
+        cases.append(('CONTROL: no address anywhere says "by name only", '
+                      'and git is never asked for a folder',
+                      'by name only' in out and 'could not reach' not in out
+                      and not asked, f'{out} asked={asked}'))
+
+        write('the-set', url)
+        answer.update(rc=128, out='', said="fatal: could not read Username for "
+                      "'https://github.com': terminal prompts disabled")
+        refused = run()
+        answer.update(rc=128, out='', said='fatal: unable to access: Could '
+                      'not resolve host: github.com')
+        failed = run()
+        answer.update(rc=0, out='', said='')
+        nobranch = run()
+        cases.append(('CONTROL: a refusal says no access, and what git said',
+                      'no access' in refused and 'could not read Username' in refused,
+                      refused))
+        cases.append(('CONTROL: a request that failed says so, not "no access"',
+                      'request failed' in failed and 'no access' not in failed,
+                      failed))
+        cases.append(('CONTROL: a branch that is not there is not "could not reach"',
+                      'has no branch main' in nobranch
+                      and 'could not reach' not in nobranch, nobranch))
+        cases.append(('all three are still NOT VERIFIED, never current',
+                      all('NOT VERIFIED' in o and 'current --' not in o
+                          for o in (refused, failed, nobranch)), ''))
+
+        import precedent_check as pc
+        write('the-set', url)
+        saved_root = pc.ROOT
+        try:
+            pc.ROOT = root
+            found = pc._declared_repo_spelling(None)
+            cases.append(('the spelling check does not flag a full address '
+                          'against a name-only declaration', not found,
+                          str([getattr(f, 'message', f) for f in found])))
+            write('The-Set', url)
+            found = pc._declared_repo_spelling(None)
+            cases.append(('CONTROL: it still flags a second capitalization',
+                          len(found) == 1, str(found)))
+        finally:
+            pc.ROOT = saved_root
+    finally:
+        pef._git = saved[0]
+        for k, v in (('PRECEDENT_SOURCE_BASE_URL', saved[1]),
+                     ('PRECEDENT_USER_CONFIG', saved[2])):
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    bad = [(c[0], c[2]) for c in cases if not c[1]]
+    check(f'the freshness notice asks an address, never a name, for a set '
+          f'declared by name ({len(cases)} stated cases)',
+          not bad, '; '.join(f"{n} -- {d[:400]}" for n, d in bad))
+
+
 def check_session_check_suggests_anchored_also_list():
     """The session check suggests PRECEDENT_FRESHNESS_ALSO anchored where
     each kind of set lives, never as absolute paths (2026-09-30).
@@ -3158,6 +3307,94 @@ def check_refresh_sources_pulls_a_set_behind_its_own_origin():
     check(f'the session-start refresh pulls a set clone behind its own origin '
           f'({len(cases)} stated cases)',
           not bad, '; '.join(f"{n} -- {d[:400]}" for n, d in bad))
+
+
+def check_refresh_sources_says_a_clean_refresh_in_one_line():
+    """A source whose refresh passed every step gets one line at session
+    start; a source with a failing step gets every row.
+
+    Alex, 2026-11-24 (strength: decided: "yes to 1,2, and 4"). Session start
+    runs --apply in every session, and each stale source printed a header
+    and a row per step, all `ok` on an ordinary day. A project's coordinator
+    measured session start's printed output at about 8,000 tokens, most of
+    it about practice sources. Hermetic: the steps are stubbed, since what
+    is under test is what gets printed about them.
+
+    practice: control-asserts-which-failure -- the clean case asserts the
+    one line and the absence of the step rows; the failing case, the
+    control, asserts that every row is back, the passing ones included;
+    --verbose prints them all for a clean source too."""
+    import contextlib, io, json as _j, tempfile
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import precedent_refresh_sources as prs
+    cases = []
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix='refresh-one-line-'))
+    names = ('candidate_dirs', 'head_commit', 'ensure_source_credentials',
+             '_repairable', 'branch_state', 'classify_dirt', '_pinned_branch',
+             'make_current', 'apply_on_its_own_branch')
+    saved = {n: getattr(prs, n) for n in names}
+    try:
+        src = tmp / 'set'
+        (src / 'tools').mkdir(parents=True)
+        (src / 'tools' / 'ENGINE_MANIFEST.json').write_text(_j.dumps(
+            {'kind': 'source', 'source_commit': 'an-older-engine'}), encoding='utf-8')
+        (src / 'precedent.json').write_text('{"base_branch": "main"}\n', encoding='utf-8')
+        subprocess.run(['git', 'init', '-q', '-b', 'main', str(src)], capture_output=True)
+
+        prs.candidate_dirs = lambda extra=(): [src.resolve()]
+        prs.head_commit = lambda: ('the-newest-engine', 'origin/fixture')
+        prs.ensure_source_credentials = lambda found: []
+        prs._repairable = lambda e: False
+        prs.branch_state = lambda repo: None
+        prs.classify_dirt = lambda repo: ([], [])
+        prs._pinned_branch = lambda repo: 'main'
+        prs.make_current = lambda repo, want: (True, 'already current')
+        closing = 'main, clean; the refresh is on local branch fixture-refresh, not pushed'
+        steps = {'rows': [('refresh', True, 'wrote 3 files'),
+                          ('build_views', True, 'build_views OK'),
+                          ('back on base', True, closing)]}
+        prs.apply_on_its_own_branch = lambda e, want: list(steps['rows'])
+
+        def run(*argv):
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = prs.main(['--apply', *argv])
+            return rc, buf.getvalue()
+
+        label = prs._label(src.resolve())
+        rc, out = run()
+        mine = [l for l in out.splitlines() if closing in l]
+        cases.append(('a source whose every step passed is one line, naming '
+                      'the source and where its refresh is',
+                      rc == 0 and len(mine) == 1 and label in mine[0],
+                      failure_detail(out, 600)))
+        cases.append(('...and the passing step rows are not printed',
+                      'wrote 3 files' not in out and 'build_views OK' not in out
+                      and f'--- {label}' not in out, failure_detail(out, 600)))
+
+        rc, out = run('--verbose')
+        cases.append(('--verbose prints every row for the same clean source',
+                      'wrote 3 files' in out and 'build_views OK' in out
+                      and f'--- {label}' in out, failure_detail(out, 600)))
+
+        steps['rows'] = [('refresh', True, 'wrote 3 files'),
+                         ('build_views', False, 'build_views FAIL: planted'),
+                         ('back on base', True, closing)]
+        rc, out = run()
+        cases.append(('CONTROL: one failing step brings every row back, the '
+                      'passing ones included, and the run fails',
+                      rc == 1 and 'FAIL build_views: build_views FAIL: planted' in out
+                      and 'wrote 3 files' in out and f'--- {label}' in out
+                      and 'NOT APPLIED' in out, failure_detail(out, 600)))
+    finally:
+        for n, v in saved.items():
+            setattr(prs, n, v)
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    bad = [(c[0], c[2]) for c in cases if not c[1]]
+    check(f'a source that refreshed cleanly is one line at session start, and '
+          f'a failing step prints them all ({len(cases)} stated cases)',
+          not bad, '; '.join(f"{n} -- {d[:600]}" for n, d in bad))
 
 
 def check_removed_engine_path_is_found_in_the_sets_beside():

@@ -883,6 +883,52 @@ def _note_from_tool(root, spec):
     return [ln.strip() for ln in r.stdout.splitlines() if ln.strip()]
 
 
+# THE FEW LINES EVERY REPLY IS REFUSED WITHOUT GO FIRST, AND FIT IN WHAT A
+# SESSION IS SHOWN (Alex, 2026-11-30, strength: assented, to this option of
+# two). The requirements below were printed at the start of every turn and a
+# fresh session was still refused three replies running for rules it had
+# never seen. Measured 2026-11-29: the print was 12,402 bytes here and 14,276
+# in a consumer, the part a reply is refused on started 4,379 and 5,981
+# bytes in, and the harness showed the session about 2,000 bytes of it and
+# filed the rest. So a requirement may declare `core`, one short sentence,
+# and those sentences open the print, ahead of every notice. What the
+# harness cuts at is not recorded anywhere this could read, so the limits
+# are the measured ones: the core within CORE_MAX_BYTES, and a note when the
+# whole print passes BRIEF_PRINT_CEILING, which is where it stood plus room.
+CORE_MAX_BYTES = 2000
+BRIEF_PRINT_CEILING = 16000
+CORE_HEADING = '## Every reply here is refused without these'
+
+
+def core_block(root):
+    """-> the block that opens the turn-start print, or '' when no source
+    declares a `core` sentence (or they cannot be read: the full list below
+    then says why). Lines past CORE_MAX_BYTES are left for the full list,
+    and the block says how many."""
+    try:
+        import precedent_reply_check as prc
+        reqs, _notes = prc.declared_requirements(root)
+        if getattr(prc, 'standing_session', None) and prc.standing_session(root):
+            reqs = prc.for_this_session(reqs, root)
+    except Exception:                                        # noqa: BLE001
+        return ''
+    lines = [f"- [{r.get('_source', 'a source')}] {str(r['core']).strip()}"
+             for r in reqs if str(r.get('core') or '').strip()]
+    if not lines:
+        return ''
+    tail = ('\nThe rest of what a reply is checked for is under "Hard '
+            'requirements" further down; read it before the first reply.\n')
+    out, left = [CORE_HEADING, ''], 0
+    for i, line in enumerate(lines):
+        if len('\n'.join(out + [line]).encode('utf-8')) + len(tail) + 80 > CORE_MAX_BYTES:
+            left = len(lines) - i
+            break
+        out.append(line)
+    if left:
+        out.append(f"- ({left} more did not fit here and are in the full list.)")
+    return '\n'.join(out) + '\n' + tail
+
+
 def _print_hard_requirements(root):
     """The reply requirements a source DECLARES, printed verbatim at the
     start of the turn.
@@ -1049,6 +1095,18 @@ def _print_hard_requirements(root):
                   f"line, such as \"(Waiting on <what>.)\": no status report, "
                   f"no Boildown. Report once, when the last job ends or one "
                   f"fails. A wake that reports a failure may speak.")
+            # The short note (2026-11-24): said at turn start, where it
+            # can still shape the reply -- an exemption nobody is told about
+            # is a refusal nobody avoids.
+            _sn = r['require_quiet_while_background_runs']
+            _sn = _sn.get('short_note') if isinstance(_sn, dict) else None
+            if isinstance(_sn, dict):
+                print(f"- [{src}] a turn that only answers a wake -- another "
+                      f"session's message, a notification, a job that "
+                      f"finished -- may be a short note: up to "
+                      f"{_sn.get('max_lines') or 3} plain lines, no heading, "
+                      f"no Boildown. Anything longer, and every turn a person "
+                      f"started, closes with the full section.")
         # require_plan_done_if_says (2026-10-19): the session has to know to
         # name its plan before the reply is written, or the check never sees
         # it.
@@ -1209,7 +1267,140 @@ def _container_report():
     return '\n'.join('    ' + ln for ln in (p.stdout or '').strip().splitlines())
 
 
+POINTER_FLAG = '--unchanged-as-pointer'
+# An item that is always printed, shown before or not: it describes this
+# container's state at this moment, and a session that last read it forty
+# turns ago is the one about to say the wrong thing.
+_ALWAYS_SHOWN = ('DO NOT SAY',)
+_POINTER_ITEM_RE = __import__('re').compile(r'^- (?:\*\*[a-z0-9-]+\*\* \(|\[[^\]\n]+\] )')
+
+
+def _compactions(transcript):
+    """-> how many times this transcript records a compaction, or None when
+    it cannot be read. After one, what a session was shown earlier is no
+    longer in front of it."""
+    try:
+        n = 0
+        with open(transcript, encoding='utf-8', errors='ignore') as fh:
+            for line in fh:
+                if '"isCompactSummary"' in line and json.loads(line).get('isCompactSummary'):
+                    n += 1
+        return n
+    except (OSError, ValueError):
+        return None
+
+
+def unchanged_as_pointer(text, state_file, compactions):
+    """-> `text`, the gate's brief output, with every rule this session was
+    already shown, word for word, left out and counted in one closing line.
+
+    WHY (2026-11-27, on the repository owner's yes). The reply gate's brief
+    list is printed at the start of every turn: 11,578 characters here, new
+    text each time, where the whole instructions file is about 24,000 and is
+    read cheaply after its first call. A project's coordinator measured
+    printed check output as a fifth of its context growth. The list is the
+    same from one turn to the next; what changes is a line or two.
+
+    WHAT IS LEFT OUT, AND WHAT NEVER IS. An item is a line opening `- ` and
+    the indented lines under it. One is left out only when it is a practice
+    line or a declared requirement, AND this exact text was printed earlier
+    in this session, AND it is not one of _ALWAYS_SHOWN. So a requirement
+    whose text carries state (the last reply's own closing section, what is
+    owed in this reply) prints whenever that state changes, and everything
+    that is not such an item -- the session-setup warnings, what is not yet
+    landed -- prints every turn as before.
+
+    EVERYTHING PRINTS AGAIN after a compaction, on a session's first turn,
+    and whenever the state cannot be read or written: the full list is the
+    safe failure (practice: fail-gracefully).
+
+    `state_file` holds {"compactions": n, "shown": [hash, ...]} for this
+    session's transcript."""
+    import hashlib
+    try:
+        state = json.loads(pathlib.Path(state_file).read_text(encoding='utf-8'))
+        if not isinstance(state, dict):
+            state = {}
+    except (OSError, ValueError):
+        state = {}
+    fresh = (compactions is None
+             or state.get('compactions') != compactions
+             or not isinstance(state.get('shown'), list))
+    shown = set() if fresh else set(state['shown'])
+
+    lines = text.split('\n')
+    out, left_out, i = [], 0, 0
+    while i < len(lines):
+        if not _POINTER_ITEM_RE.match(lines[i]):
+            out.append(lines[i])
+            i += 1
+            continue
+        j = i + 1
+        while j < len(lines) and lines[j][:1] in (' ', '\t') and lines[j].strip():
+            j += 1
+        item = '\n'.join(lines[i:j])
+        key = hashlib.sha1(item.encode('utf-8')).hexdigest()[:16]
+        if key in shown and not any(m in item for m in _ALWAYS_SHOWN):
+            left_out += 1
+        else:
+            out.extend(lines[i:j])
+        shown.add(key)
+        i = j
+    if compactions is None:
+        return text
+    try:
+        f = pathlib.Path(state_file)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({'compactions': compactions,
+                                 'shown': sorted(shown)}), encoding='utf-8')
+    except OSError:
+        return text
+    if not left_out:
+        return text
+    body = '\n'.join(out).rstrip('\n')
+    return (f"{body}\n\n({left_out} reply rule(s) printed earlier in this "
+            f"session are unchanged and still in force; they are not repeated "
+            f"here. `python3 tools/precedent_gate.py reply --brief` prints "
+            f"them all.)\n")
+
+
+def _pointer_run():
+    """main() for `reply --brief --unchanged-as-pointer`: the same output,
+    passed through unchanged_as_pointer() when the hook named a transcript.
+    With none, or on any failure of its own, the output is printed whole."""
+    import contextlib, hashlib, io
+    sys.argv = [a for a in sys.argv if a != POINTER_FLAG]
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = main()
+    text = buf.getvalue()
+    if len(text.encode('utf-8')) > BRIEF_PRINT_CEILING and 'reply' in sys.argv[1:]:
+        # Said at the end, where it costs the opening nothing. The print is
+        # for a session to read before it replies, and past this size most
+        # of it is not shown to one (see CORE_MAX_BYTES).
+        text += (f"\nNOTE: this print is {len(text.encode('utf-8')):,} bytes, over the "
+                 f"{BRIEF_PRINT_CEILING:,} it is held to, and a session is shown only "
+                 f"its opening. Shorten what a source declares (practice: "
+                 f"session-load-budget), never the opening block.\n")
+    transcript = os.environ.get('PRECEDENT_TRANSCRIPT_PATH') or ''
+    argv = sys.argv[1:]
+    if rc == 0 and transcript and 'reply' in argv and '--brief' in argv:
+        try:
+            root = (pathlib.Path(argv[argv.index('--repo') + 1]).resolve()
+                    if '--repo' in argv else ROOT)
+            name = hashlib.sha1(transcript.encode('utf-8')).hexdigest()[:16]
+            text = unchanged_as_pointer(
+                text, root / '.precedent' / 'reply_gate_shown' / f'{name}.json',
+                _compactions(transcript))
+        except Exception:                                     # noqa: BLE001
+            pass
+    sys.stdout.write(text)
+    return rc
+
+
 def main():
+    if POINTER_FLAG in sys.argv[1:]:
+        return _pointer_run()
     argv = sys.argv[1:]
     repo = None
     if '--repo' in argv:
@@ -1280,6 +1471,11 @@ def main():
                  f"practices registered to it. An empty gate is a step that "
                  f"loads nothing and looks like it worked.")
     manifest = ps._materialize_manifest(root)
+    if gate == 'reply' and '--brief' in flags:
+        # First, before any notice: see CORE_MAX_BYTES.
+        block = core_block(root)
+        if block:
+            print(block)
     # A session about to WRITE A REPLY under the wrong rules is the costliest
     # form of the missing-sources failure, and the one nobody notices: the
     # rules that did not load are disproportionately about how a reply is
@@ -1536,24 +1732,25 @@ def main():
                      if not any(f"on '{b}' " in l for b in _gone)]
         for _line in _unlanded:
             if PROMOTE_RUNNING_MARK in _line:
+                # Morgan, 2026-09-27.
                 print(f"- {_line}. Do NOT recommend, suggest or mention a "
                       f"Promote for it in this reply -- not in The Boildown, "
                       f"not as a plain line. At most say that one is already "
-                      f"running (Morgan, 2026-09-27).")
+                      f"running.")
                 continue
             if 'a Promote can move them' in _line:
                 # Not a hard requirement and not a call to action: one plain
                 # line, so the person knows, with no pressure to act now.
                 # Never an archive blocker either (Morgan, 2026-09-25): the
                 # work is already on origin, and a Promote can run from any
-                # session later.
+                # session later. The archive wording: Morgan, 2026-10-18.
                 print(f"- For The Boildown, one plain line, not bolded and "
                       f"without urgency: {_line}. Mention it; do not press "
                       f"for it, and never let it hold the archive line: "
                       f"when this session's own work is in it, the line is "
                       f"\"You can archive this session\", with a note such "
                       f"as \"Your changes are on staging, but not main\" "
-                      f"(Morgan, 2026-10-18; practice: the-boildown).")
+                      f"(practice: the-boildown).")
                 continue
             print(f"- NOT YET LANDED: {_line}. The Boildown MUST say so and "
                   f"recommend merging it -- do not close a turn leaving this "

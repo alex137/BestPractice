@@ -6,8 +6,8 @@ severity:    default
 applies_to:  ["**"]
 applies_to_why: "A moment — routed by the `review` gate instead. Its proportionality guard is also why it has no check. Decided: phase 4 routing pass."
 occasion:    "a defect is fixed -- whether a review found it, the person reported it, or the session hit it itself"
-gates:       ["review"]
-gates_why:   "Its occasion is 'a review finds a defect'. No path reaches a moment."
+gates:       ["review", "reply"]
+gates_why:   "Its occasion is 'a review finds a defect'. No path reaches a moment. `reply` was added 2026-11-28: a session that only talks with a person reviews nothing and edits no file, so a mistake it corrects in a reply reached no gate at all."
 index_clause: "root-cause the miss, then encode the prevention"
 index_required: false
 checked_by:  null
@@ -40,6 +40,11 @@ full"). Before the session ends:
    judgment call -- which rung, what scope, whether the guard is worth its
    cost -- with the owner.
 
+**A mistake of your own that you correct in a reply is a defect fixed.**
+"I will be more careful" is the instance, not the cause: the same reply
+says what in the process let it happen and where the guard is going, or
+that the search found one already in force and why it did not fire.
+
 **Only a systemic cause or a real cost earns a rule**, and strengthening an
 existing rule or audit beats minting a new one ("Proportionality").
 
@@ -50,7 +55,7 @@ line. A session that cannot reach a catalogue says so, and marks the rule
 it writes as written blind.
 
 ## Detail
-Everything under the headings below from "The five whys and the rungs, in full" on was the Rule's own text until 2026-10-31, moved here whole when the Rule was cut to what a session does (Story, 2026-10-31). The Rule names each heading where it needs it.
+The headings below from "The five whys and the rungs, in full" on give the Rule in full. The Rule names each heading where it needs it.
 
 ### Why search first, and where the rule goes
 **The lookup is aimed at one specific blindness, and it is structural rather
@@ -135,6 +140,8 @@ changes), and it calibrates proportionality (a guard that would not have
 caught its own origin incident is theater).
 
 ## Story
+**The reply gate, added after a mistake was confessed and nothing was proposed.** A session that only talked with the person got a time wrong, said so in a reply, and offered a personal fix: it would read the clock. It proposed nothing upstream until the person asked. This rule did not reach it, because the rule was routed by the review gate alone and a session that converses runs no review; and it did not read a wrong time in chat as fixing anything. The story is [gotcha-2026-11-28](https://github.com/alex137/BestPractice/blob/staging/gotchas/gotcha-2026-11-28-a-message-carries-no-time-and-a-session-guesses-when-it-came.md).
+
 No single dated incident is recorded, because the evidence for this rule is
 the aggregate rather than one case: **the root-cause habit is what turned
 one dependent repo's worst misses into its strongest machinery.** Every

@@ -300,6 +300,47 @@ def unloaded_sources(root=ROOT):
     return out
 
 
+def sources_without_address(sources, explicit_base=''):
+    """-> the names of declared sources nothing here can locate: a shared or
+    individual source kept outside the repository whose precedent.json entry
+    carries no `repo`, while no base URL is set on purpose (the variable or
+    the user config; a guess from the token's account does not count).
+
+    Pure, so its test needs no disk. On 2026-11-30 three sessions in a row
+    were told to attach a public set "owner not known here": its entry gave
+    a path and no address, the guess named the wrong account, and the one
+    read that would have worked, a plain clone of the real address, was
+    never tried because nothing held the address."""
+    if explicit_base:
+        return []
+    import precedent_resolve as pr
+    out = []
+    for e in sources or []:
+        if not isinstance(e, dict) or not e.get('name'):
+            continue
+        path = str(e.get('path') or '').strip()
+        if pr.declared_level(e) not in pr.PRIVATE_LEVELS or not path.startswith('..'):
+            continue
+        if not str(e.get('repo') or '').strip():
+            out.append(e['name'])
+    return out
+
+
+def unaddressed_sources(root=ROOT):
+    """sources_without_address for this repository's own precedent.json."""
+    try:
+        cfg = json.loads((Path(root) / 'precedent.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return []
+    try:
+        sys.path.insert(0, str(HERE))
+        from precedent_source_credentials import source_base_url
+        base = source_base_url(lookup=False)[0]
+    except Exception:                                        # noqa: BLE001
+        base = os.environ.get('PRECEDENT_SOURCE_BASE_URL', '').strip()
+    return sources_without_address(cfg.get('sources') if isinstance(cfg, dict) else [], base)
+
+
 def run_git_hook(event, git_args, payload, root=ROOT):
     """-> exit status for git: 0 lets it through, 1 refuses. Runs every
     practice hook listed for `event`, in turn, with git's arguments and
@@ -310,9 +351,13 @@ def run_git_hook(event, git_args, payload, root=ROOT):
     lines show only the commit and where it goes."""
     missing = unloaded_sources(root)
     if missing:
-        lines = [f'  {name}: ' + (f'add_repo {where} (read access)'
-                                  if where else 'attach it with add_repo')
-                 + ', clone it where python3 tools/precedent_session_check.py '
+        lines = [f'  {name}: ' + (
+                     f'clone it plainly from https://github.com/{where} first '
+                     f'(a public set needs no attach); if git refuses that, '
+                     f'add_repo {where} (read access)' if where else
+                     'its entry in precedent.json gives no repository address '
+                     '(`repo`), so ask the person where it lives and add it there')
+                 + ', to where python3 tools/precedent_session_check.py '
                  'says, then push again'
                  for name, where in missing]
         print('push refused: a practice source in force here did not load, so '

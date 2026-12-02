@@ -7,7 +7,7 @@ applies_to:  ["**"]
 applies_to_why: "Both halves are choices about a session's own running -- which model it is created with, and when it is compacted -- and neither touches the tree at all. There is no path whose editing means the choice was made badly, because the choice is made before or between edits rather than in one. Reached through the occasion index alone. Decided: 2026-09-12, when the practice landed."
 occasion:    "creating, renaming or retagging a session"
 gates:       []
-index_clause: "pick the model for the job -- reading runs small, judgment doesn't"
+index_clause: "name the model for the job at creation; refused, the next one down, said"
 checked_by:  null
 defines:     []
 status:      active
@@ -43,7 +43,12 @@ approved_by: "Morgan, 2026-09-13 -- \"it's good if it's universal BUT the practi
   Recorded `assented` and not `decided` because the proposal was the session's:
   the threshold, counting growth from the session's own starting context, and
   the two fixed sentences are all this session's choices, and none of them was
-  put to him as a choice between alternatives."
+  put to him as a choice between alternatives. AMENDED 2026-12-01: Alex,
+  \"you should pick the model that makes sense for each task.  Assuming we
+  were not optimizing for cost.  Would it be better for the coordiator to be
+  opus of fable.  Can we have a practice of picking the right model for each
+  thread?\" (strength: decided, for naming the model at creation; the
+  next-one-down rule is the proposal of the thread he said it to, assented)."
 strength:    assented
 source_practice_number: null
 ---
@@ -59,6 +64,14 @@ the largest model by reflex; it is not a case for running judgment work
 small. A task whose output is prose somebody will act on, a design call, or a
 review is the work the capability is for. When it is genuinely unclear which
 kind a task is, it is the judgment kind.
+
+**Name the model when creating a session; never let it inherit by default.**
+Where a repository declares which model each kind of session runs on, as a
+coordinator arrangement's handover file does in its Limits
+([coordinator-setup](coordinator-setup.md)), the creation prompt names the
+model from that table. **A model the product refuses, for a usage limit or
+anything else, means the next one down at once, said to the person in the
+same reply,** never a session left created and silent.
 
 ## Detail
 **A fresh session is the largest re-read there is**, which puts this beside
@@ -129,6 +142,13 @@ every reply would be a nag, and one that waited for a session to notice its
 own boundary is what had already failed twice. Size is the third answer, and
 it is not the threshold this practice rejects — it never decides whether to
 compact, only whether the question has gone unasked for too long.
+
+**A session created on its parent's model died unnoticed**, 2026-12-01. A
+new coordinator inherited the model of the session that created it; the
+product refused that model three minutes in for the account's usage limit,
+and nothing checked, so it sat dead for two and a half hours. Naming the
+model at creation, and falling to the next one down in the same reply,
+answer it; the coordinator practice adds a first-message check.
 
 **What makes the three-session case the useful example** is that none of the
 three did anything wrong. Each was created for a reasonable-looking piece of

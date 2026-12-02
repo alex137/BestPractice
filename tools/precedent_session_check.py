@@ -1031,8 +1031,10 @@ def checks(offline=False):
     # session loads against this repository's ceilings
     # (spec/LADDER_OPT_IN_PLAN.md D8).
     out.extend(_brought_sets_rows())
+    out.append(_sources_addressed_row())
     out.append(_off_base_sources_row())
     out.append(_landing_row())
+    out.append(_zone_declared_row())
     out.append(_private_repos_listed_row())
     out.extend(_session_load_rows())
     # 14. A declared set that has retired itself.
@@ -1143,6 +1145,28 @@ def _brought_sets_rows():
              + 'then python3 tools/precedent_source_bootstrap.py --teams-from .')]
 
 
+def _sources_addressed_row():
+    """Every source kept outside this repository says where it is cloned
+    from, so session start can read a public one plainly and an attach
+    instruction can name a private one (precedent_hooks.sources_without_address,
+    2026-11-30)."""
+    name = ('every practice source declared outside this repository says '
+            'where it is cloned from')
+    try:
+        import precedent_hooks as ph
+        bare = ph.unaddressed_sources(ROOT)
+    except Exception as e:                                   # noqa: BLE001
+        return (name, None, f'could not be worked out: {e}')
+    if not bare:
+        return (name, True, '')
+    return (name, False, f'{", ".join(bare)}: declared in precedent.json with a '
+                         f'path and no `repo`, and no base URL is set, so '
+                         f'nothing here can clone it and no attach can name '
+                         f'it. Add its address to the entry, as '
+                         f'"repo": "https://github.com/OWNER/NAME"; ask the '
+                         f'person for it rather than guess the owner')
+
+
 def _off_base_sources_row():
     """Every set in force is read from its base branch. Not a failure when
     one is not -- a person trying a change to their own set may mean it --
@@ -1185,6 +1209,26 @@ def _private_repos_listed_row():
                          f'session without the clone would let the name '
                          f'through: add {", ".join(missing)} to {where} '
                          f'and commit it there')
+
+
+def _zone_declared_row(root=None):
+    """This repository declares the one zone its users coordinate on
+    (`timezone` in precedent.json). Alex, 2026-12-01: "all repos need a
+    timezone because work needs to be coordinated across their users."
+    A person's own zone, or a fallback, keeps stamps orderable and is not
+    the declaration (practice: timestamps-carry-offset)."""
+    name = 'this repository declares its time zone'
+    root = pathlib.Path(root or ROOT)
+    try:
+        import precedent_time as pt
+        if not (root / 'precedent.json').exists():
+            return (name, None, 'no precedent.json here, so there is nowhere '
+                                'to declare one')
+        if pt.undeclared(root):
+            return (name, False, pt.ASK)
+        return (name, True, pt._repo_declared_zone(root))
+    except Exception as e:                                   # noqa: BLE001
+        return (name, None, f'could not be worked out: {e}')
 
 
 def _landing_row():

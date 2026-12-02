@@ -7,36 +7,29 @@ This is especially important when working through GitHub-connected ChatGPT. A no
 ## Precedent's Own Workflows (This Repo, Not a Template)
 
 Three workflows live in this repo itself, in [.github/workflows/](https://github.com/alex137/BestPractice/tree/staging/.github/workflows).
-(A third, `docs.yml`, ran the Markdown lint here until that left CI on
-2026-09-21; see the next section.)
 
-- **`deep-check.yml`** — added by a 2026-09-03 deep-check audit. Runs
+- **`deep-check.yml`** — runs
   [tools/verify_harness.py](https://github.com/alex137/BestPractice/blob/staging/tools/verify_harness.py),
   [tools/precedent_check.py](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_check.py) and
-  [tools/doc_sync.py](https://github.com/alex137/BestPractice/blob/staging/tools/doc_sync.py) — the three of AGENTS.md's five
-  named "deep check" tools that had no continuous-integration (CI) check
-  of their own until this landed, having been session discipline only.
-  That gap is exactly where
-  a same-day audit found two critical, reproduced bugs (a self-referential
-  `repo-local` source silently destroying its own content, and a second
-  that broke every re-sync after it) sitting undetected on a branch whose
-  merges were all green — neither doc_lint.py nor leak_gate.py could ever
-  have caught either, since neither runs the resolver or materializer at
-  all. It runs on a pull request into `main` (since 2026-09-25) and on every
-  push to `main` (since 2026-09-27), where it stops after a few seconds if
+  [tools/doc_sync.py](https://github.com/alex137/BestPractice/blob/staging/tools/doc_sync.py) — the deep-check tools
+  that run the resolver and the materializer. Neither doc_lint.py nor
+  leak_gate.py runs those at all, so without this continuous-integration
+  (CI) check a bug in either can sit undetected on a branch whose
+  merges are all green. It runs on a pull request into `main` and on every
+  push to `main`, where it stops after a few seconds if
   those exact files already passed it -- this repo's one GitHub test
   ([spec/BRANCH_TIERS_PLAN.md](https://github.com/alex137/BestPractice/blob/staging/spec/BRANCH_TIERS_PLAN.md)); every other
   push is checked locally by the push check first.
-  **Since 2026-10-07 it is one job that runs the suite with
+  **It is one job that runs the suite with
   `verify_harness.py --as-ci`**, the command a session runs, so the suite
-  is split across the runner's cores the same way it is here. Before that,
-  the workflow kept its own copy of the split in three jobs. The local copy
-  got faster and GitHub's didn't, so every pull request into `main` waited
-  about 30 minutes on one core
+  is split across the runner's cores the same way it is here. A workflow
+  that keeps its own copy of the split falls behind the local one: the
+  local copy gets faster, GitHub's does not, and every pull request into
+  `main` waits on one core
   ([the gotcha](../gotchas/gotcha-2026-10-07-a-speed-fix-to-a-mirrored-test-reached-only-the-local-copy.md)).
   The harness now refuses any other way of running the suite in this
   workflow.
-- **`precedent-branch-cleanup.yml`** — added 2026-10-16
+- **`precedent-branch-cleanup.yml`**
   ([spec/BRANCH_CLEANUP_BUTTON_PLAN.md](https://github.com/alex137/BestPractice/blob/staging/spec/BRANCH_CLEANUP_BUTTON_PLAN.md)).
   **It never runs by itself:** its only trigger is a person clicking Run
   workflow, reached from the delete-all button on the branch cleanup page.
@@ -47,26 +40,23 @@ Three workflows live in this repo itself, in [.github/workflows/](https://github
   dependent repository (below).
 - **`leak-gate.yml`** — added at phase 2 of the Precedent rewrite
   (`b3bfb54`). Runs [tools/leak_gate.py](https://github.com/alex137/BestPractice/blob/staging/tools/leak_gate.py)'s structural
-  layer on a push to `main`. Until 2026-10-10 it ran on every push to every
-  branch; every branch is now checked before it is published, locally, by
-  the leak gate in the global pre-push hook (Morgan, 2026-10-10: "the check
-  must be local to avoid lots of github minutes billing issues"). It is the unbypassable
+  layer on a push to `main`. Every other
+  branch is checked before it is published, locally, by
+  the leak gate in the global pre-push hook, which costs no GitHub
+  minutes. It is the unbypassable
   backstop for the private-source separation described in
   [spec/PRACTICE_ENGINE_PLAN.md](https://github.com/alex137/BestPractice/blob/staging/spec/PRACTICE_ENGINE_PLAN.md)'s "Source — Who a
   Practice Belongs To": a `git push --no-verify` can skip the local
   [pre-push hook](../templates/hooks/pre-push), but not this. See
   [spec/SOURCES.md](https://github.com/alex137/BestPractice/blob/staging/spec/SOURCES.md) for what it checks and why it has two
-  layers, only one of which can run here. (This section exists because the
-  workflow went undisclosed for months after being added — the practice
+  layers, only one of which can run here. (The practice
   requiring disclosure, `github-setup-disclosed`, only fires on a
-  newly-added workflow file in the diff being checked, so it structurally
-  cannot catch a workflow that was already merged before the practice
-  existed to check it. Found by a 2026-09-01 deep-check audit; see
+  newly-added workflow file in the diff being checked, so it
+  cannot catch a workflow that was already merged;
   [tools/verify_harness.py](https://github.com/alex137/BestPractice/blob/staging/tools/verify_harness.py)'s
-  `check_all_workflows_disclosed` for the tree-wide check added in
-  response, which does catch this going forward.)
+  `check_all_workflows_disclosed` is the tree-wide check that does.)
 
-## The Markdown Check Left CI On 2026-09-21
+## No Workflow Lints Markdown
 
 **There is no Markdown workflow any more.** `doc-lint.yml.template` (which
 installed as `bestpractice-docs.yml`) and `doc-lint-scheduled.yml.template`
@@ -111,7 +101,7 @@ So if that is you, do both of these — not one:
 1. **Run it by hand before every commit:**
    `python3 tools/doc_lint.py <the markdown you touched>`.
 2. **Turn a GitHub check on as well, as a workflow of your own.** Not by
-   editing `light-check.yml`: since 2026-09-27 the engine owns that file, and
+   editing `light-check.yml`: the engine owns that file, and
    every Update Vendors writes it back from the template. Add a separate
    one-job workflow, say `.github/workflows/doc-lint.yml`, running
    `python3 tools/doc_lint.py` on `"**/*.md"`, and record your approval of it
@@ -123,15 +113,10 @@ So if that is you, do both of these — not one:
 **Neither of those is `--strict`, and the flag is not an upgrade of them.**
 `doc_lint.py --strict` promotes the warning classes to failures and refuses
 the changed-file scope outright, because that combination is a gate that
-refuses work nobody broke — built and withdrawn inside an hour on
-2026-09-21 after it turned down a one-line edit over 111 pre-existing
-warnings. It is the whole-tree sweep mode, and its one caller is a very
+refuses work nobody broke: a one-line edit turned down over warnings
+that were already there. It is the whole-tree sweep mode, and its one caller is a very
 deep check ([practices/very-deep-check.md](../practices/very-deep-check.md)).
-*(Those two lines said `--strict` until 2026-09-21 — added by the very
-commit that withdrew the flag, so they were stale on arrival.
-[doc_lint.py](https://github.com/alex137/BestPractice/blob/staging/tools/doc_lint.py) ignored unknown options silently, so
-anyone following them ran the ordinary lint and got a pass either way.
-Unknown options are refused now.)*
+*([doc_lint.py](https://github.com/alex137/BestPractice/blob/staging/tools/doc_lint.py) refuses an option it does not know.)*
 
 **Doing only the first is the arrangement that just failed here.** "A
 session is supposed to run it" was written down and followed, and still
@@ -141,7 +126,6 @@ that had that gap, the CI check is not optional.
 
 ## The Leak Gate Template
 
-**First vendored 2026-09-20** (spec/CI_MINUTES_PLAN.md item 12) —
 [leak-gate.yml.template](../templates/github-actions/leak-gate.yml.template)
 runs [tools/leak_gate.py](https://github.com/alex137/BestPractice/blob/staging/tools/leak_gate.py)'s structural layer, same as
 this repo's own `leak-gate.yml` above, but is not simply a copy of it: this
@@ -161,17 +145,15 @@ Runs No CI" below).
 
 ## Controlling Actions Minutes
 
-**What a new install gets, since 2026-09-25** ([spec/BRANCH_TIERS_PLAN.md](https://github.com/alex137/BestPractice/blob/staging/spec/BRANCH_TIERS_PLAN.md)):
+**What a new install gets** ([spec/BRANCH_TIERS_PLAN.md](https://github.com/alex137/BestPractice/blob/staging/spec/BRANCH_TIERS_PLAN.md)):
 one GitHub test and no more. `light-check.yml` runs only on a pull request
 into `main`, about one billed minute per merge into main in a private repo;
 `leak-gate.yml` runs on a pull request in a public repo, and never in a
 private one, where its job is skipped before a runner starts. Every push,
 to any branch, is checked on the person's own machine: by the push check,
 and by the leak gate in the global pre-push hook every session start writes
-(since 2026-10-10; until then `leak-gate.yml` also ran on every push, one
-billed job each). **The installer writes these by default**; a declared
-`"github_ci_workflows": "disabled"` still installs nothing. **Since
-2026-09-27 the engine owns both**: every Update Vendors writes them from the
+(`leak-gate.yml` does not run on a push). **The installer writes these by default**; a declared
+`"github_ci_workflows": "disabled"` still installs nothing. **The engine owns both**: every Update Vendors writes them from the
 templates over any hand-made or hand-edited copy, and removes every other
 workflow upstream does not ship that the person did not approve in their own
 words. It checks first that nothing needed is lost: a file running anything
@@ -180,7 +162,7 @@ move named and an open item written to `todo/`. It asks nobody (`CI_CONVERGES_KI
 [tools/precedent_vendor_engine.py](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_vendor_engine.py)). The `[skip ci]` line the commit hook adds in a private
 repo stays on as a backstop until every install carries these files.
 
-**A workflow file nobody approved fails every push, since 2026-09-25**
+**A workflow file nobody approved fails every push**
 ([ci-workflow-approved](../practices/ci-workflow-approved.md)). Each file
 under `.github/workflows/` is either the engine's own untouched copy or is
 listed in `precedent.json`'s `github_ci_approved`, pinned by sha256 and
@@ -189,7 +171,7 @@ their approval too. The files the engine ships are tracked in
 `ENGINE_MANIFEST.json` and need no approval entry. In a consuming repo a
 finding here is settled by running Update Vendors, not by asking the person.
 
-**Until 2026-09-25, `precedent_install.py` did not install any workflow by default (from 2026-09-15).**
+**Why `precedent_install.py` reads a setting before it installs a workflow.**
 GitHub Actions minutes are metered per PRIVATE repository and billed per
 run, rounded up to the minute. Vendoring Precedent into many private repos
 and committing the way a save button gets used means paying for a workflow
@@ -197,7 +179,7 @@ run on every one of those saves, whether the check was wanted or not — and
 that adds up fastest for exactly the person most likely to be running it
 everywhere.
 
-(Named `ci_workflows` until 2026-09-25; the old name is still read.)
+(The older name `ci_workflows` is still read.)
 So the installer resolves `"github_ci_workflows"` from the individual or shared
 source it can reach ([tools/precedent_identity.py](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_identity.py)'s
 `ci_preference()`, same resolution order as `relayed_authorization`: the
@@ -221,7 +203,7 @@ individual's own practice set or dependent project.
 **Four more levers, once the workflow is installed at all:**
 
 - **`concurrency` with `cancel-in-progress: true`** ships in
-  `doc-lint.yml.template` (retired 2026-09-21)
+  `doc-lint.yml.template` (retired)
   itself now: if a second run starts on the same branch while an earlier
   one is still going, GitHub cancels the earlier one instead of billing
   both. It only helps the *overlap* case — two pushes closer together than
@@ -229,7 +211,7 @@ individual's own practice set or dependent project.
   saving for a steady stream of spaced-out saves, not the fix for that
   case.
 - **A scheduled cadence instead of per-push billing** —
-  `doc-lint-scheduled.yml.template` (retired 2026-09-21) —
+  `doc-lint-scheduled.yml.template` (retired) —
   was the fix for a repo pushed to constantly, direct to its default
   branch, with no pull request in the loop: however many saves landed in one
   window, they cost one run. `precedent_install.py` never wrote it, because a `schedule:` is a clock
@@ -237,32 +219,26 @@ individual's own practice set or dependent project.
   Limits section says the same about an inherited schedule). It was retired
   with the Markdown workflow it replaced, and there is no scheduled
   template to copy any more.
-- **One job per workflow — the lever that replaced the debounce**
-  (2026-09-20, [spec/CI_MINUTES_PLAN.md](https://github.com/alex137/BestPractice/blob/staging/spec/CI_MINUTES_PLAN.md) item
+- **One job per workflow**
+  ([spec/CI_MINUTES_PLAN.md](https://github.com/alex137/BestPractice/blob/staging/spec/CI_MINUTES_PLAN.md) item
   13). GitHub bills **per job, rounded up to a whole minute**, so what a
   workflow costs on a trigger that fires is mostly its job count, not its
   run time. Measured on a real installed practice set:
   [precedent_check.py](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_check.py) takes **0.35s** and
   [build_views.py](https://github.com/alex137/BestPractice/blob/staging/tools/build_views.py) `--check` **0.12s** — 0.47 seconds of
-  work that the three-job shape billed as **three minutes**, paying for
-  three checkouts and three Python setups to carry it. Both templates of
-  that day (the Markdown lint, retired 2026-09-21, and the practice-set
-  check, retired 2026-10-01) were cut to **one job**, and the light check
+  work that a three-job shape bills as **three minutes**, paying for
+  three checkouts and three Python setups to carry it. The light check
   and leak gate are one job each: a trigger that fires bills one minute.
-- **The `debounce` job and `ci_debounce_minutes` are RETIRED** (2026-09-20).
-  A debounce job skipped the check job(s) that `needs:` it when the last
+- **There is no `debounce` job, and nothing reads `ci_debounce_minutes`.**
+  A debounce job skips the check job(s) that `needs:` it when the last
   completed run on the branch was recent. A skipped job really is unbilled —
-  but **the job that decides is billed like any other**, which the shape
-  never accounted for. With `S` the fraction of triggers skipped, a
+  but **the job that decides is billed like any other**. With `S` the fraction of triggers skipped, a
   debounce job plus `N` check jobs costs `S + (1-S)(1+N)` against `N` for
   no debounce at all: worse for every `S` below 1, at every window setting.
-  That is why tuning the window `360 → 30 → 720` across three days (items
-  8, 9 and 11) never moved the bill — the cost being tuned was not the one
-  doing the spending. A repo that still carries `ci_debounce_minutes` in
-  its `precedent.json`/`identity.json` can delete the field; nothing reads
-  it any more.
+  A repo that still carries `ci_debounce_minutes` in
+  its `precedent.json`/`identity.json` can delete the field.
 - **`pull_request:` alongside a branch-scoped `push:`, not push on every
-  branch** (2026-09-19, [spec/CI_MINUTES_PLAN.md](https://github.com/alex137/BestPractice/blob/staging/spec/CI_MINUTES_PLAN.md)
+  branch** ([spec/CI_MINUTES_PLAN.md](https://github.com/alex137/BestPractice/blob/staging/spec/CI_MINUTES_PLAN.md)
   item 8) — both templates ship `push: branches: [main]` plus
   `pull_request: [opened, synchronize]`. A branch with no open PR triggers
   neither event that matches here, so the workflow is never evaluated —
@@ -274,15 +250,12 @@ individual's own practice set or dependent project.
   repo installing this has more than one routine merge target — each
   template's own header says so at the trigger block. Do not add
   `pull_request:` to a `push:` that still covers every branch: that
-  reintroduces the exact duplicate-run problem
-  `doc-lint.yml.template` (retired 2026-09-21)'s
-  own header measured (235 runs in matched pairs) before this repo's own
-  `docs.yml`/`deep-check.yml` dropped `pull_request:` outright on
-  2026-09-07/2026-09-14 — the fix here is scoping `push:` narrowly enough
+  runs every check twice, in matched pairs, on a branch with an open
+  pull request — the fix here is scoping `push:` narrowly enough
   that it never fires on the same branch `pull_request:` is watching, not
   running both wide open.
 - **A `PRECEDENT_RUNNER` repository variable, for an adopter who already
-  operates a self-hosted runner** (2026-09-20). Every job in
+  operates a self-hosted runner**. Every job in
   [light-check.yml.template](../templates/github-actions/light-check.yml.template)
   and [leak-gate.yml.template](../templates/github-actions/leak-gate.yml.template)
   reads `runs-on: ${{ vars.PRECEDENT_RUNNER || 'ubuntu-latest' }}` — set the
@@ -314,22 +287,21 @@ General → Workflow permissions**. The engine owns them
 from then on: see "Updating an Installed Repository" below, and
 "Controlling Actions Minutes" above for what each costs.
 
-The Markdown lint is not among them. It left CI on 2026-09-21 (the section
-above) and runs before every commit instead.
+The Markdown lint is not among them: it runs before every commit instead
+("No Workflow Lints Markdown" above).
 
 ## A Practice Set Runs No CI
 
 **An individual or shared practice set carries no GitHub workflow**
-(practice `source-sets-run-no-ci`, decided 2026-09-21 on a usage export in
-which four sets running two workflows each were 127 of 143 billed minutes
-in one day). Its checks run in the session before every push:
+(practice `source-sets-run-no-ci`: a workflow in every set bills on every
+push to every set). Its checks run in the session before every push:
 `python3 tools/precedent_check.py --full-sweep`, which includes the
 generated-views drift check (`generated-artifact-provenance`, the same
 comparison `python3 tools/build_views.py --check` makes). A set created by
 [tools/precedent_bootstrap_source.py](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_bootstrap_source.py)
 gets no workflow, and the engine refresh deletes one an older set still
-carries. The workflow template sets used to run was retired on
-2026-10-01. **One exception since 2026-10-28:** a set whose
+carries. The workflow template sets used to run is retired.
+**One exception:** a set whose
 `precedent.json` says `"visibility": "public"` gets the branch cleanup
 workflow, which runs only when a person clicks its button on the branch
 cleanup page, and which GitHub does not bill a public repository for.
@@ -412,7 +384,7 @@ and **refuse the run outright if any of the three is missing**, rather than
 falling back to the bot. A fallback here is the failure: it produces a
 commit that looks fine until something checks it.
 
-Found 2026-09-10 in a real practice set, by a refresh workflow that had been
+This was found in a real practice set, by a refresh workflow that had been
 mis-authoring **every** commit it ever made. Nobody had seen it because the
 two checks that would have caught it were themselves reporting SKIPPED —
 they could not resolve an identity inside a practice set until
@@ -440,10 +412,9 @@ anything better is possible.
 they do sends you fixing the wrong thing.** A workflow authenticates as
 `GITHUB_TOKEN`, which draws on a per-repository hourly pool that CI has to
 itself; a session's `mcp__github__*` calls and any `curl` a tool makes draw
-on the account's pools. Measured 2026-09-14 while chasing a rate-limit
-refusal: 75 workflow runs in the busiest hour on this repository, and 133
-calls of a 15,000/hour account pool spent in the same window. The runs were
-not it. **The allowances a busy fleet of sessions actually exhausts are
+on the account's pools. Verified 2026-09-14:
+75 workflow runs in the busiest hour on this repository, and 133
+calls of a 15,000/hour account pool spent in the same window. **The allowances a busy fleet of sessions actually exhausts are
 `search` (30 requests a MINUTE, shared by every open session) and the
 secondary limit on creating content (a commit, a branch, a pull request, a
 comment, a merge).** [tools/github_budget.py](https://github.com/alex137/BestPractice/blob/staging/tools/github_budget.py) prints

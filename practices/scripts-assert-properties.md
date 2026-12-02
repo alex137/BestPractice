@@ -44,6 +44,16 @@ lives. Scripts that own their own numbers end to end need nothing. Keep the
 instrumented list explicit so the audit can warn when a listed script has no
 assertions.
 
+**A ratio's two sides carry the same declared basis, and the script
+refuses one whose sides differ.** The basis is where and how a quantity is
+measured: at which boundary, per what unit, over what period, including or
+excluding what. It is declared beside each figure in the registry the
+script reads, never in a comment or a column title, and the function that
+divides, subtracts or ranks two figures compares their bases first and
+stops when they are not the same. Converting one side onto the other's
+basis is a step of its own, with its factor sourced like any other number
+([numbers-are-sourced](numbers-are-sourced.md)).
+
 ## Detail
 
 ## Why
@@ -94,6 +104,18 @@ surface **unstated assumptions in the source documents**: one recited figure
 turned out to hold only under a qualitative condition the document never
 quantified, and the unconditional figure — the one anything must actually be
 sized to — was materially different. Neither of those is findable by reading.
+
+**A headline ratio that compared unlike things** (2026-11-29, a dependent
+repo). A script produced a comparison between two designs by dividing one
+side's power, measured at the chips, by the other's, measured at the rack.
+Each figure was sourced and the ratio was computed by code, so every
+existing rule was met, and the number was still off by 13% to 28% depending
+on the row, because the two sides were measured at different points.
+Nothing in either figure's record said where it was measured, so nothing
+could have refused the division. A property check on the output would not
+have caught it either: the defect was in what the inputs meant, which is
+why the basis is declared with the figure and checked where two figures
+meet.
 
 ## Install
 Add `tools/model_audit.py`; list the scripts to instrument in its

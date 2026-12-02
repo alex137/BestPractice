@@ -205,8 +205,8 @@ already know what they are.
   `.github/workflows/`. The filename is whoever wrote it's choice:
   [`deep-check.yml`](https://github.com/alex137/BestPractice/blob/staging/.github/workflows/deep-check.yml) here runs the full
   gate suite, [`leak-gate.yml`](https://github.com/alex137/BestPractice/blob/staging/.github/workflows/leak-gate.yml) checks
-  nothing private is being published. (A third, docs.yml, ran the markdown
-  linter until 2026-09-21, when a commit hook replaced it — see
+  nothing private is being published. (The markdown
+  linter runs in a commit hook, not in a workflow — see
   [documentation/GITHUB_ACTIONS.md](GITHUB_ACTIONS.md).)
 - **GitHub Actions** — GitHub's name for the service that runs those
   workflows, and for the tab where you watch them run.
@@ -225,9 +225,7 @@ already know what they are.
 - **Lint (a "linter")** — a program that reads your files and complains
   about small mechanical faults — a link pointing at nothing, a character
   that renders wrong — without understanding a word of what you wrote.
-  [`tools/doc_lint.py`](https://github.com/alex137/BestPractice/blob/staging/tools/doc_lint.py) is this project's. Until
-  2026-09-14 the workflow running it watched only `main` and pull requests:
-  push straight to the working branch, and the link checker didn't run.
+  [`tools/doc_lint.py`](https://github.com/alex137/BestPractice/blob/staging/tools/doc_lint.py) is this project's.
 - **Hook** — a script that runs at a fixed moment on *your* machine rather
   than GitHub's: before a commit, before a push, when a session starts. Same
   idea as a workflow, one step earlier. This repository's live in

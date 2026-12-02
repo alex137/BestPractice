@@ -21,8 +21,8 @@ Open [claude.ai/code](https://claude.ai/code), go to the environment this
 project runs in, and find its **environment variables** — the exact screen
 is in Anthropic's own guide at
 [code.claude.com/docs/en/claude-code-on-the-web](https://code.claude.com/docs/en/claude-code-on-the-web),
-worth checking directly if the layout has moved since it was last confirmed
-there, 2026-09-11. Add each line below as its own variable, with your own
+worth checking directly if the layout has moved (last
+verified 2026-09-11). Add each line below as its own variable, with your own
 values substituted in.
 
 ```sh
@@ -81,7 +81,33 @@ repository can fix this, because nothing inside one runs. A user-level hook
 does run, wherever the session opens, and
 [tools/precedent_run_session_hooks.py](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_run_session_hooks.py)
 is what it calls: it runs each repository's own SessionStart hooks, and does
-nothing in a session opened inside a repository.
+nothing in a session opened inside a repository. A session that began
+inside a repository and was reopened above it by a restart gets that one
+repository's hooks.
+
+**Do not paste this into an environment that worker sessions share: not
+yet.** A hosted session that began inside a repository
+(`/home/user/<repo>`) and later restarts is reopened in `/home/user`,
+above it. The hooks this script writes, with the tools as they were before
+that was known, then treated worker sessions as sessions opened above their repositories: every
+repository's session-start text a second time, another repository's reply
+rules on some turns, and an end-of-reply check that refused most of a
+coordinating session's replies. Two sessions filled their context in about
+an hour
+([the gotcha](../gotchas/gotcha-2026-11-29-a-restarted-hosted-session-reopens-above-its-repository.md)).
+The tools now recognize such a session and give it only the hooks of the
+repository it began in. That is tested on planted folders and against one
+container that had been through the restart, and **it has not been seen
+through a real restart with the script in place (as of 2026-11-29)**
+([the open item](https://github.com/alex137/BestPractice/blob/staging/todo/todo-2026-11-29-prove-the-setup-script-through-a-restart-of-a-worker-session.md)).
+Until it has, put the script in an environment of its own, used only for
+sessions you open above several repositories.
+
+**Before it goes into any environment other sessions use, prove it on one
+throwaway session there:** open the session inside a repository, restart
+it, and check that it still gets that one repository's hooks and nothing
+more. Running the script's tools in a folder does not show this
+(practice [session-bootstrap](../practices/session-bootstrap.md)).
 
 Add this to the environment's **setup script** (the environment's settings,
 under Setup script). It writes the user-level hook each time a container
@@ -117,23 +143,23 @@ p.write_text(json.dumps(d, indent=2))
 PY
 ```
 
-**Optional since 2026-10-20.** A repository that runs a master maintainer
+**Optional.** A repository that runs a master maintainer
 (practice [master-maintainer](../practices/master-maintainer.md)) has its
 full check run after every landing by that one standing session, so a
 session that skips a repository's own checks is caught there, for everyone,
-with nothing set up in anyone's environment. Sessions no longer offer to add
+with nothing set up in anyone's environment. Sessions do not offer to add
 this step. Paste it only if you work across several repositories often and
-want each one's checks while you work rather than after a landing (S.
-Alexander Jacobson, 2026-10-20: sessions that open several repositories are
-rare, so per-person setup for them is not worth asking of everyone).
+want each one's checks while you work rather than after a landing:
+sessions that open several repositories are
+rare, so per-person setup for them is not worth asking of everyone.
 
-**One line per moment, and every repository's own hooks behind each**
-(since 2026-10-19). A session opened above its repositories reads none of
-their settings, so until then only the hooks this script named one by one
-ran there: session start, then the merge and push gates, then the end of a
-reply. Everything else a repository wires (the turn-start reply gate, the
-rules loaded before a file is edited, the commit identity, the doc lint)
-never ran. Now each line hands the moment to
+**One line per moment, and every repository's own hooks behind each.**
+A session opened above its repositories reads none of
+their settings, so without these lines nothing a repository wires
+runs there: session start, the merge and push gates, the end of a
+reply, the turn-start reply gate, the
+rules loaded before a file is edited, the commit identity, the doc lint.
+Each line hands the moment to
 [tools/precedent_run_repo_hooks.py](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_run_repo_hooks.py),
 which runs the hooks of the repository the action is about -- the file it
 writes, the folder a command `cd`s into, the repository a pull request
@@ -152,23 +178,31 @@ they are written here, before it starts: a session that wrote them into
 its own settings would not get them, and would stop for your approval to
 change its settings.
 
-**The runner also adds the Precedent tools to the allow list** there
-(since 2026-10-14): since 2026-10-17, one rule for every engine tool, and
-the few read-only tools outside the engine by name. From 2026-10-17 to
-2026-10-18 landing, Produce, merging and Update Vendors also asked you
-first every time; that list is gone. A session above several
+**The runner also adds the Precedent tools to the allow list** there:
+one rule for every engine tool, and
+the few read-only tools outside the engine by name. Landing, Produce,
+merging and Update Vendors do not ask you first. A session above several
 repositories reads none of their own permission rules, so without this
 every such read waits on auto mode's check
 ([gotcha-2026-10-14](../gotchas/gotcha-2026-10-14-auto-mode-refusal-cascades-into-a-phone-dialog-over-a-read.md)).
 Nothing else is added, and nothing already in the file changes, with one
-exception: the ask rules the runner itself wrote from 2026-10-17 to
-2026-10-19, which it takes back out.
+exception: the ask rules an earlier version of the runner wrote, which it
+takes back out.
 
-**First added to a real environment on 2026-09-28, not yet confirmed in a
-session started after it.** The runner itself was run by hand in a real
-session opened in `/home/user` and ran all 25 hooks across six repositories;
-whether the hosted harness reads the user-level settings the setup script
-writes is what the next new session shows. In it,
+**Without the setup script, the runner still installs the end-of-reply
+check.** Run by hand in a session opened above its repositories, it writes
+one Stop hook of its own into the user-level settings, which runs the
+end-of-reply check of each repository under the session's folder and
+nothing else those repositories wire. Where the script's Stop line above is
+already there, it adds nothing, so no reply is checked twice. Claude Code
+reads its hooks when a session opens, so the hook takes effect the next
+time a session starts with those settings in place. To take it out and keep
+it out: `python3 tools/precedent_run_session_hooks.py --remove-stop-hook`.
+
+**Not yet confirmed in a hosted session started with the script in place
+(as of 2026-09-28).** Whether
+the hosted harness reads the user-level settings the setup script
+writes is what your next new session shows. In it,
 `python3 tools/precedent_session_check.py` reports whether
 `.precedent/SESSION_PRACTICES.md` exists and whether commits are authored by
 you, and both are red when no hook ran.
@@ -199,9 +233,8 @@ a Claude-authored commit as Verified. **If the project, or your own
 practices, also require every commit to carry a real person's identity, the
 two collide on every single commit, forever**: the stop hook flags each one
 as Unverified and recommends switching to the bot identity, and a
-human-authorship guard immediately refuses that switch. Measured
-2026-09-17: this fired on three consecutive commits in one session before
-anyone traced why, on a repo whose own commit-identity backstop explicitly
+human-authorship guard immediately refuses that switch.
+Precedent's own commit-identity backstop is such a guard: it
 refuses `noreply@anthropic.com` as an author by design.
 
 **The fix has to survive a fresh container, so it belongs in whatever
@@ -230,11 +263,11 @@ there.
 ## Keep the Checkout From Going Stale
 
 A session's container can start from cached state instead of a genuinely
-fresh clone. **Verified 2026-09-15:** one environment, running since
-2026-04-17, had every session start from a container frozen at a single
-commit days old — diverged from live origin — which then tripped the
+fresh clone (verified 2026-09-15): a long-running environment
+can have every session start from a container frozen at a single
+commit days old — diverged from live origin — which then trips the
 freshness guard and the Stop hook on every session as if real unpushed work
-existed. Recreating the environment cleared it that one time; whether the
+existed. Recreating the environment clears it; whether the
 same environment drifts again on a schedule is still open
 ([TODO.md's `check-default-cc-environment-staleness` item](https://github.com/alex137/BestPractice/blob/staging/todo/todo-2026-09-15-check-default-cc-environment-staleness.md)).
 
@@ -254,14 +287,14 @@ checkout it's run against, so the same line works whatever repository and
 branch the environment happens to open — not just this one.
 
 **The guard is load-bearing, not defensive padding.** A bare
-`b="$(git branch --show-current)"; git fetch origin "$b" && git reset --hard "origin/$b"` (the form in use then)
-errored the first time it was tried, 2026-09-15: the Setup command runs
-before the checkout is ready, so `git branch --show-current` had nothing to
+`b="$(git branch --show-current)"; git fetch origin "$b" && git reset --hard "origin/$b"`
+errors: the Setup command runs
+before the checkout is ready (verified 2026-09-15), so `git branch --show-current` has nothing to
 read yet. The `if`/`[ -n "$b" ]` guards make it a no-op on that run instead
-of failing, and it confirmed working the same day once added.
+of failing.
 
-**A fast-forward, never a reset (changed 2026-09-23).** This line used to
-end in `git reset --hard "origin/$b"`, which forces the checkout onto
+**A fast-forward, never a reset.** A line that
+ends in `git reset --hard "origin/$b"` forces the checkout onto
 origin by throwing away whatever local commits it holds. That is the one
 move the fresh-before-write practice rules out by name, and a setup script
 is no exception: it cannot tell a stale cached commit from somebody's real
@@ -281,9 +314,9 @@ comparing `git log -1`.
 
 ## If You Work Through Something Other Than Claude Code
 
-**The Markdown check is a hook, and hooks need a shell.** As of 2026-09-21
-the Markdown lint no longer runs in GitHub Actions at all — it was
-re-running a check the session had already run. What replaced it is
+**The Markdown check is a hook, and hooks need a shell.** The Markdown
+lint does not run in GitHub Actions at all — there it would
+re-run a check the session has already run. What runs it is
 `.claude/hooks/doc-lint-gate.sh`, which refuses a `git commit` whose
 staged Markdown fails [doc_lint.py](https://github.com/alex137/BestPractice/blob/staging/tools/doc_lint.py).
 
@@ -304,7 +337,7 @@ If that is you, do both of these. Not one:
    own, say `.github/workflows/doc-lint.yml`, running
    `python3 tools/doc_lint.py` on `"**/*.md"`, and record your approval of it
    in `precedent.json`'s `github_ci_approved`, in your own words. Do not edit
-   `light-check.yml` for this: since 2026-09-27 every "Update Vendors"
+   `light-check.yml` for this: every "Update Vendors"
    writes that file back from upstream's template, and removes any workflow
    nobody approved.
 3. **Enable Actions for the repository** at **Settings → Actions** if it is
