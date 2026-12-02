@@ -32,6 +32,13 @@ gate**: before a thread ends, if it improved a generic practice, fold the
 abstracted form into `process/upstream/` in the same branch.
 **Periodically**, propose accumulated vendored changes back here as a PR.
 
+**Where a repository declares its sources in `precedent.json`, the vendored
+copy is at the path that file gives its universal source,** not at
+`process/upstream/`, and the fold goes there. The generated copies are
+rebuilt with `python3 tools/precedent_sync_views.py --repo .` before the
+drift check will pass. **The route needs read access only:** a consumer's
+session never attaches this repository with push to propose a practice.
+
 ## Detail
 
 ## Why
