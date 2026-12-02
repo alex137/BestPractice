@@ -149,6 +149,8 @@ When about four or more end-user content files sit scattered around a repo:
   organize-scattered-content — name a directory and its files, ask, move nothing until yes; recheck later
 When about to download, install or run code from outside the repository, or to rent a machine:
   outside-code-needs-a-word — well-known open-source tool, official source: go; anything else, ask first
+When about to run less-trusted outside code, in a sandbox or on a rented machine:
+  sandbox-less-trusted-code — holds nothing; public inputs up, data back; shuts itself down; cost first
 When adding to, or merging, a file many threads append to (index, registry, log):
   shared-index-is-a-directory — one file per entry; generate the view; rebuild it on conflict
 When an environment or tooling trap costs real time:
