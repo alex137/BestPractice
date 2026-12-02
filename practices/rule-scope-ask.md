@@ -5,7 +5,7 @@ tier:        on-demand
 severity:    default
 applies_to:  ["**"]
 applies_to_why: "A rule or a standing instruction is given in conversation before any file exists, so no path names the moment; the occasion index and the reply gate reach it."
-occasion:    "a person gives an instruction meant to outlast the task, or a new rule is proposed"
+occasion:    "a person gives a standing instruction, or proposes a new rule"
 gates:       ["reply"]
 gates_why:   "The reply is where a session says what it did with the instruction it was given that turn; on 2026-12-01 a thread kept one local and only offered to send it upstream, and the occasion index alone had not stopped it."
 index_clause: "home it this turn; true elsewhere, propose it upstream and say so"
