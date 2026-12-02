@@ -169,13 +169,12 @@ of items ("do both Tier 2 items"), and he did not remember making that
 call at all.
 
 **2026-12-02, a consuming project: a working choice had become "his
-rule".** A number format a session had chosen early was listed among the
+rule".** A design figure a session had chosen early was listed among the
 person's rules without his words. When the list was split into his rules
 and the sessions' calls it moved to the calls, but later rulings, and the
 record of a run he released, still called it his rule and said it was left
-unchanged. Alex: *"I don't have a six bit rule. That
-is something that came from you."* A worker then found 24 places that said
-so. The check on the list tests each entry for quoted words; nothing
+unchanged. Alex said he had no such rule: *"That is something that came
+from you."* A worker then found 24 places that said so. The check on the list tests each entry for quoted words; nothing
 tested prose elsewhere that leaned on the entry.
 
 ## Install

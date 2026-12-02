@@ -567,11 +567,13 @@ conversation thread, the session the word came to, never by the coordinator.
 **So is a session that writes in another repository:** the conversation
 thread creates it on the person's word for it, rooted in that repository
 from the outset, with one task and its own branch there, and the
-coordinator never creates one on its own. Three times in three days (as of
-2026-12-02) a coordinator's creation of such a session, or of a worker for
-a step an earlier session had been refused, was itself refused, and the
-same creation was accepted from the seat the person talks to; why the
-product draws the line there is not known.
+coordinator never creates one on its own. On 2026-12-02 a coordinator's
+creation of a session rooted in another repository was refused, and the
+same creation was accepted from the seat the person talks to. Two earlier
+refusals in the same three days had the same shape and were not about
+another repository: a session that would rent a machine, and a worker for
+a step an earlier session had been refused. Why the product draws the line
+there is not known.
 
 **A rented machine's limits are read from the provider, not remembered.**
 Before any machine starts, the session that will rent it reads the
