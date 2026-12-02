@@ -688,6 +688,13 @@ tokens a commit. The engine ships no such script yet (as of 2026-12-02),
 and its open check reads the reports table, so it must learn to read the
 dated record before closed report rows can leave.
 
+**Where readers merge the handover file's branch into a landing, the file
+is checked at the landing's own tier before every push of it,** not only by
+the light check. Quoting a worker's report does not exempt its words. In
+the first project three landings were refused on 2026-12-02 on wording the
+coordinator had written between full checks: an abbreviation with no long
+form, a phrase read as lineage, a quoted tool's word.
+
 **Moving an arrangement the repository already runs.** A repository that
 has coordinated its sessions in its own way has a record already, often a
 long one. Moving it is the setup session's job and nobody else's, and it
