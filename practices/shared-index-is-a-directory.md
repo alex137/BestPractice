@@ -75,8 +75,11 @@ the view's folder.
 **An index generated from structured data already qualifies** -- a JSON
 registry with one row per entry is still one file every thread edits, and
 conflicts the same way once threads are busy enough. Splitting it is the
-same idea in its own format; until then, a conflict there is resolved by
-keeping both rows.
+same idea in its own format. **Keeping both rows settles one such conflict,
+once; the second is the signal to split.** A script, a merge rule or a
+standing ruling written to put the file's entries back together after a
+merge is the warning sign that the split is overdue: it is the work of a
+split, spent on keeping the conflict.
 
 ## Why
 A table every thread appends to puts every thread's new row on the same
@@ -118,6 +121,13 @@ been the right call: over the last two days, 20 of the 27 merges that
 conflicted did so on that file, 19 of them because two branches had each
 added a different step. The occasion now names the moment the file is
 created, and a build graph and a cache by name.
+
+**2026-12-02: keeping both rows had no end.** In the same repository this
+practice then said that until a JSON registry is split, a conflict there is
+resolved by keeping both rows. That is what its sessions did, by hand in
+more than twenty merges, then with a merge script, then under a standing
+ruling, for six days. Each step complied with the sentence, so nothing
+raised the split. The sentence now allows it once.
 
 **2026-11-05: the index line was shortened** to the wording a reduction pass proposed, same meaning (S. Alexander Jacobson, 2026-11-05 (strength: decided): "Actually apply your suggested rows", on the reduction pass of 2026-11-04).
 
