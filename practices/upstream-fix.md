@@ -59,7 +59,11 @@ back over a whole session for causes upstream is
    the person decide.
 4. **Hand a part that needs a session rooted in another repository back as
    a [Prompt Please](prompt-please.md)**, with no merge authorization unless
-   the person gave one for this handoff.
+   the person gave one for this handoff. **First check that the thing lives
+   there:** read that repository for the file or record the finding names.
+   On 2026-12-02 a finding about stale counts went to a shared set, and a
+   session was asked of the person to fix it there; the counts were in the
+   consuming repository's own registry and had never been in the set.
 5. **A check that catches the problem later is not the fix. Remove what
    made the mistake possible**: a second copy kept in step by hand, a manual
    step, a misleading instruction, a list someone must remember. Add a check
