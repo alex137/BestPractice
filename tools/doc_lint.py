@@ -246,26 +246,6 @@ SHOUTED_RUN_RE = re.compile(rf"\b{SHOUT_WORD}(?:{SHOUT_GAP}{SHOUT_WORD}){{2,}}\b
 # set too small to know "pure" as a word (2026-10-19).
 QUOTED_SHOUT_RE = re.compile(r"\b[A-Z][A-Z0-9'’]*(?: [A-Z][A-Z0-9'’]*)+\b")
 QUOTATION_RE = re.compile(r'"[^"\n]{3,}"|“[^”\n]{3,}”')
-
-
-def quotes_speech(quotation):
-    """Contract: a quotation of three or more words, most of them starting
-    lowercase, is somebody's words reproduced as said, and an acronym inside
-    it is theirs, not this document's to gloss; a quoted title ("Weekly
-    Technical SEO Audit") or a single quoted term ("CRM") is not, and its
-    acronyms are still checked.
-
-    WHY. 2026-12-02, a consumer: a call summary quoted a developer saying
-    "we're stepping into clients with uh, worst CQ now", and CQ was refused
-    as unglossed, which blocked a Produce of unrelated work. Glossing it
-    would alter the quote, and the false-alarm hint already says a quote is
-    the check's fault. A title stays checked, so the line is drawn on
-    lowercase words: speech has them, a Title-Case title mostly does not."""
-    words = re.findall(r"[A-Za-z][\w'’-]*", quotation)
-    if len(words) < 3:
-        return False
-    lower = sum(1 for w in words if w[0].islower())
-    return lower * 2 > len(words)
 # A dot plus a lowercase extension immediately after the token: the token is
 # a filename stem (LEDGER.md, MAP.md, SETUP.md), never an acronym to gloss.
 FILENAME_STEM_RE = re.compile(r'\.[a-z][a-z0-9]{0,4}\b')
@@ -959,10 +939,6 @@ def scan_unglossed(text, known, path=None):
         # A date or time format (YYYY-MM-DD): see DATE_FORMAT_RE.
         shouted += [r.span() for r in DATE_FORMAT_RE.finditer(clean)]
         for q in QUOTATION_RE.finditer(clean):
-            if quotes_speech(q.group(0)):
-                # Somebody's words as said: see quotes_speech().
-                shouted.append(q.span())
-                continue
             shouted += [(q.start() + r.start(), q.start() + r.end())
                         for r in QUOTED_SHOUT_RE.finditer(q.group(0))]
         for m in ACRONYM_RE.finditer(clean):
