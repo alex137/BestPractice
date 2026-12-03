@@ -98,6 +98,13 @@ so a test that only works in its home layout fails before it ships. A test
 that plants a fixture file stages it with `git add -f`, never a plain
 `git add`.
 
+**A run that only reads pushes no receipt.** A reader, a dry run or a
+session working in a scratch copy sets `PRECEDENT_NO_SHARED_PASS=1` before
+the deep check, because the receipt is a write to origin that the session
+was never given. Proposed, not yet made: the default turns round, so the
+push check pushes a receipt only when the current branch has an upstream
+the session itself pushed to, and says so when it does not.
+
 ## Why
 Without named levels, "run the checks" is ambiguous between two
 very different costs, and the drift goes one of two ways: sessions run the
@@ -183,6 +190,10 @@ source, where nothing ignores `vendor/`, and failed for days in a consuming
 repository whose dependency manager's `vendor/` was ignored — each session
 there calling it pre-existing and moving on, since the test was not theirs
 and nothing said whose it was.
+
+**2026-12-02: two read-only runs wrote anyway.** A reader running the deep
+check, and later a worker told to touch no branch but its own, each found
+that the check had pushed a pass receipt to the receipt branch.
 
 ## Install
 **In a repository on the Precedent loader the two levels are fixed**
