@@ -1319,6 +1319,26 @@ def _cap_warning_last(tier=None):
 
 
 
+def _consumer_budget_warnings(root):
+    """Say, beside the size-cap warning, when this change would take a
+    repository that uses Precedent past a budget its person approved
+    (tools/consumer_budget_effect.py, which says what it can and cannot
+    read). Only where that tool is: it stays in the repository the
+    practices are written in. A warning, never a refusal, and a tool that
+    cannot run costs the push nothing (practice: fail-gracefully)."""
+    tool = Path(root) / 'tools' / 'consumer_budget_effect.py'
+    if not tool.is_file():
+        return
+    try:
+        r = subprocess.run([sys.executable, str(tool), '--warnings-only'],
+                           cwd=root, capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        return
+    for line in r.stdout.splitlines():
+        if line.startswith('WARNING: '):
+            print(line)
+
+
 # The file-level checks on the same changed files (Morgan, 2026-09-27,
 # strength: decided: "these ones only check the individual files and ...
 # the files that need to be generated. Nothing more than that"). Each looks
@@ -2992,6 +3012,7 @@ def main(argv):
               f'already on origin\'s tier branches (above). NOT recorded as a '
               f'pass, since a push to a tier branch judges those findings.')
         _cap_warning_last(tier)
+        _consumer_budget_warnings(root)
         return 0
     if tree and path:
         rec = {'tree': tree, 'checks': signature(checks), 'kind': kind,
@@ -3021,6 +3042,7 @@ def main(argv):
               f'the push sends the commit, not these edits. Commit, then run '
               f'it again or let the push gate do it.')
     _cap_warning_last(tier)
+    _consumer_budget_warnings(root)
     return 0
 
 

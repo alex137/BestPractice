@@ -8765,3 +8765,226 @@ def check_allow_list_answer_is_recorded_and_reminded():
     bad = [c[0] + (f': {c[2]}' if len(c) > 2 else '') for c in cases if not c[1]]
     check(f'the allow-list answer is recorded and reminded ({len(cases)} stated cases)',
           not bad, '; '.join(bad))
+
+
+def check_update_commits_as_the_person_in_a_fresh_copy():
+    """The update's own commit is authored by the person, in a copy where
+    git still names the container's agent account, and nothing is written
+    to that copy's git settings to get there.
+
+    2026-12-02, a dry-run update in a fresh copy: the first run staged the
+    whole update, the commit hook refused its stand-in commit as the agent
+    account's, the person's identity was written into the copy's config,
+    and the update was run again. A hook that refuses the agent account
+    stands in for the real one; git's own settings come from a made-up
+    home, so the machine's are never read."""
+    import tempfile
+    sys.path.insert(0, str(ROOT / 'tools'))
+    try:
+        import precedent_update as pu
+    finally:
+        sys.path.pop(0)
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix='precedent-update-author-'))
+    cases = []
+    keys = ('HOME', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_NOSYSTEM', 'XDG_CONFIG_HOME',
+            'PRECEDENT_USER_CONFIG', 'PRECEDENT_COMMIT_NAME',
+            'PRECEDENT_COMMIT_EMAIL', 'PRECEDENT_COMMIT_TZ', 'GIT_AUTHOR_NAME',
+            'GIT_AUTHOR_EMAIL', 'PRECEDENT_ALLOW_ANY_AUTHOR')
+    saved = {k: os.environ.get(k) for k in keys}
+    real_source = pu.SOURCE
+    try:
+        home = tmp / 'home'
+        home.mkdir()
+        (home / 'gitconfig').write_text(
+            '[user]\n\tname = Agent\n\temail = noreply@anthropic.com\n',
+            encoding='utf-8')
+        for k in keys:
+            os.environ.pop(k, None)
+        os.environ.update(HOME=str(home), GIT_CONFIG_GLOBAL=str(home / 'gitconfig'),
+                          GIT_CONFIG_NOSYSTEM='1', XDG_CONFIG_HOME=str(home / 'x'),
+                          PRECEDENT_USER_CONFIG=str(home / 'none.json'))
+        elsewhere = tmp / 'no-session-here'
+        elsewhere.mkdir()
+        subprocess.run(['git', '-C', str(elsewhere), 'init', '-q'], capture_output=True)
+        clone = tmp / 'clone'
+        clone.mkdir()
+        subprocess.run(['git', '-C', str(clone), 'init', '-q'], capture_output=True)
+        for k, v in (('user.name', 'Pat Person'), ('user.email', 'pat@example.org')):
+            subprocess.run(['git', '-C', str(clone), 'config', k, v], capture_output=True)
+
+        def fresh(name):
+            repo = tmp / name
+            repo.mkdir()
+            g = lambda *a, **kw: subprocess.run(['git', '-C', str(repo), *a],
+                                                capture_output=True, text=True, **kw)
+            g('init', '-q', '-b', 'main')
+            (repo / 'a.txt').write_text('1\n', encoding='utf-8')
+            g('add', '-A')
+            g('commit', '-qm', 'first', env={**os.environ,
+              'GIT_AUTHOR_NAME': 'Setup', 'GIT_AUTHOR_EMAIL': 'setup@example.org'})
+            hook = repo / '.git' / 'hooks' / 'pre-commit'
+            hook.write_text(
+                '#!/bin/sh\n[ "$PRECEDENT_ALLOW_ANY_AUTHOR" = 1 ] && exit 0\n'
+                'case "$(git var GIT_AUTHOR_IDENT)" in *noreply@anthropic.com*) '
+                'echo "commit refused: the agent account" >&2; exit 1;; esac\n',
+                encoding='utf-8')
+            hook.chmod(0o755)
+            (repo / 'a.txt').write_text('2\n', encoding='utf-8')
+            g('add', '-A')
+            return repo, g
+
+        def judged(repo, g):
+            before = g('rev-parse', 'HEAD').stdout.strip()
+            rc, out = pu.judged_as_committed(
+                repo, ['git', '-C', str(repo), 'log', '-1', '--format=%an <%ae>'])
+            untouched = (g('rev-parse', 'HEAD').stdout.strip() == before
+                         and g('diff', '--cached', '--name-only').stdout.strip() == 'a.txt'
+                         and g('config', '--local', 'user.email').stdout.strip() == '')
+            return rc, out.strip(), untouched
+
+        # A person declared for the repository, here by the override.
+        pu.SOURCE = elsewhere
+        os.environ.update(PRECEDENT_COMMIT_NAME='Dana Declared',
+                          PRECEDENT_COMMIT_EMAIL='dana@example.org')
+        repo, g = fresh('declared')
+        rc, out, untouched = judged(repo, g)
+        line = getattr(pu, "commit_author_line", lambda _r: None)(repo) or ''
+        cases.append(('a declared person authors the commit the hook would '
+                      'have refused', rc == 0 and out == 'Dana Declared <dana@example.org>',
+                      (rc, out)))
+        cases.append(('the commit is undone, the update still staged, and no '
+                      'identity written into the copy', untouched, out))
+        cases.append(('the report gives the command that commits as that '
+                      'person, since git alone would not',
+                      '--author="Dana Declared <dana@example.org>"' in line, line))
+        os.environ.pop('PRECEDENT_COMMIT_NAME'); os.environ.pop('PRECEDENT_COMMIT_EMAIL')
+
+        # Nobody declared: the clone the update runs from knows the person.
+        pu.SOURCE = clone
+        repo, g = fresh('from-clone')
+        rc, out, untouched = judged(repo, g)
+        cases.append(('nobody declared: the author configured where the update '
+                      'runs from is used, and nothing is written',
+                      rc == 0 and out == 'Pat Person <pat@example.org>' and untouched,
+                      (rc, out, untouched)))
+
+        # Nobody anywhere: the stand-in is still made, and the report says so.
+        pu.SOURCE = elsewhere
+        repo, g = fresh('nobody')
+        rc, out, untouched = judged(repo, g)
+        line = getattr(pu, "commit_author_line", lambda _r: None)(repo) or ''
+        cases.append(('nobody resolves: the check still runs on the committed '
+                      'tree, and the report says the commit needs a person',
+                      rc == 0 and untouched and 'no person could be resolved' in line,
+                      (rc, out, line)))
+
+        # Control: a copy whose git already names a person says nothing.
+        repo, g = fresh('configured')
+        g('config', 'user.name', 'Lee Local'); g('config', 'user.email', 'lee@example.org')
+        rc, out = pu.judged_as_committed(
+            repo, ['git', '-C', str(repo), 'log', '-1', '--format=%an <%ae>'])
+        cases.append(('control: git already names a person, who authors it, '
+                      'and the report adds no line',
+                      rc == 0 and out.strip() == 'Lee Local <lee@example.org>'
+                      and getattr(pu, "commit_author_line", lambda _r: None)(repo) is None, (rc, out)))
+    finally:
+        pu.SOURCE = real_source
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        shutil.rmtree(tmp, ignore_errors=True)
+    bad = [(n, d) for n, ok, d in cases if not ok]
+    return (not bad, f'{len(cases)} stated cases',
+            '; '.join(f'{n}: {d}' for n, d in bad))
+
+
+def check_update_stops_on_a_budget_over_its_approval():
+    """The update never reports DONE while a budget in force in the
+    repository it updated is above the number its person approved.
+
+    2026-12-02, a dry-run update: the basic check passed, the update said
+    DONE, and the repository's full check then failed on an occasion-index
+    budget the carried practices had taken past its approval. A made-up
+    repository's registry is moved between the reading taken before the
+    update writes and the closing step, the way an update moves it."""
+    import json as _json, tempfile
+    sys.path.insert(0, str(ROOT / 'tools'))
+    try:
+        import precedent_update as pu
+    finally:
+        sys.path.pop(0)
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix='precedent-update-budget-'))
+    cases = []
+    step = getattr(pu, 'budget_approval_step', lambda _repo, _rep: None)
+    in_force = getattr(pu, 'budgets_in_force', lambda _repo: None)
+
+    def repo_with(name, occasion, approved):
+        repo = tmp / name
+        (repo / 'tools').mkdir(parents=True)
+        subprocess.run(['git', '-C', str(repo), 'init', '-q'], capture_output=True)
+        write = lambda n: (repo / 'tools' / 'session_load_budgets.json').write_text(
+            _json.dumps({'resident_block_tokens': 2000, 'occasion_index_tokens': n,
+                         'approved_budgets': {
+                             'resident_block_tokens': {'max': 2000},
+                             'occasion_index': {
+                                 'max': approved, 'strength': 'decided',
+                                 'approved_by': 'Pat, 2026-11-01: "yes"'}}}),
+            encoding='utf-8')
+        write(occasion)
+        return repo, write
+
+    try:
+        repo, write = repo_with('raised', 3000, 3000)
+        rep = pu.Report()
+        rep.budgets_before = in_force(repo)
+        write(3400)                       # what the update carried in
+        closed = []
+        rep.close = lambda failed=None: closed.append((failed, list(rep.left))) or (
+            pu.LEFT if rep.left else pu.DONE)
+        code = pu.closing_check(repo, rep, skip_check=True)
+        why = ' '.join(w for _what, w in rep.left)
+        cases.append(('a budget the update took past its approval is left '
+                      'for the person, and the update does not report DONE',
+                      code == pu.LEFT and any('occasion_index' in what
+                                              for what, _w in rep.left),
+                      (code, rep.left)))
+        cases.append(('the item gives the number before, the number after and '
+                      'the approved number',
+                      '3,000 before this update, 3,400 after it' in why
+                      and 'approved number is 3,000' in why, why))
+        cases.append(('a budget within its approval is not named',
+                      not any('resident' in what for what, _w in rep.left),
+                      rep.left))
+
+        repo, write = repo_with('already-over', 3400, 3000)
+        rep = pu.Report()
+        rep.budgets_before = in_force(repo)
+        step(repo, rep)
+        why = ' '.join(w for _what, w in rep.left)
+        cases.append(('a budget already over before the update is left too, '
+                      'and said not to have moved',
+                      'already 3,400 before this update' in why, why))
+
+        repo, write = repo_with('approved', 3000, 3400)
+        rep = pu.Report()
+        rep.budgets_before = in_force(repo)
+        write(3400)
+        step(repo, rep)
+        cases.append(('CONTROL: the same raise with the person\'s approval '
+                      'for it leaves nothing, and the step says so',
+                      not rep.left and any('at or under' in o for _n, o in rep.steps),
+                      (rep.left, rep.steps)))
+
+        bare = tmp / 'no-registry'
+        bare.mkdir()
+        rep = pu.Report()
+        step(bare, rep)
+        cases.append(('a repository with no budget registry is left alone',
+                      not rep.left, rep.left))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    bad = [(n, d) for n, ok, d in cases if not ok]
+    return (not bad, f'{len(cases)} stated cases',
+            '; '.join(f'{n}: {d}' for n, d in bad))
