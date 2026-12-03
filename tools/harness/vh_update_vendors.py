@@ -8898,3 +8898,93 @@ def check_update_commits_as_the_person_in_a_fresh_copy():
     bad = [(n, d) for n, ok, d in cases if not ok]
     return (not bad, f'{len(cases)} stated cases',
             '; '.join(f'{n}: {d}' for n, d in bad))
+
+
+def check_update_stops_on_a_budget_over_its_approval():
+    """The update never reports DONE while a budget in force in the
+    repository it updated is above the number its person approved.
+
+    2026-12-02, a dry-run update: the basic check passed, the update said
+    DONE, and the repository's full check then failed on an occasion-index
+    budget the carried practices had taken past its approval. A made-up
+    repository's registry is moved between the reading taken before the
+    update writes and the closing step, the way an update moves it."""
+    import json as _json, tempfile
+    sys.path.insert(0, str(ROOT / 'tools'))
+    try:
+        import precedent_update as pu
+    finally:
+        sys.path.pop(0)
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix='precedent-update-budget-'))
+    cases = []
+    step = getattr(pu, 'budget_approval_step', lambda _repo, _rep: None)
+    in_force = getattr(pu, 'budgets_in_force', lambda _repo: None)
+
+    def repo_with(name, occasion, approved):
+        repo = tmp / name
+        (repo / 'tools').mkdir(parents=True)
+        subprocess.run(['git', '-C', str(repo), 'init', '-q'], capture_output=True)
+        write = lambda n: (repo / 'tools' / 'session_load_budgets.json').write_text(
+            _json.dumps({'resident_block_tokens': 2000, 'occasion_index_tokens': n,
+                         'approved_budgets': {
+                             'resident_block_tokens': {'max': 2000},
+                             'occasion_index': {
+                                 'max': approved, 'strength': 'decided',
+                                 'approved_by': 'Pat, 2026-11-01: "yes"'}}}),
+            encoding='utf-8')
+        write(occasion)
+        return repo, write
+
+    try:
+        repo, write = repo_with('raised', 3000, 3000)
+        rep = pu.Report()
+        rep.budgets_before = in_force(repo)
+        write(3400)                       # what the update carried in
+        closed = []
+        rep.close = lambda failed=None: closed.append((failed, list(rep.left))) or (
+            pu.LEFT if rep.left else pu.DONE)
+        code = pu.closing_check(repo, rep, skip_check=True)
+        why = ' '.join(w for _what, w in rep.left)
+        cases.append(('a budget the update took past its approval is left '
+                      'for the person, and the update does not report DONE',
+                      code == pu.LEFT and any('occasion_index' in what
+                                              for what, _w in rep.left),
+                      (code, rep.left)))
+        cases.append(('the item gives the number before, the number after and '
+                      'the approved number',
+                      '3,000 before this update, 3,400 after it' in why
+                      and 'approved number is 3,000' in why, why))
+        cases.append(('a budget within its approval is not named',
+                      not any('resident' in what for what, _w in rep.left),
+                      rep.left))
+
+        repo, write = repo_with('already-over', 3400, 3000)
+        rep = pu.Report()
+        rep.budgets_before = in_force(repo)
+        step(repo, rep)
+        why = ' '.join(w for _what, w in rep.left)
+        cases.append(('a budget already over before the update is left too, '
+                      'and said not to have moved',
+                      'already 3,400 before this update' in why, why))
+
+        repo, write = repo_with('approved', 3000, 3400)
+        rep = pu.Report()
+        rep.budgets_before = in_force(repo)
+        write(3400)
+        step(repo, rep)
+        cases.append(('CONTROL: the same raise with the person\'s approval '
+                      'for it leaves nothing, and the step says so',
+                      not rep.left and any('at or under' in o for _n, o in rep.steps),
+                      (rep.left, rep.steps)))
+
+        bare = tmp / 'no-registry'
+        bare.mkdir()
+        rep = pu.Report()
+        step(bare, rep)
+        cases.append(('a repository with no budget registry is left alone',
+                      not rep.left, rep.left))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    bad = [(n, d) for n, ok, d in cases if not ok]
+    return (not bad, f'{len(cases)} stated cases',
+            '; '.join(f'{n}: {d}' for n, d in bad))

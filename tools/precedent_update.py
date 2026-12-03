@@ -4307,6 +4307,7 @@ class Report:
         self.commit_note = None  # a --take-anyway: said in the commit message
         self.code_warning = None  # the code this run ran may be older than its data
         self.allow_list = None  # (what it does, sentence): offered, not taken
+        self.budgets_before = None  # the budgets in force before anything wrote
 
     def step(self, name, outcome):
         self.steps.append((name, outcome))
@@ -7023,6 +7024,9 @@ def update(repo, skip_check=False, ref=None, move=False, take=None, code=None,
     rep.before = before
     # Read before anything writes: the commands it listed (moved_commands_step).
     rep.old_agents = _git_show(repo, 'HEAD:AGENTS.md')
+    # Likewise: what each budget was before this update moved anything
+    # (budget_approval_step).
+    rep.budgets_before = budgets_in_force(repo)
     rep.earlier = earlier_runs_output(repo, before, wrote)
     engine_tool = repo / 'tools' / 'precedent_vendor_engine.py'
     if not (repo / 'tools' / pve.MANIFEST_NAME).is_file() or not engine_tool.is_file():
@@ -7933,6 +7937,97 @@ def session_load_total_step(repo, rep):
             f'the total instead (practice: session-load-budget).')
 
 
+def budgets_in_force(repo):
+    """-> {key: tokens or None} for every budget in force in `repo`, read
+    through build_views.effective_budgets against the repository's own
+    registry, or None where it has no registry or they cannot be computed."""
+    path = repo / 'tools' / 'session_load_budgets.json'
+    if not path.is_file():
+        return None
+    try:
+        import build_views as _bv
+        return _bv.effective_budgets(repo, registry=path)
+    except Exception:                                        # noqa: BLE001
+        return None
+
+
+def _tokens(value):
+    return 'uncapped' if value is None else f'{value:,}'
+
+
+def budget_approval_step(repo, rep):
+    """Leave for the person every budget in force in `repo` that is above
+    the number they approved, with what it was before this update.
+
+    CONTRACT (Alex, 2026-12-02, strength: decided -- "Your picks"): the
+    update never reports DONE while any budget in force in the repository
+    it updated is above the number that repository's person approved; it
+    stops as left for you, naming the budget, its value before the update,
+    its value after, and the approved number, and asks.
+
+    code-cites-practice: session-load-budget
+
+    WHY (2026-12-02, a dry-run update). The update's basic check passed and
+    it reported DONE; the repository's full check then failed
+    budget-within-approval, because the practices the update carried in
+    took the occasion index past the budget its person had approved. The
+    quick tier selects that check only on the files that declare a budget,
+    and an update moves the number without touching one: a source's
+    allowance arrives in its own manifest. Read here through the same
+    function the check reads, against the same approvals, so the two
+    cannot disagree.
+
+    A budget with no approval recorded at all is approval_gap's to raise,
+    not this step's. Left for the person, never failed: nothing is broken,
+    and only they can raise a budget (practice: session-load-budget)."""
+    path = repo / 'tools' / 'session_load_budgets.json'
+    try:
+        approved = json.loads(path.read_text(encoding='utf-8')).get('approved_budgets')
+    except (OSError, ValueError, AttributeError):
+        return
+    now = budgets_in_force(repo)
+    if not isinstance(approved, dict) or now is None:
+        return
+    before = rep.budgets_before or {}
+    over = []
+    for key, value in sorted(now.items()):
+        entry = approved.get(key)
+        if not isinstance(entry, dict) or not isinstance(entry.get('max'), int) \
+                or isinstance(entry.get('max'), bool):
+            continue
+        if value is not None and value <= entry['max']:
+            continue
+        over.append(key)
+        if key in before and before[key] == value:
+            moved = (f'it was already {_tokens(value)} before this update, '
+                     f'which did not move it')
+        elif key in before:
+            moved = (f'{_tokens(before[key])} before this update, '
+                     f'{_tokens(value)} after it')
+        else:
+            moved = f'not in force before this update, {_tokens(value)} after it'
+        rep.leave(
+            f'budget {key}',
+            f'{moved}; the approved number is {entry["max"]:,} '
+            f'({entry.get("approved_by")}). This repository\'s full check '
+            f'refuses a budget above its approval, so the update is not done '
+            f'until one of two things happens. Ask the person, showing them '
+            f'both numbers: with their own words for this raise, set '
+            f'approved_budgets["{key}"] in tools/session_load_budgets.json to '
+            f'the new number with "approved_by" quoting them and "strength": '
+            f'"decided" (or "source-added", with "source", "share" and '
+            f'"previous_max", when the rise is a practice set they asked '
+            f'for). Or bring the budget back under {entry["max"]:,} with a '
+            f'reduction pass. Then run this again '
+            f'(practice: session-load-budget).')
+    if over:
+        rep.step('budgets against their approvals', f'OVER: {", ".join(over)} -- '
+                 f'left for you below, with the number before and after')
+    else:
+        rep.step('budgets against their approvals',
+                 f'all {len(now)} in force are at or under the approved number')
+
+
 def stale_exemption_warnings(repo):
     """One line per `not_binding` entry the repo's own precedent_check.py
     finds it no longer needs (its --stale-exemptions), for the update's
@@ -8021,6 +8116,9 @@ def closing_check(repo, rep, skip_check=False):
     """Step 5, and the report's close: -> the exit code."""
     seed_budgets_step(repo, rep)
     session_load_total_step(repo, rep)
+    # Before the check, and before DONE: a budget over its approval is the
+    # person's call, and the check waits for what is left for them.
+    budget_approval_step(repo, rep)
     # An exemption whose reason went away: the update is the moment the
     # engine a repo exempted itself from changes, and the check never runs
     # an exempted rule, so nothing else would say so (2026-11-01: a shared

@@ -4308,6 +4308,8 @@ def main():
           *check_merge_is_judged_by_the_landing_check())
     check('the update commits as the person in a copy where git names the agent account, and writes no identity there',
           *check_update_commits_as_the_person_in_a_fresh_copy())
+    check('the update stops, and never says DONE, on a budget above the number its person approved',
+          *check_update_stops_on_a_budget_over_its_approval())
     check_update_mirrors_from_a_depth_1_source_clone()
     check_update_vendors_resolves_a_catalogue_edit()
     check('a decline re-decided between two Update Vendors runs stays decided',
