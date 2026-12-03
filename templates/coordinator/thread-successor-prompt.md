@@ -21,7 +21,13 @@ names for a conversation thread, never the parent's by default. If the
 product refuses it, use the next one down and tell the person in the same
 reply, so the seat is not empty.
 
+**Keep the prompt's first line, `Role: conversation`.** It declares the
+session's role to the tools; a conversation thread talks with the person,
+so it always keeps the full set of rules. Tag the session
+`role:conversation` from the same line.
+
 ```
+Role: conversation
 You are the conversation thread for <repository>, <taking over from
 <predecessor's session address>, which handed itself over <for its size /
 because <the person> asked> / the first one, started by the session that

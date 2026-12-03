@@ -21,7 +21,14 @@ then, read the session, and record the message's time in section 1 when it
 comes; `python3 tools/coordination_open_check.py` refuses a coordinator past
 the minutes with none.
 
+**Keep the prompt's first line, `Role: coordinator`.** It is how the session
+declares its role: the prompt hook records it in `.precedent/ROLE`. Tag the
+session `role:coordinator` from the same line. A session with no such line, and
+any session the person types into, keeps the full set
+(`python3 tools/precedent_role.py` says which applies).
+
 ```
+Role: coordinator
 You are the new coordinator for <repository>, on branch <branch>, taking
 over from <predecessor's session address>, which is being replaced <for its size /
 after a long quiet> only and stays in its seat until your first message reaches me. I am the conversation thread, <my session address>, and I talk with
