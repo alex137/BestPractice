@@ -561,7 +561,10 @@ thread creates it on the person's word for it, rooted in that repository
 from the outset, with one task and its own branch there, and the
 coordinator never creates one on its own, because the product has refused
 such creations from the coordinator and accepted them from the seat the
-person talks to; why it draws the line there is not known.
+person talks to; why it draws the line there is not known. **A rule made in
+answer to a refusal records exactly what was refused** -- which seat, which
+repository, read or write -- **and is read again the first time a route past
+it succeeds**, so it does not outlive the refusal it answers.
 
 **A rented machine's limits are read from the provider, not remembered.**
 Before any machine starts, the session that will rent it reads the

@@ -30,7 +30,9 @@ instantiates templates with the repo's subject matter); therefore export is
 `process/manifest.json` so neither direction relies on memory. The **export
 gate**: before a thread ends, if it improved a generic practice, fold the
 abstracted form into `process/upstream/` in the same branch.
-**Periodically**, propose accumulated vendored changes back here as a PR.
+**A practice change is written here directly by a session rooted here,**
+and a dependent repository takes it at its next vendor update; folding it
+into a vendored copy is the route only where no such session can be had.
 
 **Where a repository declares its sources in `precedent.json`, the vendored
 copy is at the path that file gives its universal source,** not at
@@ -73,6 +75,14 @@ The adaptive/abstractive pairing follows from that asymmetry: install goes
 generic to specific, so export must go specific to generic, and the mapping
 is recorded in the manifest so neither direction depends on anyone
 remembering what was changed.
+
+**2026-12-02: the route outlived its reason.** A dependent repository's
+sessions folded practice changes into their vendored copy because a session
+writing in another repository had once been refused. That rule stood for
+about six hours after a session rooted upstream had been created and
+accepted, so finished changes waited in the copy for a carry-up. Alex, the
+same day, as relayed by his conversation thread: "Write practice changes in
+BestPractice directly." The Rule now says so.
 
 ## Install
 [INSTALL.md](https://github.com/alex137/BestPractice/blob/staging/INSTALL.md) is the full playbook;
