@@ -437,7 +437,8 @@ def sources_resolved_row(verdict, message, unresolved=()):
     if verdict == 'ok':
         return (SOURCES_RESOLVED_ROW, True, '')
     shared_missing = any(level == 'shared' for level, _, _ in unresolved)
-    ok = verdict == 'unconfigured' or (verdict == 'set' and not shared_missing)
+    ok = verdict in ('unconfigured', 'individual-absent') or (
+        verdict == 'set' and not shared_missing)
     return (SOURCES_RESOLVED_ROW, ok, message)
 
 

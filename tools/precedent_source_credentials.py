@@ -470,6 +470,75 @@ def source_base_url(env=None, lookup=True):
     return base, f'the account the token belongs to ({login})'
 
 
+# A MISSING INDIVIDUAL SET IS NOT AN ACCESS FAILURE (2026-12-03).
+# On a hosted session the git credential covers only the repositories
+# attached to that session. So an individual set that exists and simply was
+# not attached fails to clone with "Authentication failed", and so does one
+# the person never made -- and both used to print the long 'set' message
+# above every reply, telling the person to audit a credential that was fine.
+# Nothing offline can tell those two apart; the session's own repository
+# list (list_repos) can. The session records what it saw with
+# `--individual-listed yes|no`, and the message is then one line: attach it,
+# or "you may not have made one yet", with the page on making one.
+INDIVIDUAL_GUIDE_URL = ('https://github.com/alex137/BestPractice/blob/main/'
+                        'documentation/INDIVIDUAL_PRACTICE_SET.md')
+INDIVIDUAL_LISTED_FILE = 'individual-listed.json'
+
+
+def _individual_listed_path(env=None):
+    return _user_config_path(env).parent / INDIVIDUAL_LISTED_FILE
+
+
+def individual_listed(env=None):
+    """-> True / False when the session recorded whether its repository list
+    carries the individual set, else None (never recorded)."""
+    data = _read_json(_individual_listed_path(env))
+    v = data.get('listed') if isinstance(data, dict) else None
+    return v if isinstance(v, bool) else None
+
+
+def record_individual_listed(listed, env=None):
+    """Write the session's answer from list_repos. -> the path written."""
+    path = _individual_listed_path(env)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({'listed': bool(listed)}, indent=2) + '\n',
+                    encoding='utf-8')
+    return path
+
+
+def individual_repo_slug(env=None):
+    """-> 'owner/precedent-individual' where the account is known offline
+    (PRECEDENT_INDIVIDUAL_REPO, else the kept base URL), else ''."""
+    env = os.environ if env is None else env
+    url = (env.get('PRECEDENT_INDIVIDUAL_REPO') or '').strip()
+    if not url:
+        base, _ = source_base_url(env, lookup=False)
+        url = f'{base}/precedent-individual' if base else ''
+    m = re.search(r'github\.com[/:]([^/]+)/([^/]+?)(?:\.git)?/?$', url)
+    return f'{m.group(1)}/{m.group(2)}' if m else ''
+
+
+def individual_absent_message(env=None):
+    """-> the one line for a hosted session whose only unresolved source is
+    the individual set, chosen by what the session recorded from list_repos."""
+    slug = individual_repo_slug(env)
+    repo = slug or '<your-account>/precedent-individual'
+    listed = individual_listed(env)
+    if listed is True:
+        return (f'your individual practice set ({repo}) exists but is not '
+                f'attached to this session -- attach it (add_repo {repo}, read '
+                f'access) and your own rules load from the next turn.')
+    if listed is False:
+        return (f'no individual practice set loaded, and you may not have made '
+                f'one yet -- nothing is broken. How to make one, and what to '
+                f'put in it: {INDIVIDUAL_GUIDE_URL}')
+    return (f'your individual practice set did not load: either it is not '
+            f'attached to this session or you have not made one yet. Check '
+            f'list_repos for {repo}, then record which with '
+            f'`python3 tools/precedent_source_credentials.py --individual-listed '
+            f'yes|no`. To make one: {INDIVIDUAL_GUIDE_URL}')
+
+
 # THE THREE WAYS THERE IS NO INDIVIDUAL SOURCE, WHICH ARE NOT ONE WAY
 # (practice: cite-the-incident). _read_json returns None for a file that is
 # ABSENT and for one that is PRESENT AND MALFORMED, and `.get('individual')`
@@ -741,6 +810,9 @@ def assess(repo_root=None, env=None):
          'missing'  -- one or more are absent AND no credential is set
          'set'      -- one or more are absent while a credential IS set, so
                        the token is not what is missing
+         'individual-absent' -- a hosted session whose only unresolved
+                       source is the individual set: either not attached, or
+                       never made. One line; --check exits 0.
          'unconfigured' -- the only thing unresolved is the individual set,
                        and the cause is the user-level config rather than
                        anything a credential reaches. NOT 'missing': --check
@@ -779,9 +851,18 @@ def assess(repo_root=None, env=None):
     # environment. On a local machine $HOME is the person's own and nothing
     # clones into it at session start, so all three are definite answers.
     cfg_path, cfg_code = individual_config_state(env)
-    config_only = (cfg_code in CONFIG_CODES
-                   and all(level == 'individual' for level, _, _ in unresolved))
+    individual_only = all(level == 'individual' for level, _, _ in unresolved)
+    config_only = cfg_code in CONFIG_CODES and individual_only
     hosted = (env.get('CLAUDE_CODE_REMOTE') or '').strip() == 'true'
+    # A hosted session missing only its individual set while a credential IS
+    # set: one line, never the access essay below (see INDIVIDUAL_GUIDE_URL's
+    # note). A config that will not parse is still its own answer, since no
+    # attach fixes that; with no credential at all, the MISSING message
+    # below still says to set one.
+    if (hosted and individual_only and cfg_code != 'config-unreadable'
+            and token_var(env)):
+        return 'individual-absent', (individual_absent_message(env)
+                                     + deleted_note)
     tail = _RETIRED_CLAUSE
     if config_only:
         if cfg_code == 'config-unreadable' or not hosted:
@@ -862,7 +943,16 @@ def main(argv=None):
                          'PRECEDENT_SOURCE_BASE_URL, else the value kept in '
                          'the user config, else the token\'s account; empty '
                          'when none is known')
+    ap.add_argument('--individual-listed', choices=('yes', 'no'),
+                    help='record whether this session\'s repository list '
+                         '(list_repos) carries the person\'s '
+                         'precedent-individual, so a missing one is reported '
+                         'as "not attached" or "not made yet"')
     args = ap.parse_args(argv)
+    if args.individual_listed:
+        path = record_individual_listed(args.individual_listed == 'yes')
+        print(f'source credentials: recorded at {path} -- the individual set '
+              f'is {"listed" if args.individual_listed == "yes" else "not listed"}')
     if args.base_url:
         print(source_base_url()[0])
         return 0

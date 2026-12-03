@@ -1393,7 +1393,14 @@ def copies_to_attach(repo):
     ind = pr.person_individual_path()
     out = []
     for e in cfg.get('sources') or []:
-        if not pr.freshness_at_update_vendors(repo, e):
+        # Every PRIVATE copy, whenever its freshness is asked (2026-12-03).
+        # This read only copies checked at Update Vendors, so a private copy
+        # whose entry says "freshness": "session-start" was skipped, the
+        # list said "nothing to attach first", and the freshness step then
+        # asked for the attach mid-run -- a second prompt the person had
+        # been promised away. The run reads every private copy either way.
+        if not (pr.freshness_at_update_vendors(repo, e)
+                or (pr.is_vendored(e) and pr.copy_is_private(repo, e))):
             continue
         url = _copy_repo_url(repo, e)
         clone = pr.clone_elsewhere(
@@ -1404,6 +1411,26 @@ def copies_to_attach(repo):
             continue
         out.append((e.get('name'), _owner_name(url)))
     return out
+
+
+def individual_to_attach(env=None):
+    """-> (owner/name or '', state) for the person's individual set when
+    this run will want it and it has no clone: state 'listed' (the session
+    recorded that list_repos carries it -- attach it), 'unknown' (never
+    recorded -- check list_repos first), or '' (nothing to attach: it is on
+    disk, recorded as not made, or there is no sign the person has one)."""
+    try:
+        import precedent_source_credentials as psc
+    except ImportError:
+        return '', ''
+    env = os.environ if env is None else env
+    if not any(lvl == 'individual'
+               for lvl, _, _ in psc.unresolved_private_sources(env=env)):
+        return '', ''
+    listed = psc.individual_listed(env)
+    if listed is False:
+        return '', ''
+    return psc.individual_repo_slug(env), ('listed' if listed else 'unknown')
 
 
 def _clone_copy_source(repo, url):
@@ -4022,7 +4049,7 @@ def source_step_findings(repo, user_config=None, canonical=()):
                                canonical=list(canonical)):
             if row['verdict'] == 'UNVERIFIED':
                 unverified.append(row)
-            elif row['verdict'] != 'OK':
+            elif row['verdict'] not in ('OK', 'PUBLIC'):
                 findings.append(f"8. {row['verdict']} {row['level']}/"
                                 f"{row['declared']} -- {row['detail']}")
             if row.get('declared_drift'):
@@ -8304,9 +8331,21 @@ def main(argv=None):
                   f'Vendors reads it' if slug else
                   f'precedent_update: attach first: {name} -- its repository '
                   f'is not recorded; add "repo" to its precedent.json entry')
-        if not todo:
+        slug, state = individual_to_attach()
+        if state == 'listed':
+            print(f'precedent_update: attach first: add_repo {slug} (read '
+                  f'access) -- your individual practice set exists and is not '
+                  f'attached to this session')
+        elif state == 'unknown':
+            print(f'precedent_update: check first: list_repos for '
+                  f'{slug or "precedent-individual"} -- if it is there, attach '
+                  f'it in the same batch (read access); either way record '
+                  f'what you saw with `python3 tools/precedent_source_'
+                  f'credentials.py --individual-listed yes|no`')
+        if not todo and not state:
             print('precedent_update: nothing to attach first -- every private '
-                  'copied-in source has a clone here, or there is none')
+                  'copied-in source has a clone here, or there is none, and '
+                  'the individual set is on disk or not expected')
         return 0
     copy_in, bad = pve.parse_copy_in_answers(a.copy_in)
     if bad:

@@ -83,6 +83,12 @@ differs, and stays UNVERIFIED when the list does not carry it: a name absent
 from the list may have moved, or may be out of the account's reach, and
 the list cannot say which. Where the API did answer, the API's answer wins.
 
+One case is told apart before that (2026-12-03): a source whose own
+precedent-source.json declares "visibility": "public", and whose origin git
+reads now, is PUBLIC -- a pass with a note. It is in reach; another account
+owns it, so no list this session holds carries it, and only its current name
+is unconfirmable. It is never reported as possibly out of reach.
+
 Run:
   python3 tools/precedent_source_names.py            # report
   python3 tools/precedent_source_names.py --canonical OWNER/NAME [...]
@@ -152,6 +158,44 @@ def parse_remote(url):
     url = re.sub(r'^(https://)[^/@]*@', r'\1', url)
     m = REMOTE_RE.match(url)
     return (m.group('owner'), m.group('name')) if m else (None, None)
+
+
+def _git_reads(clone):
+    """True when git can read `clone`'s origin now, prompting nobody."""
+    env = dict(os.environ, GIT_TERMINAL_PROMPT='0')
+    try:
+        p = subprocess.run(['git', '-C', str(clone), 'ls-remote', '--exit-code',
+                            'origin', 'HEAD'], capture_output=True, text=True,
+                           timeout=30, env=env)
+    except Exception:                                        # noqa: BLE001
+        return False
+    return p.returncode == 0
+
+
+def declared_public_and_readable(clone):
+    """-> a note when the source at `clone` says it is public (its own
+    precedent-source.json, "visibility": "public") AND git can read its
+    origin right now; else ''.
+
+    WHY (2026-12-03). A hosted session's repository list carries only what
+    the session's own account can reach. A public set another account owns
+    is never on it, so a row built from that list alone told the person a
+    set git had just fetched "may have been renamed or be out of this
+    account's reach" -- and sessions relayed it as "I can't see it". A
+    public repository git reads is in reach; only its current name is
+    unconfirmable from here, which is a note, not a complaint."""
+    clone = pathlib.Path(clone)
+    try:
+        vis = json.loads((clone / 'precedent-source.json').read_text(
+            encoding='utf-8')).get('visibility')
+    except (OSError, ValueError, AttributeError):
+        return ''
+    if str(vis or '').strip().lower() != 'public' or not _git_reads(clone):
+        return ''
+    return ('public (its precedent-source.json says so) and git reads it '
+            'now, so it is in reach; it is owned by another account, so a '
+            'hosted session\'s repository list does not carry it and its '
+            'current name cannot be confirmed from here')
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -400,10 +444,16 @@ def assess(repo, env=None, user_config=None, canonical=()):
             if renamed:
                 row['verdict'] = 'RENAMED'
                 continue
-            if not listed:
-                continue
             here = f'{owner}/{name}'
             same = [c for c in listed if c.lower() == here.lower()]
+            if here not in listed and not same:
+                public = declared_public_and_readable(clone)
+                if public:
+                    row['verdict'] = 'PUBLIC'
+                    row['detail'] = f'{here} is {public}'
+                    continue
+            if not listed:
+                continue
             if here in listed:
                 row['verdict'] = 'OK'
                 row['detail'] = (f'still {here}, as GitHub lists it in the '
@@ -457,6 +507,11 @@ def report(rows, out=sys.stdout):
     print(f"precedent_source_names: {len(rows)} separate-repository source(s), "
           f"{len(renamed)} renamed, {len(unver)} NOT checked (an unchecked "
           f"source is not a passing one).", file=out)
+    public = [r for r in rows if r['verdict'] == 'PUBLIC']
+    if public:
+        print(f"precedent_source_names: {len(public)} public source(s) git "
+              f"reads but whose name this session cannot confirm -- in reach, "
+              f"nothing to raise with the person.", file=out)
 
 
 def main():

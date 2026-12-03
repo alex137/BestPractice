@@ -6554,6 +6554,17 @@ def check_private_copies_are_checked_at_update_vendors():
         listed = [n for n, _s in pu.copies_to_attach(host)]
         cases.append(('--attach-list names the private copy with no clone, and '
                       'not the public one', listed == ['zz-privx'], repr(listed)))
+        # 2026-12-03, a consumer's run: a private copy whose entry says
+        # "freshness": "session-start" was left off the list, and the
+        # freshness step asked for the attach mid-run instead.
+        set_sources(host, [entry('zz-privx', repo=str(priv_origin),
+                                 freshness='session-start'),
+                           entry('zz-pubx', repo=str(pub_origin))])
+        listed = [n for n, _s in pu.copies_to_attach(host)]
+        cases.append(('--attach-list names a private copy checked at session '
+                      'start too', listed == ['zz-privx'], repr(listed)))
+        set_sources(host, [entry('zz-privx', repo=str(priv_origin)),
+                           entry('zz-pubx', repo=str(pub_origin))])
         rep = pu.Report()
         pu.refresh_copies_step(host, rep)
         cases.append(('Update Vendors clones a missing private copy beside the '

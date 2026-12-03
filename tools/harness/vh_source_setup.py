@@ -4664,22 +4664,42 @@ def check_source_credentials():
                       'hosted session as well: a token cannot repair a '
                       'syntax error', verdict == 'unconfigured', verdict))
 
-        # ...while the two states a FAILED CLONE also leaves behind keep the
-        # access path there, because the bootstrap writes the config only
-        # after a clone succeeds. Claiming "not an access problem" there
-        # would be the same over-reading in the other direction.
+        # ...while the two states a FAILED CLONE also leaves behind are, on a
+        # hosted session, a set that is not attached or one never made
+        # (2026-12-03: the long access message printed above every reply for
+        # a set that existed and simply was not attached). One line, either
+        # way, never "not an access problem" and never the retirement clause.
         for home, state in ((home_absent, 'an absent'),
                             (home_empty, 'a declares-nothing')):
             verdict, message = psc.assess(repo, env={'HOME': str(home),
                                                      'CLAUDE_CODE_REMOTE': 'true',
                                                      psc.TOKEN_ENV: TOKEN})
-            cases.append((f'on a HOSTED session {state} config is NOT '
-                          f'claimed to be free of access trouble -- it is '
-                          f'what a failed clone leaves -- but the retirement '
-                          f'clause goes, since no repo declares an individual '
-                          f'source',
-                          verdict == 'set' and 'RETIRED' not in message
-                          and 'only after a clone SUCCEEDS' in message,
+            cases.append((f'on a HOSTED session {state} config is one line: '
+                          f'not attached, or not made yet, with the page on '
+                          f'making one',
+                          verdict == 'individual-absent'
+                          and 'RETIRED' not in message and '\n' not in message
+                          and 'not attached' in message
+                          and 'not made one yet' in message
+                          and psc.INDIVIDUAL_GUIDE_URL in message,
+                          f'{verdict}: {message[:260]}'))
+        for listed, words, link in ((True, 'exists but is not attached', False),
+                                    (False, 'may not have made one yet', True)):
+            h = tmp / f'home-listed-{listed}'
+            (h / '.config' / 'precedent').mkdir(parents=True, exist_ok=True)
+            env = {'HOME': str(h), 'CLAUDE_CODE_REMOTE': 'true',
+                   psc.TOKEN_ENV: TOKEN,
+                   'PRECEDENT_INDIVIDUAL_REPO':
+                       'https://github.com/someone/precedent-individual'}
+            psc.record_individual_listed(listed, env)
+            verdict, message = psc.assess(repo, env=env)
+            cases.append((f'with list_repos recorded as {listed}, the line '
+                          f'says "{words}"',
+                          verdict == 'individual-absent' and words in message
+                          and (psc.INDIVIDUAL_GUIDE_URL in message) == link
+                          and (listed is False
+                               or 'add_repo someone/precedent-individual'
+                               in message),
                           f'{verdict}: {message[:260]}'))
 
         # The one individual failure that IS about access: the config named a

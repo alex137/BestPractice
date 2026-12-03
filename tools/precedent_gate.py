@@ -1488,6 +1488,9 @@ def main():
             line = psc.remind(root, prefix='precedent gate')
             if line:
                 names = ', '.join(n for _, n, _ in psc.unresolved_private_sources(root))
+                # The individual-only line already carries its own one step.
+                if psc.assess(root)[0] == 'individual-absent':
+                    names = ''
                 remedy = (f"STILL NOT FIXED: attach {names} now (add_repo, read access) "
                           f"if this session has that tool; if it is refused, tell the "
                           f"person in one line that their own rules are not loaded "

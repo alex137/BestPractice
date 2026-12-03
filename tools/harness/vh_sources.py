@@ -756,6 +756,26 @@ def check_source_names_detects_a_rename():
         cases.append(('...not listed at all, still UNVERIFIED -- the list cannot '
                       'tell a rename from a repository out of reach',
                       verdicts(['example/precedent-team-other']) == ['UNVERIFIED'], ''))
+        # A PUBLIC SET ANOTHER ACCOUNT OWNS (2026-12-03): never on the
+        # session's list, and git reads it fine. Declared public and
+        # readable, it is PUBLIC -- in reach -- never "out of reach".
+        (clone / 'precedent-source.json').write_text(json.dumps(
+            {'name': 'precedent-team-fixture', 'visibility': 'public'}))
+        real_reads = psn._git_reads
+        try:
+            psn._git_reads = lambda c: True
+            cases.append(('a declared-public source git reads is PUBLIC, not '
+                          'UNVERIFIED, with no list or with one lacking it',
+                          verdicts([]) == ['PUBLIC']
+                          and verdicts(['example/precedent-team-other'])
+                          == ['PUBLIC'], ''))
+            psn._git_reads = lambda c: False
+            cases.append(('NEGATIVE CONTROL: git cannot read it, so it stays '
+                          'UNVERIFIED', verdicts(['example/precedent-team-other'])
+                          == ['UNVERIFIED'], ''))
+        finally:
+            psn._git_reads = real_reads
+            (clone / 'precedent-source.json').unlink()
         psn.api_full_name = (lambda o, n, env=None:
                              ('example/precedent-team-repo-maintenance', None, False))
         cases.append(('where the API answers, its answer wins over --canonical',
