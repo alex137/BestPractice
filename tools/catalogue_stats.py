@@ -116,32 +116,13 @@ def self_check():
 
 
 ANCHORS = [
-    # The plan states the resident target as a figure of record. This script
-    # re-derives the cap from build_views.py, so the two can disagree. 1,750
-    # since 2026-10-02: 250 of the 2,000 went to the set that provides the
-    # five-stage ladder with the resident rule that moved there, and the
-    # plan says so beside its target (spec/LADDER_OPT_IN_PLAN.md D15).
-    ('PRACTICE_ENGINE_PLAN.md, "The resident block ... Target ~2,000 tokens"',
-     1750, 1750, lambda: (stats()['budget'], stats()['budget'])),
-    # spec/PRACTICE_FORMAT.md's "What it delivered" table had two anchors
-    # here until 2026-12-02, and a Detail word count beside them that nothing
-    # checked. Each was a second hand-kept copy of a figure this script
-    # computes, moved about twenty times, and the two copies clashed when two
-    # branches that each moved them were merged. The table is now the
-    # generated block `phase3` (phase3_block below), so there is no copy left
-    # to anchor. The plan's own restatement, below, is still prose.
-    #
-    # Rules over 150 words moved 7->8 on 2026-11-05, when engine-plus-host-shims
-    # absorbed judgment-check-or-tool's rule as a paragraph (PR #1518).
-    # PRACTICE_ENGINE_PLAN.md's own phase-3 table restates the SAME figure as
-    # spec/PRACTICE_FORMAT.md's table -- found stale (still "8", the pre-correction value)
-    # by a 2026-09-01 deep-check audit, on the very day spec/PRACTICE_FORMAT.md
-    # was corrected to 7 with an explicit note about the correction. Nothing
-    # caught the plan's own copy because this whole anchor mechanism was never
-    # wired into verify_harness.py -- see check_catalogue_anchors there.
-    ('PRACTICE_ENGINE_PLAN.md, "The ## Detail split, and the three practices '
-     'that refused it" — Rules over 150 words',
-     8, 8, lambda: (phase3_snapshot_stats()['long_rules'], phase3_snapshot_stats()['long_rules'])),
+    # Empty since 2026-12-02. The last two anchors guarded figures the plan
+    # (spec/PRACTICE_ENGINE_PLAN.md) restated by hand from this script: the
+    # resident cap, and the phase-3 count of Rules over 150 words. Both are
+    # now generated blocks (`resident-cap` and `plan-phase3` below), so there
+    # is no hand-kept copy left to anchor. An anchor belongs to a figure a
+    # script cannot write itself -- one recited from an outside document --
+    # and moves only on the person's word (model_audit.py, Anchor-moved-by).
 ]
 
 
@@ -263,8 +244,36 @@ def enforcement_block():
     return '\n'.join(out)
 
 
+def resident_cap_block():
+    """spec/PRACTICE_ENGINE_PLAN.md's sentence on this repository's own
+    resident cap, read from build_views.py. Generated since 2026-12-02; until
+    then an anchor guarded a hand-typed copy."""
+    return (f"This repository's own cap is {stats()['budget']:,} tokens, "
+            f"read from build_views.py.")
+
+
+def plan_phase3_block():
+    """spec/PRACTICE_ENGINE_PLAN.md's phase-3 table. The phase 1 and 1.5
+    columns and the phase-3 Rule share and resident size are measurements of
+    their dates; the phase-3 count of Rules over 150 words is computed over
+    the original 52 practices, as in spec/PRACTICE_FORMAT.md's table.
+    Generated since 2026-12-02; until then an anchor guarded a hand-typed
+    copy."""
+    s = phase3_snapshot_stats()
+    rows = [
+        ('`## Rule` share of the catalogue', '44%', '40%', '**28%**'),
+        ('Practices with `## Rule` over 150 words', '16', '20',
+         f"**{s['long_rules']}**"),
+        ('Resident block', '—', '≈621 tokens', '**≈312 tokens**'),
+    ]
+    out = ['| | phase 1 | phase 1.5 | phase 3 |', '|---|---|---|---|']
+    out += ['| ' + ' | '.join(r) + ' |' for r in rows]
+    return '\n'.join(out)
+
+
 BLOCKS = {'catalogue': lambda: block(), 'enforcement': enforcement_block,
-          'merge-back': merge_back_block, 'phase3': phase3_block}
+          'merge-back': merge_back_block, 'phase3': phase3_block,
+          'resident-cap': resident_cap_block, 'plan-phase3': plan_phase3_block}
 
 
 def main():

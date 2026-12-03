@@ -429,6 +429,49 @@ def check_phase3_table_is_generated():
           f'({len(cases)} stated cases)', not failed, '; '.join(failed))
 
 
+def check_anchor_move_needs_the_persons_word():
+    """An anchor's recited figure moves only with the person's quoted word.
+
+    2026-12-02: a session met an anchor failure it had caused by moving a
+    paragraph, and changed the recited figure and the document together to
+    make the audit pass. The figure was right that time, but the same move
+    would have silenced a real disagreement, and the audit's own text said
+    the call was the person's. model_audit.py now refuses a moved or removed
+    anchor unless a commit since the merge base carries an Anchor-moved-by
+    line quoting them; its self-test plays the cases on a scratch repo."""
+    import importlib.util as _ilu
+    spec = _ilu.spec_from_file_location('_vh_model_audit', ROOT / 'tools' / 'model_audit.py')
+    ma = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(ma)
+    fails = ma.self_check_anchor_moves()
+    check('a moved or removed anchor needs an Anchor-moved-by line quoting the '
+          'person; an untouched one passes; an unreadable base is said, not passed',
+          not fails, '; '.join(fails))
+
+
+def check_plan_figures_are_generated():
+    """spec/PRACTICE_ENGINE_PLAN.md's resident cap and phase-3 table are
+    generated blocks, and no anchor guards a hand-typed copy of either
+    (2026-12-02: the last two anchors in catalogue_stats.py did)."""
+    import doc_sync as _ds
+    doc = (ROOT / 'spec' / 'PRACTICE_ENGINE_PLAN.md').read_text(encoding='utf-8')
+    cases = [
+        ('the resident cap is a registered block',
+         ('spec/PRACTICE_ENGINE_PLAN.md', 'resident-cap', 'tools/catalogue_stats.py')
+         in _ds.PAIRS and '<!--gen:resident-cap-->' in doc),
+        ('the phase-3 table is a registered block',
+         ('spec/PRACTICE_ENGINE_PLAN.md', 'plan-phase3', 'tools/catalogue_stats.py')
+         in _ds.PAIRS and '<!--gen:plan-phase3-->' in doc),
+        ('the cap block says what build_views.py holds',
+         f"{cs.stats()['budget']:,} tokens" in cs.resident_cap_block()),
+        ('no anchor restates a figure the plan now generates',
+         not any('PRACTICE_ENGINE_PLAN.md' in a[0] for a in cs.ANCHORS)),
+    ]
+    failed = [n for n, ok in cases if not ok]
+    check(f'the plan\'s resident cap and phase-3 table are generated '
+          f'({len(cases)} stated cases)', not failed, '; '.join(failed))
+
+
 def check_superseded_source_says_so():
     """A document that was the SOURCE for a generated replacement must say so.
 

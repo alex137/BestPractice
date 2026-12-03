@@ -253,10 +253,7 @@ three things:
 
 1. **The resident block** — the full `## Rule` text of every `tier: resident`
    practice in the resolved set. Target ≈2,000 tokens, hard-capped (see
-   [The Resident Budget](#the-resident-budget)). This repository's own cap
-   has been 1,750 since 2026-10-02, when 250 went to the set that provides
-   the five-stage ladder along with the resident rule that moved there
-   ([LADDER_OPT_IN_PLAN.md](LADDER_OPT_IN_PLAN.md) D15).
+   [The Resident Budget](#the-resident-budget)).
 2. **The occasion index** — one line per on-demand practice, grouped by
    occasion. This is the routing table, and it is cheap because each entry is
    a slug plus a clause:
@@ -275,6 +272,13 @@ three things:
 
 3. **The standing instruction**: *before starting work of a kind named in the
    index, read the practices listed for it.* One sentence, resident.
+
+<!--gen:resident-cap-->
+This repository's own cap is 1,750 tokens, read from build_views.py.
+<!--/gen:resident-cap-->
+It was lowered from 2,000 on 2026-10-02, when 250 went to the set that
+provides the five-stage ladder along with the resident rule that moved there
+([LADDER_OPT_IN_PLAN.md](LADDER_OPT_IN_PLAN.md) D15).
 
 **During the session**, three further channels fire without the model having
 to remember anything:
@@ -1308,11 +1312,13 @@ as the thing it checked has been green over a real defect.
 
 ### The `## Detail` split, and the three practices that refused it
 
+<!--gen:plan-phase3-->
 | | phase 1 | phase 1.5 | phase 3 |
 |---|---|---|---|
 | `## Rule` share of the catalogue | 44% | 40% | **28%** |
-| Practices with `## Rule` over 150 words | 16 | 20 | **8** (7 until 2026-11-05) |
+| Practices with `## Rule` over 150 words | 16 | 20 | **8** |
 | Resident block | — | ≈621 tokens | **≈312 tokens** |
+<!--/gen:plan-phase3-->
 
 Fifteen practices gained a Detail. **Five cannot be split at all**, and that
 is a finding about the source text rather than a gap in the pass: the
@@ -1994,3 +2000,5 @@ Open items from the 2026-08-29 review that this rewrite does not resolve:
   allowlists [practice_audit.py](../tools/practice_audit.py) with and without arguments but
   [doc_lint.py](../tools/doc_lint.py) only with, so the merge runbook's own bare invocation prompts on every run
   in every repo installing the harness.
+
+Numbers by: catalogue_stats.py
