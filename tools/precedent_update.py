@@ -77,11 +77,15 @@ THE STEPS, with no question in between:
      (a withdrawn one's pointer is a call left for you; a bare mention of
      one, and a reworded one's citation, are listed to read)
   4a. a missing staging made on origin, from main
+  4b. each budget in force held against the number the person approved
+     for it: one above its approval is left for you, with what it was
+     before this update and after it (budget_approval_step)
   5. the repo's own check at its landing branch's tier -- into staging,
      the quick checks on what changed; the full check waits for Debut or Produce
      (--skip-check to leave it out) -- run against a temporary commit of
-     the staged update, undone right after, so it judges the tree the way
-     the push will
+     the staged update, authored as the person and written into no git
+     setting, undone right after, so it judges the tree the way the push
+     will
 
 THE REPORT, and the exit code a session acts on:
   0  DONE -- nothing is left. Commit on a branch of its own (DONE prints
