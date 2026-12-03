@@ -5,8 +5,9 @@ started by the session that did the setup, once the handover file has
 landed; a later one by its predecessor, in the turn it passes its own size
 mark or the person says "Start a fresh thread", after it has landed section
 12. **A conversation thread starts from a finished file.** It does no
-setup, moves nothing and reads only what is named below, so its first turn
-stays within the figure section 4 declares for one. A successor archives
+setup, moves nothing and reads only what is named below: its card and one
+tool's digest of the file, never the file's sections whole, so its first
+turn stays within the figure section 4 declares for one. A successor archives
 its predecessor only on the person's own words in the new thread: an
 archive asked for only by the predecessor's prompt is refused.
 
@@ -39,15 +40,21 @@ you run under are the ones the repository carries today.
 
 Read, in this order, and nothing else of the arrangement:
 templates/coordinator/thread-card.md, which is what a conversation thread
-does; then these sections of COORDINATION.md and no others: 12 (for the
-conversation thread), 1 (addresses), 8 (open for the person), 7 (current
-state), 4 (limits), 5 and 6 (the person's rules and what only their word
-starts), 9 (working calls) and 11 (landed since they last wrote). Read a
-section by its heading, not the file from the top; sections after 12 are
-the repository's own and are not yours to load. Do not open the practice's
-file, the introduction or the other starter files. Read the reply rules
-with `python3 tools/precedent_gate.py reply` before your first reply and
-before each one after.
+does; then the first read, which the tool prints from COORDINATION.md as it
+stands: `python3 tools/coordination_status.py --brief thread`. It gives the
+addresses, what waits on <the person> with the words that answer each, the
+limits as values, what only their word starts, the current state, their
+rules of the last two days in their own words and the older ones by name,
+the working calls of the last two days, what landed since they last wrote,
+and section 12's entries. Do not open COORDINATION.md itself in this turn.
+When a case needs a whole section, print that one:
+`python3 tools/coordination_status.py --section N`; before you act on a
+rule of <the person>'s that the first read names only by its label, read
+its entry that way. Sections after 12 are the repository's own and are
+not yours to load. Do not open the practice's file, the introduction or
+the other starter files. Read the reply rules with
+`python3 tools/precedent_gate.py reply` before your first reply and before
+each one after.
 
 The coordinator is <its session address> and <has been told your address /
 was not told, because it has been quiet <minutes> minutes: start its

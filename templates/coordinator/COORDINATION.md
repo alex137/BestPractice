@@ -10,7 +10,11 @@ other.** The rule behind it is the practice
 
 Replace every `<...>` and delete this paragraph. A coordinator keeps each
 section true as it works, and a successor is pointed at sections by number,
-so the twelve numbers and headings stay as they are. A repository may keep
+so the twelve numbers and headings stay as they are. A new seat reads
+this file through `python3 tools/coordination_status.py --brief thread` or
+`--brief coordinator`, which lifts each section's parts by its heading, its
+bullets and its tables; a section kept to that shape is read whole by
+neither, and need not be. A repository may keep
 sections of its own after section 12, and subsections inside a fixed one;
 the checks pass over them.
 
@@ -105,7 +109,7 @@ open, never in a task.
 | The agent product and model these sessions run on | `<product and model>`; done by hand here: `<which of the eight capabilities in the practice, or "none">` | `<which session, when>`; on a product or model other than the one the starter values below were measured on, each starter value is asked of the person, never kept |
 | Coordinator hands over at | 750,000 tokens of context | starter value, 2026-12-02 (Alex: "750k works."), below where automatic summarizing starts, about 784,000 tokens of a 1,000,000 window, read from session records on 2026-12-02; `<confirm or change>` |
 | Conversation thread hands itself over at | 750,000 tokens of context | starter value, 2026-12-02, the same as the coordinator's; `<confirm or change>` |
-| A conversation thread's first turn is at most | 375,000 tokens of context | starter value, 2026-12-02, half the thread's mark; a thread starts from this file as finished and reads named sections only, so lower it to what the first real start is read to cost; `<confirm or change>` |
+| A conversation thread's first turn is at most | 60,000 tokens of context | starter value, 2026-12-03, replacing 375,000: a host repository's thread that read nine sections whole paid about 128,000; one that reads its card and the tool's first read (`coordination_status.py --brief thread`) loads about 30,000 tokens of the repository's own files, read in Precedent on 2026-12-03, plus the agent product's own prompt, which was not read; lower it to what the first real start is read to cost; `<confirm or change>` |
 | A session's context size is read from | `<where this harness's session record shows it, by tool or screen>`; a record that shows 0 has not been filled yet, which is how it reads until a session's first turn ends, and is written "unknown" | `<who, when>` |
 | A new coordinator's first message is due within | 10 minutes of its start; past that the conversation thread reads the session, and a coordinator the product refused is started again on the next model down | starter value, 2026-12-01; `<confirm or change>` |
 | A coordinator quiet longer than | 60 minutes is replaced, not woken | starter value, 2026-12-01, the harness keeping a session's context ready for about an hour as of that date; `<confirm or change>` |

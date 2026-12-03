@@ -29,8 +29,9 @@ nothing and answers nothing. **Setup, and moving an arrangement the
 repository already runs, is one session's only job:** the session the
 phrase was said to, or a throwaway one it starts. **A conversation thread,
 first or successor, never does either.** It starts from the finished file
-with the thread prompt, reads its card and the sections that prompt names,
-never this practice's file, and its first turn is held to a declared size. **Setup says in one line which of the
+with the thread prompt, reads its card and the first read one tool prints
+from the file (`coordination_status.py --brief thread`), never the file's
+sections whole and never this practice's file, and its first turn is held to a declared size. **Setup says in one line which of the
 eight things the arrangement needs from the agent product this session
 has,** so the person knows from the start what will be done by hand.
 
@@ -411,9 +412,11 @@ in the reply. An unread size is "unknown", which is never a pass.
 shows a context size of 0 until a turn has ended, so through its whole
 first turn a thread's size is unknown, and the tool reads a 0 as unread.
 The first turn is judged at the start of the second, with `--first-turn`,
-against the figure the Limits declare for one (125,000 tokens in the
-starter file). Past it, the thread tells the person in that reply: it
-did work that was a setup session's, or read more than its prompt names.
+against the figure the Limits declare for one (60,000 tokens in the
+starter file, and where the row is missing). Past it, the thread tells the
+person in that reply: it did work that was a setup session's, read
+sections whole instead of its first read, or read more than its prompt
+names.
 
 **Past its mark it hands itself over in that turn, without being asked.**
 In order:
@@ -457,7 +460,15 @@ the person starts it by pasting the prompt.
 **The successor is governed by the repository as it stands, and by nothing
 else.** Its prompt has it fast-forward its checkouts, read
 [thread-card.md](https://github.com/alex137/BestPractice/blob/staging/templates/coordinator/thread-card.md)
-and the handover file's named sections, and install nothing. It does not
+and the first read `python3 tools/coordination_status.py --brief thread`
+prints from the handover file, and install nothing. **The first read is a
+tool's output, not a file's sections:** what waits on the person with the
+words that answer it, the addresses, the limits as values without their
+history, the person's rules of the last two days copied whole and every
+older one named by its label, the recent calls, what landed and the
+thread's own section. A rule is never summarized into it: an older one is
+read whole, with `--section 5`, before anything is done on it. A limit is
+read from that output each time, never remembered. It does not
 open this practice's file, the introduction or the other starter files;
 the card is what a thread needs of them. Nothing else changes: no setting, hook or environment file changes with the thread. It
 does not read its predecessor's transcript. That is what makes the new
@@ -535,7 +546,8 @@ check refuses a second paragraph or a word over the count.
 At a called handover the coordinator lands the file and archives the
 sessions that meet the done test below. The
 conversation thread starts the successor with the successor prompt. The
-successor reads only the sections that prompt names, and its first message to
+successor reads the first read `--brief coordinator` prints, and a whole
+section only when a case needs it, and its first message to
 the conversation thread is the signal to archive its predecessor.
 
 **The coordinator's seat is never empty with work running.** The
@@ -822,7 +834,7 @@ Limits section has a row for the product and for what is by hand on it.
 **A restart costs what the seat holds.** What a coordinator's restart costs
 follows its size, so a seat is replaced on its size mark or at a quiet
 moment, never on a count of restarts; and it keeps each restart cheap by
-reading the handover file's named sections only, never a long one whole.
+reading the tool's first read of the handover file, never a long section whole.
 
 **Landings reach the person in batches.** Relaying each landing as it
 happens is the conversation thread's largest cost, so landings that come
@@ -1021,6 +1033,16 @@ right: the request had come from a session. The person asked for finished
 sessions to be archived when done, or swept at each change of seat, and
 the done test and the sweep above are the result.
 
+**2026-12-03: a first turn of about 128,000 tokens.** A host repository's
+new conversation thread read nine sections of its handover file whole,
+some through a helper, before its first reply. In a full day it used the
+addresses, what waited on the person, the limits' values, the last day of
+the person's rules and the seat's calls, and its own section; the limits'
+history and months of older rulings went unused. Alex, the same day:
+"Yes, let's work on shortening a new thread reading list." The reading
+list became one command's output, `--brief`, with whole sections on
+request, and the starter's first-turn figure went from 375,000 to 60,000.
+
 ## Install
 The starter files arrive with the practice
 ([practice-carries-its-files](practice-carries-its-files.md)), under
@@ -1055,8 +1077,7 @@ coordinator line that does not say when its first message arrived, no
 "Spend last read" column, no "first turn" row in Limits and no "Standing,
 Paraphrased, to Confirm" subsection. The open check says the seat was not
 checked until the line's wording is copied in from the starter file; the
-size tool judges a first turn against half the thread's mark until the row
-is there.
+size tool judges a first turn against 60,000 tokens until the row is there.
 
 **A handover file without a "For the Conversation Thread" section, or
 without the Limits rows for the conversation thread's mark, where a size is
@@ -1114,7 +1135,8 @@ judges the coordinator's size, the conversation thread's own and the
 coordinator's quiet against the declared numbers, prints the digest and
 builds the page, which it notes for the publish check so that the page can
 be published unedited. With `--first-turn` it judges a thread's first turn
-against its declared figure. The end-of-reply check refuses a reply that opens a
+against its declared figure. `--brief thread` and `--brief coordinator`
+print a new seat's first read, and `--section N` one section whole. The end-of-reply check refuses a reply that opens a
 landing with "**Coordinator landed:**" and lacks the coordinator's size
 line, the thread's own or the spend line, and refuses a reply whose thread
 size line says "hand over now" unless it opens with "**This thread is

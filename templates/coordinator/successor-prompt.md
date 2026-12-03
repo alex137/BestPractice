@@ -27,10 +27,17 @@ over from <predecessor's session address>, which is being replaced <for its size
 after a long quiet> only and stays in its seat until your first message reaches me. I am the conversation thread, <my session address>, and I talk with
 <the person>. You report to me and to nobody else.
 
-Read AGENTS.md, then these sections of COORDINATION.md and no others yet:
-7 (current state) and 8 (open for the person) first, then 1, 2, 4, 5, 6, 9,
-10 and 11. Read the worker rules at the path section 1 names. Read section 3 before your first landing. Do
-not read your predecessor's transcript; what it knew is in the file.
+Read AGENTS.md, then the first read the tool prints from COORDINATION.md
+as it stands, and no section of it whole yet:
+`python3 tools/coordination_status.py --brief coordinator`. It gives the
+current state, what waits on <the person>, the addresses, the workers
+running with their spend, the limits as values, <the person>'s rules of the
+last two days in their words and the older ones by name, the recent calls,
+the reports and what landed. Print a whole section only when a case needs
+it, with `--section N`, and read a rule's entry that way before acting on
+one named only by its label. Read the worker rules at the path section 1
+names. Read section 3 (`--section 3`) before your first landing. Do not
+read your predecessor's transcript; what it knew is in the file.
 
 Update section 1 with your own address and start time and land that. In this
 first turn read the spend of every worker in section 2, set it against the
