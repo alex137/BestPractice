@@ -105,6 +105,10 @@ was never given. Proposed, not yet made: the default turns round, so the
 push check pushes a receipt only when the current branch has an upstream
 the session itself pushed to, and says so when it does not.
 
+**A branch that adds many files runs the landing's full check itself**,
+before its reader does, rather than leaving the first full run to the
+landing.
+
 ## Why
 Without named levels, "run the checks" is ambiguous between two
 very different costs, and the drift goes one of two ways: sessions run the
@@ -194,6 +198,10 @@ and nothing said whose it was.
 **2026-12-02: two read-only runs wrote anyway.** A reader running the deep
 check, and later a worker told to touch no branch but its own, each found
 that the check had pushed a pass receipt to the receipt branch.
+
+**2026-12-02: the full check ran first at the landing.** A branch adding
+many files went to its reader after the light check only; the landing's
+full check was the first to run, and it refused.
 
 ## Install
 **In a repository on the Precedent loader the two levels are fixed**
