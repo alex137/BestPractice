@@ -597,6 +597,10 @@ ENGINE_FILES = [
     # (2026-10-05). Beside precedent_identity.py, which it reads, and in
     # every kind of repo, since each channel that filters runs in all of them.
     'precedent_audience.py',
+    # The session's declared role, which the gates filter by and the practice
+    # check validates (spec/ROLE_PACKAGES_PROPOSAL.md, 2026-12-03). Every kind
+    # of repo, beside precedent_audience.py: the gates run in all of them.
+    'precedent_role.py',
     # The remote branches a code owner can delete across the session's
     # repositories, for the ladder set's stale-branch-cleanup (2026-10-05).
     'precedent_stale_branches.py',
