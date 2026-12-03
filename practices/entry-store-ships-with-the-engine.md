@@ -129,3 +129,12 @@ merge step for branches from before the split.
 does, [shared-index-is-a-directory](shared-index-is-a-directory.md)
 governs, and a repository that splits a file by hand follows the layout
 above so the vendor update finds little to move.
+
+**Open before review: which one layout is the standard.** The engine's
+result cache keeps its entries flat at the root of a branch, each named by
+its family and a hash of its code, beside an index file the publishing tool
+writes in the same commit. This practice describes a folder per store, each
+entry named by its key, and a view built from the entries and listed as
+generated. The standard has to name one of these, or say how each is told
+apart; it is left for the review.
+
