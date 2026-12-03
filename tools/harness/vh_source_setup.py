@@ -4690,7 +4690,7 @@ def check_source_credentials():
             env = {'HOME': str(h), 'CLAUDE_CODE_REMOTE': 'true',
                    psc.TOKEN_ENV: TOKEN,
                    'PRECEDENT_INDIVIDUAL_REPO':
-                       'https://github.com/someone/precedent-individual'}
+                       'https://github.com/example/precedent-individual'}
             psc.record_individual_listed(listed, env)
             verdict, message = psc.assess(repo, env=env)
             cases.append((f'with list_repos recorded as {listed}, the line '
@@ -4698,7 +4698,7 @@ def check_source_credentials():
                           verdict == 'individual-absent' and words in message
                           and (psc.INDIVIDUAL_GUIDE_URL in message) == link
                           and (listed is False
-                               or 'add_repo someone/precedent-individual'
+                               or 'add_repo example/precedent-individual'
                                in message),
                           f'{verdict}: {message[:260]}'))
 
