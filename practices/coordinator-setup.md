@@ -927,29 +927,27 @@ learned here to add to BestPractice.  We should do that before the end of
 every interface thread session." and, a quarter of an hour later, "Before
 we run out of 750k tokens". The first thread to do it read "early enough"
 as started by 600,000 tokens against a mark of 750,000. The same day a
-reader's verdict of "holds" arrived about 40 seconds after the reader was
-created, from one turn of 37.8 seconds: long enough for the unit tests to
-run, thin for the full reading and the hand trials it listed; it was
+reader's verdict of "holds" arrived well under a minute after the reader
+was created, from a single turn: long enough for the unit tests to run, thin for the full reading and the hand trials it listed; it was
 recorded as received, with that caution beside it. A coordinator's creation
 of a session rooted in another repository was refused and the same creation
 accepted from the conversation thread; two earlier refusals in the same
 three days had the same shape and were not about another repository, a
 session that would rent a machine and a worker for a step an earlier
-session had been refused. The handover file, measured that day, was 93% of
-what a fresh coordinator was told to read, 98 of its 122 report rows were
-closed with "none", and it had regrown from about 56,000 tokens to 99,000
-in a day after one clean-up; an edit to it averaged about 2,400 tokens a
-commit. Three landings were refused on wording the coordinator had written
+session had been refused. The handover file, measured that day, was nearly all
+of what a fresh coordinator was told to read, most of its report rows were
+closed with "none", and it had nearly doubled in a day after one clean-up;
+each edit to it cost the coordinator thousands of tokens. Three landings were refused on wording the coordinator had written
 between full checks: an abbreviation with no long form, a phrase read as
 lineage, a quoted tool's word. The rows-leave rule, the script-written
 report row, the check before each push, the fast-verdict caution and the
 seat that creates a session in another repository each answer one of these.
 
 **2026-12-02, the same project: what slimming saves.** One coordinator's
-context grew from 180,000 to 546,000 tokens in 107 minutes, most of it, by
+context roughly tripled in under two hours, most of it, by
 that coordinator's own reading, its edits to the handover file; the
-shortest-edit rule answers that. Of an opening recorded at about 200,000
-tokens, about 107,000 were in files. That 200,000 was taken from one
+shortest-edit rule answers that. Of one recorded opening, about half was in
+files. The opening's size was taken from one
 session's note and not read from a session record, which is why the share
 the moving saves is written as unknown.
 

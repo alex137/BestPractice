@@ -101,9 +101,8 @@ that plants a fixture file stages it with `git add -f`, never a plain
 **A run that only reads pushes no receipt.** A reader, a dry run or a
 session working in a scratch copy sets `PRECEDENT_NO_SHARED_PASS=1` before
 the deep check, because the receipt is a write to origin that the session
-was never given. Proposed, not yet made: the default turns round, so the
-push check pushes a receipt only when the current branch has an upstream
-the session itself pushed to, and says so when it does not.
+was never given. Whether the default should turn round is an open item
+([todo-2026-12-02-read-only-runs-push-no-receipt](https://github.com/alex137/BestPractice/blob/staging/todo/todo-2026-12-02-read-only-runs-push-no-receipt.md)).
 
 **A branch that adds many files runs the landing's full check itself**,
 before its reader does, rather than leaving the first full run to the

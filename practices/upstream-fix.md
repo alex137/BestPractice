@@ -382,7 +382,7 @@ why the mistake happened and how to stop it, Morgan approved the fix:
 **2026-11-05: the index line was shortened** to the wording a reduction pass proposed, same meaning (S. Alexander Jacobson, 2026-11-05 (strength: decided): "Actually apply your suggested rows", on the reduction pass of 2026-11-04).
 
 **2026-12-02, a finding sent to the wrong repository.** A finding about
-stale counts went to a shared set, and a session was asked of the person to
+stale counts went to a shared set, and the person was asked to start a session to
 fix it there; the counts were in the consuming repository's own registry
 and had never been in the set. Step 4's check that the thing lives there
 answers it.
