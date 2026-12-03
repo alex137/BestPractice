@@ -776,6 +776,11 @@ and when. Where the person has no figure yet, the row says "not set" and
 the thread asks again after the first day's bill. The handover file's
 Limits section has a row for the product and for what is by hand on it.
 
+**A restart costs what the seat holds.** What a coordinator's restart costs
+follows its size, so a seat is replaced on its size mark or at a quiet
+moment, never on a count of restarts; and it keeps each restart cheap by
+reading the handover file's named sections only, never a long one whole.
+
 ## Why
 A person working with many sessions ends up reading the traffic between
 them, and a session that both talks with the person and runs the work grows
@@ -942,6 +947,10 @@ shortest-edit rule answers that. Of an opening recorded at about 200,000
 tokens, about 107,000 were in files. That 200,000 was taken from one
 session's note and not read from a session record, which is why the share
 the moving saves is written as unknown.
+
+**2026-12-02, the same project.** What a coordinator's restart cost turned
+out to follow the seat's size, not how many times it had restarted, so the
+size mark and a quiet moment are what decide a replacement.
 
 ## Install
 The starter files arrive with the practice
