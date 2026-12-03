@@ -76,7 +76,7 @@ Each rule the reply gate prints falls into one of five groups:
 |---|---|---|
 | Spoken commands answered to the person | administrator-requests, prompt-please, my-options, three-things, plain-words, vocabulary, archive-status-check, root-issues | 3,900 |
 | Spoken commands that change the record | park-it, weak-yes, todo-reminder, decision-strength | 998 |
-| How a reply to the person is laid out | the closing section's four requirement blocks, the-boildown, show-what-you-point-at, branch-delete-links, fence-block-for-paste, disclose-landing, inner-workings-for-code-owners, rule-links, declared-default-is-applied, reply-links-files, declared-pronouns, undeclared-reader-is-not-technical | 5,823 |
+| How a reply to the person is laid out | the closing section's four requirement blocks, the-boildown, show-what-you-point-at, branch-delete-links, fence-block-for-paste, disclose-landing, inner-workings-for-code-owners, declared-default-is-applied, reply-links-files, declared-pronouns, undeclared-reader-is-not-technical; and one rule from a shared set, which its set would group | 5,823 |
 | Creating sessions | session-tags | 363 |
 | Every session that writes anything | write-like-a-human, upstream-fix, rule-scope-ask, mistakes-become-rules, diagnosis-is-measured, verdict-not-mechanism, todo-is-a-handoff, repo-is-memory, findings-return-through-repo, no-invented-specifics, verify-postcondition, open-item-disposition | 5,083 |
 
