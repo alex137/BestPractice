@@ -67,6 +67,11 @@ running, it runs on the sandbox.
 work: limits read from the provider before it starts, the account's list
 of machines read again after it ends.
 
+**What streams back is counted.** Output sent back from the sandbox can
+arrive short, so every sending closes with a count -- lines, rows or bytes
+-- that the reading end checks, and a short delivery fails loudly instead
+of being read as complete.
+
 ## Why
 The danger of less-trusted code is what it can reach. On a fresh machine
 with no credentials, no access and a timer, the worst it can do is waste
@@ -81,6 +86,10 @@ less trusted code in a sandbox like Ec2.   And, so we can go ahead and do
 that with this code." The practice was folded into the consuming
 repository's vendored copy on a feature branch, to be proposed upstream
 with that repository's other accumulated changes, by practice-export-loop.
+
+**2026-12-02: a short delivery.** Output streamed back from a disposable
+machine arrived with part of it missing and nothing in the stream to say
+so.
 
 ## Install
 Nothing checks it mechanically. The occasion index carries the trigger, so
