@@ -43,7 +43,9 @@ current state, the person's rules of the last --days days of entries copied whol
 by its label, never summarized, the working calls of those days with the older ones counted, what landed
 since the person last wrote, and for the thread section 12's entries; for the coordinator the workers
 running and the reports instead. The window is reckoned from the newest date in each section, never the
-clock, so one file always gives one read. --section N prints section N whole, for the case that needs it.
+clock, so one file always gives one read. A long list (what waits on the person, the reports, what landed)
+shows its newest lines and counts the rest, naming the command that prints them all. --section N prints
+section N whole, for the case that needs it.
 
     python3 tools/coordination_status.py --quiet 75
 
@@ -356,6 +358,15 @@ NUMBERED = re.compile(r"^##\s+(\d+)\.\s")
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z*\"“])")
 ROLES = ("thread", "coordinator")
 RECENT_DAYS = 2
+NEWEST = {"open": 12, "reports": 5, "landed": 10}           # a long list's newest lines; the rest are counted
+
+
+def newest(lines, most, rest):
+    """The last `most` of `lines`, with one line saying how many earlier ones there are and where they are
+    read in full; nothing is dropped without being counted."""
+    if len(lines) <= most:
+        return lines
+    return [f"({len(lines) - most} earlier line(s) not shown: {rest})"] + lines[-most:]
 
 
 def numbered(text, number):
@@ -434,7 +445,9 @@ def brief(text, role, days=RECENT_DAYS):
         waits = check.waiting_rows(text)
     except LookupError:
         waits = None
-    part("Open for the person (section 8)", ["- " + w[0] for w in waits or []],
+    part("Open for the person (section 8)",
+         newest(["- " + w[0] for w in waits or []], NEWEST["open"],
+                "all of them, with since and answering words: `python3 tools/coordination_open_check.py --waiting`"),
          "the file has no section 8: say so, and ask for a session to mend it" if waits is None
          else "nothing waits on the person")
     part("Addresses (section 1, first sentence of each)",
@@ -467,9 +480,11 @@ def brief(text, role, days=RECENT_DAYS):
                    "overruling words.")
     if role == "coordinator":
         part("Worker reports (section 10)",
-             ["- " + " / ".join(v for v in r.values() if v) for r in table(check.section(text, check.REPORTS_HEADING))])
+             newest(["- " + " / ".join(v for v in r.values() if v)
+                     for r in table(check.section(text, check.REPORTS_HEADING))], NEWEST["reports"], "`--section 10`"))
     part("Landed since the person last wrote (section 11)",
-         ["- " + " / ".join(v for v in row if v) for row in landed(text, last_wrote(text))])
+         newest(["- " + " / ".join(v for v in row if v) for row in landed(text, last_wrote(text))],
+                NEWEST["landed"], "`--section 11`"))
     if role == "thread":
         own = numbered(text, 12)
         kept, inside = [], False
@@ -587,6 +602,10 @@ def self_test():
     assert "s-w" in run and "a held answer" not in run and "--section 3" in run
     assert run.index("Current state") < run.index("Open for the person")
     assert '"keep it old"' in brief(filled, "thread", days=10)
+    many = "".join(f'- Q{i}: which, since 2026-01-05; answer with "a{i}"\n' for i in range(20))
+    crowded = brief(filled.replace('- R1: which, since 2026-01-05; answer with "the first"\n', many), "thread")
+    assert "(8 earlier line(s) not shown" in crowded and "Q19" in crowded and "Q7:" not in crowded
+    assert newest([1, 2], 5, "x") == [1, 2]
     assert numbered(filled, 12).count("\n") == 5 and "not yours" not in numbered(filled, 12)
     assert numbered(filled, 13).endswith("- not yours") and numbered(filled, 14) is None
     assert inline("**[bold](https://example.com/b)**") == '<strong><a href="https://example.com/b">bold</a></strong>'
