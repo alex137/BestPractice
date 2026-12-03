@@ -34,13 +34,12 @@ abstracted form into `process/upstream/` in the same branch.
 and a dependent repository takes it at its next vendor update; folding it
 into a vendored copy is the route only where no such session can be had.
 
+## Detail
 **Where a repository declares its sources in `precedent.json`, the vendored
 copy is at the path that file gives its universal source,** not at
-`process/upstream/`, and the fold goes there. **The route needs read access only:** a consumer's
-session never attaches this repository with push to propose a practice.
-
-## Detail
-In a repository that declares its sources in `precedent.json`, the
+`process/upstream/`, and a fold goes there. **A consumer's session needs read
+access only** and never attaches this repository with push to propose a
+practice. There, the
 generated copies of a folded change are rebuilt with
 `python3 tools/precedent_sync_views.py --repo .` before the drift check will
 pass.
