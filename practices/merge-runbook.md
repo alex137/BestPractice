@@ -24,7 +24,7 @@ source_practice_number: 9
 ## Rule
 When many branches touch the same shared files, merge conflicts are
 expected — so resolution rules are written down per file class, once, and
-followed without re-derivation: registries take the **union** of both sides;
+followed without re-derivation: registries take the **union** once, then split;
 logs are **append-only, keep both**; the same content file edited on both
 sides keeps both sides' additions (renumbering the side not yet referenced
 elsewhere); **generated outputs are never hand-merged** (the side matching
@@ -37,6 +37,10 @@ use; a project where one fixed phrase carries that meaning should say so in
 its own instructions file, where the people who use it will read it.
 
 ## Detail
+**A registry takes the union of both sides once.** A second conflict on the
+same registry is the signal to split it into one file per entry
+([shared-index-is-a-directory](shared-index-is-a-directory.md)).
+
 **Bringing the trunk in includes a catch-up review** of what landed there
 since the branch forked, because the audits enforce only the rules that have
 a check. Two passes: **apply every rule that changed on the trunk** (the
@@ -122,6 +126,12 @@ Detail above; the template keeps a one-line pointer.
 landing, a manifest and a count of stored files, had to be rebuilt on the
 merged tree, and a branch that added stored files had not said so for its
 reader to confirm.
+
+**2026-12-02: union with no end.** A dependent repository resolved
+conflicts in one JSON registry by keeping both sides, as this rule said,
+in nineteen merges and then by script, until the person asked whether one
+file had been the right call. shared-index-is-a-directory was changed the
+same day to allow keeping both once; this rule now says the same.
 
 ## Install
 Nothing to write: the `merge` gate prints this practice. A repository with
