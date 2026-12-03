@@ -9,6 +9,9 @@ copied into place.
   the limits. They bind you. Work on the branch your task names and push it
   in the turn each piece is made. You do not merge. A reader checks your
   branch and it is landed through the repository's one merge script.
+- **Your task's first line declares your role**: "Role: worker", "Role:
+  reader" or "Role: lander", recorded by the prompt hook;
+  `python3 tools/precedent_role.py` says which role is in force.
 - **You report to the coordinator and to nobody else.** Its address is in
   your task, and it may change while you work: just before you report,
   fetch and read section 1 of COORDINATION.md on the branch that file is

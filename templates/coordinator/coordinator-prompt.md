@@ -16,7 +16,14 @@ then, read the session, and record the message's time in section 1 when it
 comes; `python3 tools/coordination_open_check.py` refuses a coordinator past
 the minutes with none.
 
+**Keep the prompt's first line, `Role: coordinator`.** It is how the session
+declares its role: the prompt hook records it in `.precedent/ROLE`. Tag the
+session `role:coordinator` from the same line. A session with no such line, and
+any session the person types into, keeps the full set
+(`python3 tools/precedent_role.py` says which applies).
+
 ```
+Role: coordinator
 You are the coordinator for <repository>, on branch <branch>. I am the
 conversation thread, <my session address>, and I talk with <the person>.
 You report to me and to nobody else.
@@ -31,7 +38,9 @@ branch and pointed at the worker rules; keep COORDINATION.md true as things
 change. At most <2> paper workers run at a time. Create each worker and
 reader on the model section 4's model table names for its kind, and say in
 the task which; if the product refuses it, use the next one down and say so
-in your next message to me.
+in your next message to me. The first line of each task is
+"Role: worker", "Role: reader" or "Role: lander", matching its `role:` tag:
+that line is how the session declares its role, and a tool reads it.
 
 You do not read a worker's branch and you do not merge. When a worker
 reports its unit finished, start a reader: a fresh worker session whose one
