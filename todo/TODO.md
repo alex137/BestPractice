@@ -144,6 +144,7 @@ as_of: 2026-12-02
 | [`todo-2026-11-30-checks-for-standing-binding-limit-two-routes-and-layer-scoreboard`](todo-2026-11-30-checks-for-standing-binding-limit-two-routes-and-layer-scoreboard.md) | Decide whether the engine's model audit should carry four checks that today exist only as prose, and build the ones it s | 2d | ask |  |
 | [`todo-2026-12-01-a-lander-that-follows-a-script-cannot-follow-a-landing-that-takes-judgment`](todo-2026-12-01-a-lander-that-follows-a-script-cannot-follow-a-landing-that-takes-judgment.md) | - [ ] A lander is told to land through the one merge script and read nothing else. In a repository where a landing is a | 1d | wait |  |
 | [`todo-2026-12-01-sessions-read-clocks-that-differ-by-minutes`](todo-2026-12-01-sessions-read-clocks-that-differ-by-minutes.md) | - [ ] Every message between sessions opens with the clock, read from tools/precedent_time.py. Two sessions in separate c | 1d | wait |  |
+| [`todo-2026-12-02-anchor-move-guard-in-the-basic-tier`](todo-2026-12-02-anchor-move-guard-in-the-basic-tier.md) | Should the anchor-move guard run in the basic tier, the check a push to | 0d | ask |  |
 
 ## Unblocked Work
 
@@ -193,6 +194,7 @@ as_of: 2026-12-02
 | [`todo-2026-11-30-checks-for-standing-binding-limit-two-routes-and-layer-scoreboard`](todo-2026-11-30-checks-for-standing-binding-limit-two-routes-and-layer-scoreboard.md) | Decide whether the engine's model audit should carry four checks that today exist only as prose, and build the ones it s |  |
 | [`todo-2026-12-01-a-lander-that-follows-a-script-cannot-follow-a-landing-that-takes-judgment`](todo-2026-12-01-a-lander-that-follows-a-script-cannot-follow-a-landing-that-takes-judgment.md) | - [ ] A lander is told to land through the one merge script and read nothing else. In a repository where a landing is a |  |
 | [`todo-2026-12-01-sessions-read-clocks-that-differ-by-minutes`](todo-2026-12-01-sessions-read-clocks-that-differ-by-minutes.md) | - [ ] Every message between sessions opens with the clock, read from tools/precedent_time.py. Two sessions in separate c |  |
+| [`todo-2026-12-02-anchor-move-guard-in-the-basic-tier`](todo-2026-12-02-anchor-move-guard-in-the-basic-tier.md) | Should the anchor-move guard run in the basic tier, the check a push to | Morgan |
 
 ## Due Reminders
 
