@@ -4383,6 +4383,9 @@ class Report:
                     print(f"  {line}")
 
     def _commit_note(self):
+        author = commit_author_line(self.repo or self.pin_repo)
+        if author:
+            print(f"\n{author}")
         if self.commit_note:
             print(f"\nCOMMIT MESSAGE: say this in it, in these words: "
                   f"{self.commit_note}")
@@ -6525,6 +6528,91 @@ def _raise_on_sigterm(signum, _frame):
     raise _Terminated(128 + signum)
 
 
+def _agent_account(email):
+    try:
+        import precedent_commit_owners as _pco
+        bots = _pco.BOT_EMAILS
+    except Exception:                                          # noqa: BLE001
+        bots = {'noreply@anthropic.com'}
+    return (email or '').strip().lower() in bots
+
+
+def _git_author(repo, env=None):
+    """-> (name, email) git would author a commit in `repo` with, or two
+    empty strings where it has none."""
+    r = subprocess.run(['git', '-C', str(repo), 'var', 'GIT_AUTHOR_IDENT'],
+                       capture_output=True, text=True, env=env)
+    m = re.match(r'(.*?) <([^>]*)>', r.stdout.strip()) if r.returncode == 0 else None
+    return (m.group(1).strip(), m.group(2).strip()) if m else ('', '')
+
+
+def _a_person(name, email):
+    return bool(name and email) and not _agent_account(email)
+
+
+def commit_author(repo):
+    """-> (env, name, email, source) for the commit this update makes in
+    `repo`: the person as its author, stated on the command and written
+    nowhere. `source` is None when no person resolves; then `env` carries
+    the commit hook's own one-commit override, because the stand-in is
+    undone and its author is nobody's.
+
+    WHY (2026-12-02, a dry-run update in a fresh copy). No session had
+    started in that copy, so git still named the container's agent account
+    there. The first run staged the whole update, the commit hook refused
+    its stand-in commit as authored by that account, the person's identity
+    was then written into the copy's git config, and the update was run
+    again. Every other commit the engine makes states its author
+    (precedent_identity.commit_env); this one took whatever git held.
+
+    In order: the declared person, or the saved copy of their own set
+    (commit_env); an author this repository's git already resolves, when
+    it is a person; the author configured in the clone this update runs
+    from, where a session has started. Raises
+    precedent_identity.IdentityRequired where the repository is somebody's
+    individual set and nobody resolves."""
+    import precedent_identity as _pi
+    env = _pi.commit_env(repo)
+    name, email = _git_author(repo, env)
+    if _a_person(name, email):
+        declared = env.get('GIT_AUTHOR_EMAIL') and (
+            env.get('GIT_AUTHOR_EMAIL') != os.environ.get('GIT_AUTHOR_EMAIL'))
+        return env, name, email, ('the identity declared for this repository'
+                                  if declared else "this repository's git settings")
+    def _cfg(key):
+        return subprocess.run(['git', '-C', str(SOURCE), 'config', key],
+                              capture_output=True, text=True).stdout.strip()
+    name, email = _cfg('user.name'), _cfg('user.email')
+    if _a_person(name, email):
+        env['GIT_AUTHOR_NAME'], env['GIT_AUTHOR_EMAIL'] = name, email
+        return env, name, email, f'the git settings of {CLONE}, where this update runs from'
+    env['PRECEDENT_ALLOW_ANY_AUTHOR'] = '1'
+    return env, '', '', None
+
+
+def commit_author_line(repo):
+    """-> what the report says about who commits the update, or None when
+    a plain `git commit` in `repo` is already authored by that person."""
+    if repo is None:
+        return None
+    try:
+        _env, name, email, source = commit_author(repo)
+    except Exception:                                          # noqa: BLE001
+        return None
+    if source is None:
+        return ('COMMIT AUTHOR: no person could be resolved as the author here, '
+                'and git names the container\'s agent account. The temporary '
+                'commit the check judged was made and undone regardless. Commit '
+                'the update as the person it is for: git commit '
+                '--author="Their Name <their address>"')
+    if (name, email) == _git_author(repo):
+        return None
+    return (f'COMMIT AUTHOR: commit this as {name} <{email}>, from {source}. '
+            f'Git on its own names someone else here, or the container\'s agent '
+            f'account, and nothing was written to change that: git commit '
+            f'--author="{name} <{email}>"')
+
+
 def judged_as_committed(repo, argv):
     """-> (rc, output) of `argv`, run against the tree the commit will hold.
 
@@ -6542,7 +6630,8 @@ def judged_as_committed(repo, argv):
     undone with `git reset --soft`, which moves only HEAD: the index and the
     working tree are left exactly as the check found them, staged work and
     unstaged edits alike. The commit goes through the repository's own
-    hooks, the way the real one will, and carries the person's zone.
+    hooks, the way the real one will, and carries the person's zone and
+    the person as its author (commit_author).
 
     Nothing staged: nothing to commit, and the check runs as it is. A commit
     the hooks refuse is the answer the real commit would get, so it is
@@ -6555,7 +6644,14 @@ def judged_as_committed(repo, argv):
     if rc != 0:
         return run(argv, repo)
     before = before.strip()
-    env = {**os.environ}
+    # The person as the author, stated on the command (commit_author).
+    try:
+        env = commit_author(repo)[0]
+    except ImportError:
+        env = {**os.environ}
+    except Exception as exc:                                   # noqa: BLE001
+        return 1, (f'the staged update could not be committed, so the real '
+                   f'commit would be refused the same way:\n{exc}')
     try:
         import precedent_time
         when = precedent_time.stamp_iso(repo)

@@ -4306,6 +4306,8 @@ def main():
           *check_section0_catalogue_resolves_a_committed_edit())
     check('a merge is judged by the repo\'s landing-tier check, and taken back only if it is the cause',
           *check_merge_is_judged_by_the_landing_check())
+    check('the update commits as the person in a copy where git names the agent account, and writes no identity there',
+          *check_update_commits_as_the_person_in_a_fresh_copy())
     check_update_mirrors_from_a_depth_1_source_clone()
     check_update_vendors_resolves_a_catalogue_edit()
     check('a decline re-decided between two Update Vendors runs stays decided',

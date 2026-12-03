@@ -792,6 +792,7 @@
   "check_update_asks_headings_only_of_published_files": 0.0,
   "check_update_clears_the_refresh_branch_session_start_left": 0.2,
   "check_update_commit_note_leaves_out_the_vendored_catalogue": 0.0,
+  "check_update_commits_as_the_person_in_a_fresh_copy": 0.5,
   "check_update_decommission_fits_the_vendored_sync": 0.4,
   "check_update_deletes_a_shipped_voice_md": 0.5,
   "check_update_derives_engine_moves_from_git": 0.1,
