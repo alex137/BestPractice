@@ -122,15 +122,15 @@ moment the file was new and had one writer. The next day the same session
 kept another set of records one file per step, "so two threads never edit
 the same file". Three days in, landings began to conflict on the list of
 steps, and went on doing so until the person asked whether the format had
-been the right call: over the last two days, 20 of the 27 merges that
-conflicted did so on that file, 19 of them because two branches had each
+been the right call: over the last two days, most of the merges that
+conflicted did so on that file, nearly all of them because two branches had each
 added a different step. The occasion now names the moment the file is
 created, and a build graph and a cache by name.
 
 **2026-12-02: keeping both rows had no end.** In the same repository this
 practice then said that until a JSON registry is split, a conflict there is
 resolved by keeping both rows. That is what its sessions did, by hand in
-nineteen merges, then with a merge script, then under a standing
+about twenty merges, then with a merge script, then under a standing
 ruling, for six days. Each step complied with the sentence, so nothing
 raised the split. The sentence now allows it once.
 

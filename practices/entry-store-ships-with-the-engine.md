@@ -1,13 +1,13 @@
 ---
 slug:        entry-store-ships-with-the-engine
-title:       The store for records several threads add to is installed with the engine, and no repository designs its own format
+title:       Records several threads add to use the engine's one store, on a side branch or in the tree, and no repository designs its own format
 tier:        on-demand
 severity:    default
 applies_to:  ["**"]
 applies_to_why: "A moment, not a file: a session about to create a build's records, a cache or any other store of entries, wherever the repository keeps it. It shares the occasion of shared-index-is-a-directory, which is the same moment. Decided: 2026-12-02, when the practice was proposed."
 occasion:    "creating, adding to, or merging a file several threads add entries to (index, registry, log, build graph, cache)"
 gates:       []
-index_clause: "use the installed entry store; a repository owns its entries, never the format"
+index_clause: "true on any branch: the result cache; merges with the work: split, same layout"
 checked_by:  null
 defines:     ["entry store"]
 status:      active
@@ -15,24 +15,26 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-12-02"
-approved_by: "pending review. The direction is Alex's, 2026-12-02 (strength: decided, as a direction): \"The easiest would be that installing best practice also installs the cache.\" This text and the engine work it asks for are a proposal."
+approved_by: "pending review. The direction is Alex's, 2026-12-02 (strength: decided, as a direction): \"The easiest would be that installing best practice also installs the cache.\" This text and the engine work it asks for are a proposal. Alex, 2026-12-02, in the session that revised it: \"Yes\" to one store kept in two places, the shipped result cache and the same engine and layout in the working tree."
 ---
 ## Rule
-**A repository that needs to keep records several threads add to -- the
-steps of a build, what has settled, a cache's entries -- uses the entry
-store the engine installs. It does not design a format of its own.** The
-store keeps one file per entry, builds the single file that tools read as a
-view, checks that view, and rebuilds it after a merge.
+**Records several threads add to go in the engine's one store, never in a
+format a repository designs.** One question picks where it keeps them:
+**is the record true on any branch, or does it belong to one branch's
+version of the work?**
+
+- **True on any branch** -- a result keyed by a hash of the code that made
+  it: the result cache the engine already ships
+  ([shared-result-cache](shared-result-cache.md)), on a branch of its own
+  that never merges, which every thread reads and adds to.
+- **Belongs to the work** -- a build's steps, a ledger, what has settled: in
+  the working tree, one file per entry named by its key, and a view built
+  from the entries ([shared-index-is-a-directory](shared-index-is-a-directory.md)).
+  Until the engine ships this mode, a session splits such a file into that
+  layout by hand.
 
 **A repository owns its entries and nothing else**: which stores it has,
-what an entry holds, and the tools that read the view. The layout on disk,
-the join, the check and the merge handling are the engine's, and are the
-same in every repository.
-
-**A repository that already keeps such records in a format of its own is
-moved onto the store by the vendor update**, in a commit of its own that
-refuses unless the view it builds matches the file it replaces, byte for
-byte.
+what an entry holds, and the tools that read the view.
 
 ## Detail
 **What the engine installs.** One tool and one declaration:
@@ -88,13 +90,16 @@ where it was and named, and the update stops there for that store
 ([repair-cannot-discard-work](repair-cannot-discard-work.md)). Run a second
 time, it finds nothing to do.
 
-**The standard layout is the one the engine's own tools already use**: a
-folder named for the store, one file per entry named by the entry's own
-key, and one view built from them that is listed as generated and never
-edited by hand. It is the standard because it is already in every
-repository that has the engine, in the result cache, the lease board and
-the split Markdown indexes, and the merge handling behind it is already
-written. A repository whose store was built to those tools' description
+**One layout, two places.** An entry is its own file, named by its key, and
+an index in one format sits beside the entries. On the result cache's
+branch the publishing tool writes the index in the same commit, because it
+carries facts the entries do not (who published each, and when), and a
+compare-and-swap push means two publishers never clash. In the working tree
+the index is a view generated from the entries and listed as generated,
+because a merge must be able to rebuild it. The engine underneath is one,
+the branch store that already serves the result cache and the lease board
+in two modes; the working-tree store is its third, and is the part not yet
+built. A repository whose store was built to those tools' description
 should need no change; that is checked in the repository itself, by
 comparing how its files are named, what fields an entry carries and where
 its view is built, never assumed from here.
@@ -124,17 +129,18 @@ The repository's own split, made the same day, is the pattern: a folder
 of entry files, a join with a check, the view listed as generated, and a
 merge step for branches from before the split.
 
+**2026-12-02: two layouts that were one.** A dry-run vendor update found a
+dependent repository's cache kept flat on a branch with a tool-written
+index, beside this practice's description of a folder per store with a
+generated view, and a reader found the practice telling sessions to use a
+store the engine did not ship. Read side by side, the cache was the engine's
+own, and the two descriptions answered two jobs: results true on any branch,
+and records that merge with the work. The practice now names both places
+and one engine, and says what a session can do before the working-tree mode
+exists.
+
 ## Install
-**Proposed 2026-12-02; the engine does not ship the store yet.** Until it
-does, [shared-index-is-a-directory](shared-index-is-a-directory.md)
+**Proposed 2026-12-02. The result cache ships; the working-tree mode does
+not yet.** Until it does, [shared-index-is-a-directory](shared-index-is-a-directory.md)
 governs, and a repository that splits a file by hand follows the layout
 above so the vendor update finds little to move.
-
-**Open before review: which one layout is the standard.** The engine's
-result cache keeps its entries flat at the root of a branch, each named by
-its family and a hash of its code, beside an index file the publishing tool
-writes in the same commit. This practice describes a folder per store, each
-entry named by its key, and a view built from the entries and listed as
-generated. The standard has to name one of these, or say how each is told
-apart; it is left for the review.
-

@@ -174,7 +174,7 @@ person's rules without his words. When the list was split into his rules
 and the sessions' calls it moved to the calls, but later rulings, and the
 record of a run he released, still called it his rule and said it was left
 unchanged. Alex said he had no such rule: *"That is something that came
-from you."* A worker then found 24 places that said so. The check on the list tests each entry for quoted words; nothing
+from you."* A worker then found a couple of dozen places that said so. The check on the list tests each entry for quoted words; nothing
 tested prose elsewhere that leaned on the entry.
 
 ## Install

@@ -129,7 +129,7 @@ reader to confirm.
 
 **2026-12-02: union with no end.** A dependent repository resolved
 conflicts in one JSON registry by keeping both sides, as this rule said,
-in nineteen merges and then by script, until the person asked whether one
+in about twenty merges and then by script, until the person asked whether one
 file had been the right call. shared-index-is-a-directory was changed the
 same day to allow keeping both once; this rule now says the same.
 
