@@ -385,6 +385,50 @@ def check_catalogue_anchors():
           f'with what the script computes)', not fails)
 
 
+def check_phase3_table_is_generated():
+    """spec/PRACTICE_FORMAT.md's "What it delivered" table follows the
+    practice files, with no hand-kept copy of its figures left to clash.
+
+    2026-12-02: the Detail word count there was typed by hand beside two
+    counts anchored in tools/catalogue_stats.py. Two branches that each
+    moved the cell and the anchor clashed in a trial merge, and the cell
+    read 7,659 where the files held 8,353. A made-up catalogue stands in
+    for the real one, so the figure asserted is one only a computation
+    could produce."""
+    import doc_sync as _ds
+    fake = [({'source_practice_number': '1'},
+             {'rule': 'r ' * 151, 'detail': 'w ' * 1234}, None),
+            ({'source_practice_number': '2'}, {'rule': 'r', 'detail': ''}, None),
+            ({'source_practice_number': '53'},
+             {'rule': 'r ' * 151, 'detail': 'w ' * 5000}, None)]
+    real, cs._load = cs._load, (lambda: fake)
+    try:
+        emit = getattr(cs, 'phase3_block', lambda: '')()
+    finally:
+        cs._load = real
+    doc = (ROOT / 'spec' / 'PRACTICE_FORMAT.md').read_text(encoding='utf-8')
+    cases = [
+        ('the Detail word count is computed over the original practices, a '
+         'later one left out', '| Words in `## Detail` | — | — | **1,234** |' in emit),
+        ('the count of practices carrying a Detail, and of long Rules, come '
+         'from the same files',
+         '1 of the original 52 practices carry a Detail.' in emit
+         and 'over 150 words | 16 | 20 | **1** |' in emit),
+        ('the table in spec/PRACTICE_FORMAT.md is a registered generated '
+         'block, so the drift check holds it',
+         ('spec/PRACTICE_FORMAT.md', 'phase3', 'tools/catalogue_stats.py')
+         in _ds.PAIRS and '<!--gen:phase3-->' in doc),
+        ('no hand-typed row of that table survives outside the block',
+         '| Words in `## Detail`' not in
+         re.sub(r'<!--gen:phase3-->.*?<!--/gen:phase3-->', '', doc, flags=re.S)),
+        ('no anchor restates a figure the block now carries',
+         not any('spec/PRACTICE_FORMAT.md' in a[0] for a in cs.ANCHORS)),
+    ]
+    failed = [n for n, ok in cases if not ok]
+    check(f'the phase-3 table in spec/PRACTICE_FORMAT.md is generated '
+          f'({len(cases)} stated cases)', not failed, '; '.join(failed))
+
+
 def check_superseded_source_says_so():
     """A document that was the SOURCE for a generated replacement must say so.
 

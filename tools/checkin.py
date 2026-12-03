@@ -775,6 +775,9 @@ VENDORING_RULES = (
      "this repo's test suite, one file per area; a consumer never runs it"),
     ('tools/split_verify_harness.py', False,
      "split this repo's test suite into tools/harness/; nothing to split elsewhere"),
+    ('tools/consumer_budget_effect.py', False,
+     "asks what a change HERE does to the budgets of the repositories that "
+     "take it; a consumer has nobody downstream to ask about"),
     ('tools/harness_times_merge.py', False,
      "merges this repo's harness times file, which no consumer has"),
     ('.gitattributes', False,
