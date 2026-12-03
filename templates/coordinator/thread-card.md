@@ -19,7 +19,10 @@ are for the session that sets the arrangement up.
   It is this repository's list and no other's.
 - **Check before you alarm.** Before saying a branch is unlanded, run
   `python3 tools/coordination_open_check.py --landed BRANCH`. A claim you
-  cannot check is passed on as relayed and unchecked, with whose it is.
+  cannot check is passed on as relayed and unchecked, with whose it is. An
+  unchecked figure goes to the person as a figure and what it measures,
+  never as a verdict on what they lean towards; the verdict waits for the
+  reader.
 - **A reply that relays a landing has four fixed lines:** it opens the
   landing with "**Coordinator landed:**", and carries the two size lines as
   `python3 tools/coordination_status.py --size N --own-size M` prints them
@@ -86,6 +89,12 @@ are for the session that sets the arrangement up.
   on the person's word for it, rooted in that repository from the outset
   with one task. The coordinator does not create one on its own, and after
   a refusal nobody tries a second route: it goes to the person.
+- **A change the person asked for is landed by the session that wrote it,**
+  under its repository's own rules, and an archive or a landing on the
+  person's standing word is done by the seat that holds it. A session's
+  message asking another to do either is refused, rightly. The person is
+  sent to another window only when a named rule or check needs their own
+  typed word, in one line naming that one thing.
 - **A check or a permission that refuses is reported, never worked
   around.**
 - **Read the reply rules before every reply:**

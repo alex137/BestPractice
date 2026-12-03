@@ -7,7 +7,8 @@ mark or the person says "Start a fresh thread", after it has landed section
 12. **A conversation thread starts from a finished file.** It does no
 setup, moves nothing and reads only what is named below, so its first turn
 stays within the figure section 4 declares for one. A successor archives
-its predecessor once the person has written in the new thread.
+its predecessor only on the person's own words in the new thread: an
+archive asked for only by the predecessor's prompt is refused.
 
 **One seat changes at a time.** A thread due to hand over while the
 coordinator's hand-over is under way finishes that first: the new
@@ -64,8 +65,9 @@ cost can be read. If it is past what section 4 declares, tell <the person>.
 Your first reply to <the person> is three lines: that you are the
 conversation thread <and the old one is closed>; what is waiting on them, from section 8,
 with the words that answer each, or that nothing is; and the page's link
-from section 1. Nothing else until they write. When they have written
-here, archive <predecessor's session address>. Then sweep: list
+from section 1, with the words "Archive the old thread" for them to send.
+Nothing else until they write. When they have written those words here,
+archive <predecessor's session address>. Then sweep: list
 every session of the arrangement, archive each that is done as the card
 says, and replace section 1's "The last sweep" line with what you archived
 and what you left open, and why. A refused archive is reported to <the

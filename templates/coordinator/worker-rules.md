@@ -38,7 +38,8 @@ copied into place.
   messages on each wake. Many short wakes on a large context cost more than
   the run does.
 - **A long run saves each finished unit, can resume, and keeps what a later
-  question would need.** If it deletes its inputs or raw results, say so
+  question would need:** for an extreme, where it sits and its sign, not only
+  how large it is. If it deletes its inputs or raw results, say so
   before it starts, and why.
 - **Nothing long, nothing rented and nothing paid for starts on your own
   judgment.** If your task does not quote the person releasing it, stop and
@@ -60,11 +61,16 @@ copied into place.
   each one still up and why.
 - **A worker who writes a sizing names the script that would run the sized
   cases** and shows it runs a dry case on the branch. Where the script does
-  not exist yet, the sizing says so plainly and sizes writing it too.
+  not exist yet, the sizing says so plainly and sizes writing it too. A
+  sizing for a remote run counts, per case, the time to send results back as
+  well as the compute.
 - **Before your last push:** `<the light check and the push check, by
   command>`.
 - **A reader is a worker whose one task is somebody else's finished
-  branch.** You did not write it. Read its diff against the landing branch
+  branch.** You did not write it. Fetch it and read its tip, and name the
+  commit you read in your verdict; a worker can add a commit after you
+  start, so a coordinator starts you only once the worker has said which
+  commit is its last. Read its diff against the landing branch
   and the worker's report, then check each figure and claim in that report
   against the stored results section 3 of COORDINATION.md names: the files
   the work saved, never the report's own word, and never by running long
