@@ -198,6 +198,4 @@ as_of: 2026-12-02
 
 ## Due Reminders
 
-| Item | What | Due since |
-|---|---|---|
-| [`todo-2026-09-16-review-portability-plan`](todo-2026-09-16-review-portability-plan.md) | Review spec/PROVIDER_PORTABILITY_PLAN.md | 2026-12-01 |
+(none due)
