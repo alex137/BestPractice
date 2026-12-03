@@ -50,6 +50,13 @@ changes is ready to go upstream and some is still being written, the ready
 part goes now and the rest follows on the same branch or a later one; a
 carry-up is never held so that everything travels together.
 
+**A batch of practice changes is tried on a dependent repository before it
+merges here.** A dry-run vendor update runs against a scratch copy of one
+dependent repository, read-only there and pushing nothing, pointed at a
+local merge of the batch; that repository's own checks run on the result,
+and the report -- whether it applied, every refusal and warning with its
+cause, and what a real update would change -- goes with the branch.
+
 ## Why
 Live coupling (submodules read at session start) breaks sessions
 exactly when orientation matters most, and makes capture ([capture-gate](capture-gate.md)) a
@@ -92,6 +99,13 @@ BestPractice directly." The Rule now says so.
 **2026-12-02: carried up in two parts.** A carry-up began with the changes
 already written and took two later ones onto the same branch when they
 landed, instead of waiting for all of them.
+
+**2026-12-02: a dry run caught what the suite here could not.** Before a
+batch of carried-up practices merged, a vendor update was run against a
+scratch copy of a dependent repository. It applied cleanly, but the new
+practices took that repository's occasion index past the budget its person
+had approved, a limit this repository's own suite never sees; the trial
+merge also showed where the batch clashed with another open branch.
 
 ## Install
 [INSTALL.md](https://github.com/alex137/BestPractice/blob/staging/INSTALL.md) is the full playbook;
