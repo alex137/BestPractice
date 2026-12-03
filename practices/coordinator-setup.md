@@ -17,7 +17,7 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-11-30"
-approved_by: "Alex, 2026-11-30: \"I like the interface coordinator architecture we have here? is that in best practice?\", then, to the proposal to write it in, \"Yes, write the coordinator setup and registry shape into BestPractice\"; the open-for-the-person guard the same day: \"fix the bestpractice on this inferface and orchestrator pattern to prevent this in the future when others use this pattern?\"; the introduction and the gathering of existing threads the same day: \"Yes, add the introduction and the adopt step.\"; five additions the same day (a question line a check can read, one waiting list across repositories, a spend line, a thread that batches and checks, two decision lists), asked for with \"Any other suggestions here to make this really great?\" and released with \"Yes, add all five suggestions.\"; Alex, 2026-12-01, one repository only (decided) and seven changes proposed to him (assented), with the page: \"what's waiting for me should only be the repo in which it is working. I don't want cross-repo contamination. Yes, I like your ideas here too. Do you want to have it maintain an artifact of all the things I should be paying attention to so I don't have to read through a blizzard of messages that accumulate overnight or is that too much overhead?\"; then, the same morning, as relayed by the conversation thread (decided): \"The page should be on by default.\"; Alex, 2026-12-01, the conversation thread handing itself over (decided): \"Can we make starting a fresh thread automatic when its context gets too long as part of the bestpractice?\" and \"I'd like it so when we start our new thread, its behavior is governed by the BestPractice version so we have the easiest to compare way to see whether all these improvements really worked properly.\"; the rented machine's limits and the refusal rule came in the same task, released by those words and not named in them (assented); a rented machine's limits read from the provider, Alex, 2026-12-01, of Amazon Web Services (AWS): \"Rented machine limits seem like something you get from AWS?\" (decided); Alex, 2026-12-01, after the first hand-off onto the practice as written, to the new conversation thread: \"Sounds like this handoff failed in a big way. Can you communicate back to thread that did this handoff to fix so we maybe it works when we try again?\"; the mends that followed (setup never done by a conversation thread, the seat never empty, moving an existing arrangement, the paraphrased rules to confirm) were that thread's findings, relayed, released by those words and not named in them (assented); the model each seat runs on, Alex, 2026-12-01: \"you should pick the model that makes sense for each task.  Assuming we were not optimizing for cost.  Would it be better for the coordiator to be opus of fable.  Can we have a practice of picking the right model for each thread?\" (decided, for a declared model per seat; the tiers in the starter table, the next-one-down rule and the first-message check are the conversation thread's proposal, assented), and the same day: \"And then new models are available you should update the table.\" (decided); the starter hand-over mark of 750,000 tokens for both the coordinator and the conversation thread, Alex, 2026-12-02 (decided): \"750k works.\" and, of the mark and the slimming of the seats, \"Both should get to BestPractice\""
+approved_by: "Alex, 2026-11-30: \"I like the interface coordinator architecture we have here? is that in best practice?\", then, to the proposal to write it in, \"Yes, write the coordinator setup and registry shape into BestPractice\"; the open-for-the-person guard the same day: \"fix the bestpractice on this inferface and orchestrator pattern to prevent this in the future when others use this pattern?\"; the introduction and the gathering of existing threads the same day: \"Yes, add the introduction and the adopt step.\"; five additions the same day (a question line a check can read, one waiting list across repositories, a spend line, a thread that batches and checks, two decision lists), asked for with \"Any other suggestions here to make this really great?\" and released with \"Yes, add all five suggestions.\"; Alex, 2026-12-01, one repository only (decided) and seven changes proposed to him (assented), with the page: \"what's waiting for me should only be the repo in which it is working. I don't want cross-repo contamination. Yes, I like your ideas here too. Do you want to have it maintain an artifact of all the things I should be paying attention to so I don't have to read through a blizzard of messages that accumulate overnight or is that too much overhead?\"; then, the same morning, as relayed by the conversation thread (decided): \"The page should be on by default.\"; Alex, 2026-12-01, the conversation thread handing itself over (decided): \"Can we make starting a fresh thread automatic when its context gets too long as part of the bestpractice?\" and \"I'd like it so when we start our new thread, its behavior is governed by the BestPractice version so we have the easiest to compare way to see whether all these improvements really worked properly.\"; the rented machine's limits and the refusal rule came in the same task, released by those words and not named in them (assented); a rented machine's limits read from the provider, Alex, 2026-12-01, of Amazon Web Services (AWS): \"Rented machine limits seem like something you get from AWS?\" (decided); Alex, 2026-12-01, after the first hand-off onto the practice as written, to the new conversation thread: \"Sounds like this handoff failed in a big way. Can you communicate back to thread that did this handoff to fix so we maybe it works when we try again?\"; the mends that followed (setup never done by a conversation thread, the seat never empty, moving an existing arrangement, the paraphrased rules to confirm) were that thread's findings, relayed, released by those words and not named in them (assented); the model each seat runs on, Alex, 2026-12-01: \"you should pick the model that makes sense for each task.  Assuming we were not optimizing for cost.  Would it be better for the coordiator to be opus of fable.  Can we have a practice of picking the right model for each thread?\" (decided, for a declared model per seat; the tiers in the starter table, the next-one-down rule and the first-message check are the conversation thread's proposal, assented), and the same day: \"And then new models are available you should update the table.\" (decided); the starter hand-over mark of 750,000 tokens for both the coordinator and the conversation thread, Alex, 2026-12-02 (decided): \"750k works.\" and, of the mark and the slimming of the seats, \"Both should get to BestPractice\"; archiving finished sessions without the person's word, and a sweep at each change of seat, Alex, 2026-12-03, in a conversation thread of another repository, relayed by it (decided for the generic rule; the done test, what stays the person's and the refusal wording are that thread's proposal and this change's, assented): \"Can we make archiving [that repository's] threads a BestPractice of just archiving them when they are done or doing a sweep every time we swap coordinator or conversation threads\""
 strength:    assented
 ---
 ## Rule
@@ -104,6 +104,12 @@ kept to confirm, and is never shown as a call made while they were away.
 at one private address at each landing. "Stop the page" turns it off and
 "Keep a page for me" turns it back on.
 
+**A finished session is archived by whoever tasked it, without asking the
+person,** and every change of seat sweeps for the ones missed. A session
+the arrangement did not create, or one with unpushed work or a question
+still open, stays the person's to archive. A refusal is reported with the
+list, never worked around.
+
 ## Detail
 **Who does the setup.** The session the person says it to, or a fresh
 session that one starts with
@@ -177,7 +183,8 @@ naming a branch. The setup brings them to the one list:
    archive. A thread still in the middle of work goes in the workers table
    and learns the coordinator's address when it next has work.
 5. **Archive nothing and answer nothing.** The person answers from the one
-   list, and a thread is archived on their word.
+   list, and a thread found here is archived on their word: the
+   arrangement did not create it.
 
 **What the person should expect when they say it where threads are already
 open:** the introduction; a line saying how many threads were found and
@@ -526,7 +533,7 @@ file's history, and an open item has its own file under `todo/`. The open
 check refuses a second paragraph or a word over the count.
 
 At a called handover the coordinator lands the file and archives the
-sessions whose work has landed and whose questions are on the list. The
+sessions that meet the done test below. The
 conversation thread starts the successor with the successor prompt. The
 successor reads only the sections that prompt names, and its first message to
 the conversation thread is the signal to archive its predecessor.
@@ -550,6 +557,42 @@ session that tasked the running workers keeps reading them until the new
 coordinator's first message. The open check refuses a predecessor marked
 retired while a worker is listed as running and no first message is
 recorded.
+
+**A one-task session is archived once it is done, by whoever tasked it,
+without asking the person.** That covers workers, readers and landers, and
+a session the conversation thread created for one job. Done means all of
+these: its branch is landed, or recorded in section 8 as overtaken and by
+what; its report is recorded in section 10; its last turn has ended and it
+is idle; nothing is unpushed in it, which from outside means the commit its
+report names is on the remote after a fetch and the report says nothing is
+left behind; and no question of its is still open with the person. The
+open check runs first, as for any archive. A session left open after its
+work is done can still be written to by mistake and keeps its container,
+and the person was being asked to close each one by hand.
+
+**Every change of seat sweeps.** When a coordinator or a conversation
+thread is replaced, the incoming seat lists every session of the
+arrangement once its first message is out, archives each that meets the
+done test, and records the sweep in section 1's "The last sweep" line,
+replaced each time: each session archived with its last spend reading, and
+each one left open with the reason. The retired seat is archived as above:
+a coordinator once its successor's first message has arrived, a
+conversation thread once the person has written in the new one.
+
+**What stays the person's:** a session with unpushed work, one with a
+question still open, and one the arrangement did not create, such as the
+threads gathered at setup. Those go on section 8's ready-to-archive list
+with the reason, and are archived on the person's word.
+
+**A refused archive is reported, never worked around.** Where a permission
+or a check refuses it, the seat lists the session with what the refusal
+said, in its next message up and in the sweep line. The person then
+archives it from that session's menu, or allows the archive tool in their
+settings, which is their own change to make; no session makes it for them.
+**An archive asked for only by another session's message may be refused,
+and that is correct:** a permission check that weighs who asked sees a
+peer's request, not the person's word. The seat that holds the person's own
+words, or the done test above, is the one that archives.
 
 **What only the person's own word starts.** A simulation or any other long
 run, and a rented machine, start only on the person's words, quoted with
@@ -967,6 +1010,17 @@ the same evening: "Raise the handover mark to 500,000 and make that a best
 practice". Both marks in the starter file moved; the first-turn figure
 stayed at 125,000.
 
+**2026-12-03: finished sessions archived without waiting for the word.**
+Until then every finished worker and replaced seat sat on a list until the
+person said to archive it, and the list grew faster than they read it. The
+same morning a fresh conversation thread, told by its predecessor's
+hand-over message to archive that predecessor once the person had written,
+was refused by the permission check, and its archive was weighed again
+only once the person's own words were in the thread. That refusal was
+right: the request had come from a session. The person asked for finished
+sessions to be archived when done, or swept at each change of seat, and
+the done test and the sweep above are the result.
+
 ## Install
 The starter files arrive with the practice
 ([practice-carries-its-files](practice-carries-its-files.md)), under
@@ -1074,7 +1128,9 @@ does stay and read, which the check sees only as a line in the file; that
 a move's counts were taken before it began; that the conversation thread reads its own
 size once an hour when nothing lands, and that the size it passes is true;
 that it lands its section, tells the coordinator and falls silent after the
-link, and that the successor archives it; that a lasting instruction is
+link, and that the successor archives it; that a session archived without
+the person's word met the done test, and that each change of seat swept;
+that a lasting instruction is
 written to its home in the turn it is given; that a rented machine's
 account is read after, by both sessions, and that its limits were read from
 the provider before it started; that no session asks another to go

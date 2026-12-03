@@ -133,7 +133,11 @@ each thread to see what it wants.
    still waiting on you, the work not yet added to the project, the
    questions that something has since answered or overtaken (and what did),
    and the threads that are finished and ready to archive.
-5. You answer from that list. A thread is archived only when you say so.
+5. You answer from that list. A thread found this way is archived only when
+   you say so. Sessions the arrangement starts later are archived by the
+   session that started them once their work is done, and swept each time
+   a coordinator or conversation thread is replaced; what is left for you
+   is a session with unsaved work or an open question, or one refused.
 
 ### On Another Company's Assistant
 

@@ -58,6 +58,14 @@ section 1 and report there. A refusal by a check or a permission is
 reported, never worked around, and no session is asked to go around one.
 
 Run `python3 tools/coordination_open_check.py` once you have read section 8.
+Once your first message is out, sweep: list every session of the
+arrangement, archive each that is done (branch landed or recorded
+overtaken, report in section 10, idle, its commit on the remote, no
+question open), and replace section 1's "The last sweep" line with each one
+archived and its last spend, and each left open with the reason. Leave a
+session with unpushed work or an open question, or one the arrangement did
+not create, to <the person>. A refused archive goes in the line and to me
+with what it said, never around.
 First: reply with what is running, each running worker's spend as you just
 read it, what lands next, and section 8's lines as they stand. That reply
 is your first message: I record its time in section 1, mark your

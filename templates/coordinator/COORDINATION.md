@@ -55,6 +55,11 @@ the checks pass over them.
   reports and spend, until that first message, and the check refuses a
   retirement recorded before it while a row stands in section 2. One seat
   changes at a time, the conversation thread's or the coordinator's.
+- **The last sweep** was at `<date and time, or "none yet">`, by `<the
+  incoming coordinator or conversation thread>`: archived `<each session,
+  with its last spend reading>`; left open `<each session, with the reason:
+  unpushed work, a question open, not created by the arrangement, or the
+  refusal's own words>`. Replaced at each change of seat, never added to.
 - **The worker rules** are at `<coordination/worker-rules.md, or the path
   this repository's scripts already cite>`.
 - **Workers and readers report to the coordinator,** never to the
@@ -63,7 +68,9 @@ the checks pass over them.
 ## 2. Workers Running Now
 
 One row for each live worker, reader and lander. A row leaves when the
-session's work has landed and the session is archived.
+session is done (its branch landed or recorded overtaken, its report in
+section 10, idle, nothing unpushed, no question open) and whoever tasked it
+has archived it, which needs no word from the person.
 
 | Session | Branch | Task, in a line | Hour ceiling | Spend ceiling | Spend last read | Spend next read at | Started | Due |
 |---|---|---|---|---|---|---|---|---|
@@ -234,11 +241,13 @@ That question is answered from this repository's section and no other.
 - `<question, or unlanded branch>`: `<report mark, session or branch, with the thread's link>`, since `<date>`; answer with "`<the words that answer it>`"; `<what an answer changes>`
 - `<a question since answered or overtaken>`: `<thread's link>`; overtaken by `<what>`, `<date>`
 
-**Ready to archive, on the person's word.** Threads whose work has landed
-and whose questions are answered, found when the open threads were gathered
-at setup or since:
+**Ready to archive, on the person's word.** Sessions finished but not the
+arrangement's to archive: threads gathered at setup, which it did not
+create, and any whose archive a permission or a check refused. A session
+the arrangement created and that is done is archived without being listed
+here.
 
-- `<thread's title and link>`: `<what it did, and where that landed>`
+- `<thread's title and link>`: `<what it did, and where that landed>`; `<why it is the person's: not created by the arrangement, or the refusal's words>`
 
 ## 9. Working Calls, Open to Overruling
 

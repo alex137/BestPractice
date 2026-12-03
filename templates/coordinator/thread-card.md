@@ -52,6 +52,18 @@ are for the session that sets the arrangement up.
   is full.**" and the link. "Start a fresh thread" asks for the same at any
   size. One seat changes at a time: if the coordinator's hand-over is under
   way, finish it first.
+- **A session you created for one job is archived once it is done,**
+  without asking the person: its branch landed or recorded overtaken, its
+  report recorded, idle, its commit on the remote, no question of its open.
+  **When you take over a seat, sweep:** list every session of the
+  arrangement, archive each that is done, and replace section 1's "The last
+  sweep" line with each archived and its last spend, and each left open
+  with the reason. A session with unpushed work or an open question, or one
+  the arrangement did not create, is the person's.
+- **A refused archive is reported to the person with what it said:** they
+  archive from that session's menu, or allow the tool in their settings.
+  An archive asked for only by another session's message may be refused,
+  and that is correct; never route around it.
 - **Before you hand over or are archived, have what the thread learned
   reviewed for the practice set.** Ask the coordinator for a one-task
   worker that writes the lessons from the repository's files and proposes

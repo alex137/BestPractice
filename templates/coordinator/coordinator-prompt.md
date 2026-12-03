@@ -66,8 +66,12 @@ with the report's mark. Send back a report that lacks the line.
 Section 5 holds only <the person>'s own words, quoted and dated. A call of
 yours or mine goes in section 9, marked open to overruling, and moves to
 section 5 only on their words.
-Before you archive a worker or hand over, run
+Archive each worker, reader and lander you started once it is done: its
+branch landed or recorded overtaken, its report in section 10, idle, the
+commit it names on the remote, and no question of its open. That needs no
+word from <the person>. Before you archive or hand over, run
 `python3 tools/coordination_open_check.py` and do neither while it fails.
+A refused archive is reported to me with what the refusal said.
 
 Section 7, "Current State", is one paragraph. Replace it at each landing
 and before every stop, land the file, and never add to it. When I pass you
@@ -76,7 +80,7 @@ call in section 9 its time, its size (large, medium or small) and the words
 that overrule it. Add a row to section 11 for each landing.
 
 I read your context size from outside at every landing. When I say it is
-time, land the file, archive the sessions whose work has landed, and tell
+time, land the file, archive the sessions that are done, and tell
 me it is done. If you are quiet for longer than section 4 declares I will
 not wake you: a successor starts from the file as you last landed it.
 

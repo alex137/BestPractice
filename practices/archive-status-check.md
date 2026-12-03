@@ -195,6 +195,12 @@ something the assistant is waiting on, a recommendation worth hearing
 before the person moves on to something else. Leave the decision
 with the person; this phrase asks a question, it does not answer itself.
 
+**This is the person's word to a session, not the only way one is
+archived.** Under [coordinator-setup](coordinator-setup.md), a one-task
+session is archived by whoever tasked it once its work is done, and each
+change of seat sweeps for the rest, with no "Archive" from the person;
+what that practice leaves to the person comes back here.
+
 ## Why
 The bare word `"Archive"` already means act now, no recap -- that is
 useful precisely because it removes a question. This phrase is the opposite

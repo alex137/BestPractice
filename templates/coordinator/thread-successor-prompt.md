@@ -65,5 +65,9 @@ Your first reply to <the person> is three lines: that you are the
 conversation thread <and the old one is closed>; what is waiting on them, from section 8,
 with the words that answer each, or that nothing is; and the page's link
 from section 1. Nothing else until they write. When they have written
-here, archive <predecessor's session address>.
+here, archive <predecessor's session address>. Then sweep: list
+every session of the arrangement, archive each that is done as the card
+says, and replace section 1's "The last sweep" line with what you archived
+and what you left open, and why. A refused archive is reported to <the
+person> with what it said; the menu or their settings are theirs.
 ```
