@@ -24,6 +24,15 @@ helper. Still to judge: whether the reading list in
 [thread-successor-prompt.md](../templates/coordinator/thread-successor-prompt.md)
 can name a shorter part of that section.
 
+**2026-12-03, the reading list shortened.** The thread prompt and the
+successor prompt now read one tool's output,
+`python3 tools/coordination_status.py --brief thread` (or `coordinator`),
+instead of the file's sections; on the starter file it comes to about
+1,400 tokens. The starter row is now 60,000, a declared choice: about
+30,000 tokens of the repository's own files measured here, plus the agent
+product's own prompt, which no session could read. The row is still
+unmeasured on a real first start, so this item stays open.
+
 ## How It Closes
 
 `status` becomes `done` when the starter row in [templates/coordinator/COORDINATION.md](../templates/coordinator/COORDINATION.md) carries a figure read from a real first turn, with the date it was read.

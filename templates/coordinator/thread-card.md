@@ -1,7 +1,9 @@
 # What the Conversation Thread Needs
 
 This card is all a conversation thread reads of the arrangement, with the
-sections of the handover file its opening prompt names. It does not open
+first read `python3 tools/coordination_status.py --brief thread` prints
+from the handover file; a whole section, only when a case needs it, with
+`--section N`. It does not open
 the practice's own file, the introduction or the other starter files: those
 are for the session that sets the arrangement up.
 

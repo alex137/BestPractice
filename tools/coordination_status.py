@@ -28,10 +28,22 @@ session.
     python3 tools/coordination_status.py --own-size 131000 --first-turn
 
 --first-turn judges the conversation thread's FIRST turn, read at the start of its second (the record is
-empty until then). It sets the size against the Limits row "first turn is at most", half the thread's mark
-where the row is missing, and prints "**First turn:** ..."; past the figure the exit is 1 and the line says
+empty until then). It sets the size against the Limits row "first turn is at most", 60,000 where the row is
+missing, and prints "**First turn:** ..."; past the figure the exit is 1 and the line says
 what that means: the thread did setup or a move itself, or read more than its prompt names, and the person
-is told. A conversation thread starts from a finished handover file and reads named sections only.
+is told. A conversation thread starts from a finished handover file and reads its card and --brief only.
+
+    python3 tools/coordination_status.py --brief thread       # or --brief coordinator [--days 2]
+    python3 tools/coordination_status.py --section 4
+
+--brief prints the first read for a new seat, from the file as it stands: what waits on the person with the
+words that answer each, the addresses (each line of section 1 to its first sentence), the limits as values
+with their history column dropped and only the last day of spend, what only the person's word starts, the
+current state, the person's rules of the last --days days of entries copied whole and every older one named
+by its label, never summarized, the working calls of those days with the older ones counted, what landed
+since the person last wrote, and for the thread section 12's entries; for the coordinator the workers
+running and the reports instead. The window is reckoned from the newest date in each section, never the
+clock, so one file always gives one read. --section N prints section N whole, for the case that needs it.
 
     python3 tools/coordination_status.py --quiet 75
 
@@ -87,6 +99,7 @@ MOMENT = re.compile(r"\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2})?")
 SIZES = ("large", "medium", "small")
 OWN_MARK = r"thread hands itself over at"
 FIRST_TURN = r"first turn is at most"
+FIRST_TURN_MOST = 60000                                     # where the Limits table declares none: its starter value
 PAGE_CODE = re.compile(r'data-build="([0-9a-f]+)"')
 
 
@@ -119,7 +132,8 @@ def first_turn_line(read, most):
                 "so read it at the start of the second.", True)
     over = read > most
     return (f"**First turn:** {read:,} of {most:,} tokens declared for a first turn; "
-            + ("too much: this thread did setup or a move itself, or read more than its prompt names. Tell "
+            + ("too much: this thread did setup or a move itself, or read sections whole instead of its first "
+               "read (--brief thread), or read more than its prompt names. Tell "
                "the person in this reply, and have a session whose only job it is do what is left."
                if over else "as declared."), over)
 
@@ -336,6 +350,140 @@ def build_page(text, repository, as_of, base=None):
             f"handover file by a tool, never by hand; build {code}.</p></footer></body></html>\n", code)
 
 
+# ---- the first read: one digest for a named seat, the full sections on request (practice: coordinator-setup)
+NOT_LIFT_HEADING = re.compile(r"^#+\s*(?:\d+\.\s*)?limits that are not\b", re.I)
+NUMBERED = re.compile(r"^##\s+(\d+)\.\s")
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z*\"“])")
+ROLES = ("thread", "coordinator")
+RECENT_DAYS = 2
+
+
+def numbered(text, number):
+    """Section `number` in full, its subsections included, up to the next "## " heading; None when absent."""
+    out, inside = [], False
+    for line in text.splitlines():
+        found = NUMBERED.match(line)
+        if found or (inside and re.match(r"^##?\s", line)):
+            if inside:
+                break
+            inside = found and int(found.group(1)) == number
+        if inside:
+            out.append(line)
+    return "\n".join(out) if out else None
+
+
+def first_sentence(entry):
+    return SENTENCE_END.split(entry, 1)[0]
+
+
+def values(limits):
+    """Each table under Limits as (label, value) lines, the history column dropped; of the spend table only
+    the last day. A placeholder value stays visible, so an unfilled limit is never read as none."""
+    out = []
+    for chunk in re.split(r"\n\s*\n", limits or ""):
+        rows = [check.cells(l) for l in chunk.splitlines() if l.lstrip().startswith("|")]
+        if len(rows) < 3:
+            continue
+        head, body = rows[0], rows[2:]
+        if head and head[0].lower() == "day":
+            out += [" / ".join(f"{h}: {v}" for h, v in zip(head, body[-1]) if v)]
+            continue
+        out += [f"{r[0]}: {r[1]}" for r in body if len(r) > 1]
+    return out
+
+
+def dated(entry):
+    found = MOMENT.search(entry)
+    return found.group()[:10] if found else None
+
+
+def recent(items, days):
+    """(the entries dated within `days` of the newest date among them, or undated; the older ones). Reckoned
+    from the file's own newest date, never the clock, so the same file always gives the same digest."""
+    import datetime
+    dates = [d for d in map(dated, items) if d]
+    if not dates:
+        return list(items), []
+    floor = (datetime.date.fromisoformat(max(dates)) - datetime.timedelta(days=days - 1)).isoformat()
+    keep = [e for e in items if not dated(e) or dated(e) >= floor]
+    return keep, [e for e in items if e not in keep]
+
+
+def label(entry):
+    head = re.match(r"\*\*(.+?)\*\*", entry)
+    return (head.group(1) if head else entry[:80]).strip(" .(")
+
+
+def brief(text, role, days=RECENT_DAYS):
+    """The first read for a seat: only what is in force now, each part read from the file as it stands.
+    The person's words are copied whole or not at all: a rule of theirs older than the window is named by
+    its label and its section, never summarized."""
+    out = [f"# First read for the {'conversation thread' if role == 'thread' else 'coordinator'}",
+           "Read from the handover file just now. Limits are its values as written: read them here again, "
+           "never from memory. A full section, when a case needs it: "
+           "`python3 tools/coordination_status.py --section N`."]
+
+    def part(title, lines, empty="none"):
+        out.append(f"\n## {title}")
+        out.extend(lines if lines else [empty])
+
+    if role == "coordinator":
+        state = (check.section(text, check.STATE_HEADING) or "").strip()
+        part("Current state (section 7)", [state] if state and not check.PLACEHOLDER.fullmatch(state) else [])
+    try:
+        waits = check.waiting_rows(text)
+    except LookupError:
+        waits = None
+    part("Open for the person (section 8)", ["- " + w[0] for w in waits or []],
+         "the file has no section 8: say so, and ask for a session to mend it" if waits is None
+         else "nothing waits on the person")
+    part("Addresses (section 1, first sentence of each)",
+         ["- " + first_sentence(e) for e in check.entries(check.section(text, WHO_HEADING))])
+    if role == "coordinator":
+        part("Workers running now (section 2)",
+             ["- " + " / ".join(f"{k}: {v}" for k, v in r.items() if v)
+              for r in table(check.section(text, check.RUNNING_HEADING))], "none")
+    part("Limits, values only (section 4)", ["- " + v for v in values(check.section(text, check.LIMITS_HEADING))])
+    part("Not the coordinator's to lift (section 6)",
+         ["- " + e for e in check.entries(check.section(text, NOT_LIFT_HEADING))])
+    if role == "thread":
+        state = (check.section(text, check.STATE_HEADING) or "").strip()
+        part("Current state (section 7)", [state] if state and not check.PLACEHOLDER.fullmatch(state) else [])
+    rules = check.entries(check.section(text, check.PERSON_HEADING))
+    keep, older = recent(rules, days)
+    part(f"The person's rules, last {days} days of entries, in their words (section 5)", ["- " + e for e in keep])
+    if older:
+        out.append(f"{len(older)} older rule(s) in force, by label only; read the entry in section 5 before "
+                   "acting on one: " + "; ".join(label(e) for e in older) + ".")
+    waiting = to_confirm(text)
+    if waiting:
+        out.append(f"{len(waiting)} paraphrased rule(s) wait for the person's confirmation (section 5); they "
+                   "bind as before: " + "; ".join(r for r, _ in waiting) + ".")
+    made = check.entries(check.section(text, check.CALLS_HEADING))
+    keep, older = recent(made, days)
+    part(f"Working calls, last {days} days (section 9)", ["- " + e for e in keep])
+    if older:
+        out.append(f"{len(older)} older call(s) stand, open to overruling; `--away` lists them with their "
+                   "overruling words.")
+    if role == "coordinator":
+        part("Worker reports (section 10)",
+             ["- " + " / ".join(v for v in r.values() if v) for r in table(check.section(text, check.REPORTS_HEADING))])
+    part("Landed since the person last wrote (section 11)",
+         ["- " + " / ".join(v for v in row if v) for row in landed(text, last_wrote(text))])
+    if role == "thread":
+        own = numbered(text, 12)
+        kept, inside = [], False
+        for line in (own or "").splitlines()[1:]:        # its entries and their headings, not the prose
+            inside = line.startswith(("- ", "###")) or (inside and line.startswith("  ") and bool(line.strip()))
+            if inside:
+                kept.append(line)
+        part("Your own section (12): its entries", kept)
+    else:
+        out.append("\nBefore your first landing: `--section 3`.")
+    body = "\n".join(out)
+    return body + f"\n\n(This read: about {round(len(body.split()) * 1.3):,} tokens, words x 1.3.)"
+
+
 def self_test():
     assert size_line(212000, 250000) == ("**Coordinator size:** 212,000 of 250,000 tokens; carry on.", False)
     assert size_line(316000, 250000)[0].endswith("hand over now.") and size_line(250000, 250000)[1]
@@ -410,6 +558,37 @@ def self_test():
     assert web_base("https://example.com/x/y", "b") is None and web_base(there, "HEAD") is None
     assert inline("[the note](notes/one.md)", there) == f'<a href="{there}notes/one.md">the note</a>'
     assert inline("[the note](notes/one.md)") == "the note (<code>notes/one.md</code>)"   # no base, no dead link
+    filled = (f"## 1. Who Talks to Whom\n- **The coordinator** is `s-co`, on branch `b`. It rewrites section 7.\n"
+              f"## 4. Limits\n| Limit | Value | Set by, and when |\n|---|---|---|\n"
+              "| Coordinator hands over at | 250,000 tokens | long history here |\n\n"
+              "| Day | Total |\n|---|---|\n| d1 | 3 |\n| d2 | 5 |\n"
+              "## 5. Standing Rules From the Person\n"
+              '- **Old rule (A, 2026-01-01:** "keep it old"**).** Follows.\n'
+              '- **New rule (A, 2026-01-05:** "keep it new"**).** Follows.\n'
+              "## 6. Limits That Are Not the Coordinator's to Lift\n- **Spending money** needs the person's word.\n"
+              "## 7. Current State, as of then\n\nOne worker runs.\n"
+              '## 8. Open for the Person\n- R1: which, since 2026-01-05; answer with "the first"\n'
+              "## 9. Working Calls, Open to Overruling\n"
+              '- **Early call (coordinator, 2026-01-01 10:00; small).** Open to overruling; overrule with "no".\n'
+              '- **Late call (coordinator, 2026-01-05 10:00; small).** Open to overruling; overrule with "no".\n'
+              "## 10. Worker Reports\n| Report | Session |\n|---|---|\n| R1 | s-w |\n"
+              "## 12. For the Conversation Thread\nProse the thread does not need.\n\n- **Kept:** this.\n"
+              "### What the Thread Itself Had Open\n- a held answer\n## 13. The Repository's Own\n- not yours\n")
+    told = brief(filled, "thread")
+    assert '"keep it new"' in told and '"keep it old"' not in told and "1 older rule(s)" in told
+    assert "Old rule" in told                              # an older rule is named, never dropped silently
+    assert "Late call" in told and "Early call" not in told and "1 older call(s)" in told
+    assert "250,000 tokens" in told and "long history" not in told and "d2" in told and "d1" not in told
+    assert "`s-co`, on branch `b`." in told and "rewrites section 7" not in told
+    assert "the first" in told and "Spending money" in told and "One worker runs." in told
+    assert "**Kept:** this." in told and "a held answer" in told and "Prose the" not in told
+    assert "not yours" not in told and "s-w" not in told   # 13 is the repository's; 10 is the coordinator's
+    run = brief(filled, "coordinator")
+    assert "s-w" in run and "a held answer" not in run and "--section 3" in run
+    assert run.index("Current state") < run.index("Open for the person")
+    assert '"keep it old"' in brief(filled, "thread", days=10)
+    assert numbered(filled, 12).count("\n") == 5 and "not yours" not in numbered(filled, 12)
+    assert numbered(filled, 13).endswith("- not yours") and numbered(filled, 14) is None
     assert inline("**[bold](https://example.com/b)**") == '<strong><a href="https://example.com/b">bold</a></strong>'
     linked = build_page(text.replace("R2: which of two", "R2: [which of two](notes/q.md)"), "a-repository",
                         "then", there)[0]
@@ -420,7 +599,8 @@ def self_test():
           "a rule recorded as a paraphrase is in no digest and on the page once, with its confirming words; a "
           "first turn past its declared figure is said to be too much, and a size of 0 is unread; the page shows what waits, "
           "what landed since and what runs, carries no script, and its build code moves with its content "
-          "and not with the clock")
+          "and not with the clock; the first read gives each seat its parts, the person's recent rules in "
+          "their words and older ones by label, limits as values, and a full section on request")
     return 0
 
 
@@ -436,6 +616,11 @@ def main(argv=None):
     parser.add_argument("--away", action="store_true", help="the working calls made since the person last wrote")
     parser.add_argument("--since", help='with --away: a moment other than the file\'s, as "YYYY-MM-DD HH:MM"')
     parser.add_argument("--page", metavar="OUT", help="write the one page of what needs the person to OUT")
+    parser.add_argument("--brief", choices=ROLES,
+                        help="the first read for a seat: what is in force now, each part from the file")
+    parser.add_argument("--days", type=int, default=RECENT_DAYS,
+                        help="with --brief: how many days of the person's rules and the calls are given whole")
+    parser.add_argument("--section", type=int, metavar="N", help="print section N of the file in full")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
     if args.self_test:
@@ -445,6 +630,13 @@ def main(argv=None):
     except OSError as err:
         print(f"coordination_status: could not read {args.file}: {err.strerror}", file=sys.stderr)
         return 2
+    if args.brief or args.section is not None:
+        found = brief(text, args.brief, max(1, args.days)) if args.brief else numbered(text, args.section)
+        if found is None:
+            print(f"coordination_status: no section {args.section} in {args.file}", file=sys.stderr)
+            return 2
+        print(found)
+        return 0
     worst = 0
     for given, label, name, line_for in ((args.size, r"hands over at", "--size", size_line),
                                          (args.own_size, OWN_MARK, "--own-size", own_size_line)):
@@ -461,7 +653,7 @@ def main(argv=None):
         print(line)
         worst = max(worst, int(over))
         if name == "--own-size" and args.first_turn:
-            line, over = first_turn_line(count, check.declared(text, FIRST_TURN, mark // 2))
+            line, over = first_turn_line(count, check.declared(text, FIRST_TURN, FIRST_TURN_MOST))
             print(line)
             worst = max(worst, int(over))
     if args.quiet is not None:
@@ -511,7 +703,7 @@ def main(argv=None):
               + ("changed since the page that was there, so the reply opens with its link"
                  if changed else "nothing on it changed, so the reply does not lead with it"))
     if args.size is None and args.own_size is None and args.quiet is None and not args.away and not args.page:
-        parser.error("say one of --size, --own-size, --quiet, --away or --page")
+        parser.error("say one of --size, --own-size, --quiet, --away, --page, --brief or --section")
     return worst
 
 
