@@ -45,6 +45,11 @@ generated copies of a folded change are rebuilt with
 `python3 tools/precedent_sync_views.py --repo .` before the drift check will
 pass.
 
+**Finished work does not wait for unfinished work.** When some of a set of
+changes is ready to go upstream and some is still being written, the ready
+part goes now and the rest follows on the same branch or a later one; a
+carry-up is never held so that everything travels together.
+
 ## Why
 Live coupling (submodules read at session start) breaks sessions
 exactly when orientation matters most, and makes capture ([capture-gate](capture-gate.md)) a
@@ -83,6 +88,10 @@ about six hours after a session rooted upstream had been created and
 accepted, so finished changes waited in the copy for a carry-up. Alex, the
 same day, as relayed by his conversation thread: "Write practice changes in
 BestPractice directly." The Rule now says so.
+
+**2026-12-02: carried up in two parts.** A carry-up began with the changes
+already written and took two later ones onto the same branch when they
+landed, instead of waiting for all of them.
 
 ## Install
 [INSTALL.md](https://github.com/alex137/BestPractice/blob/staging/INSTALL.md) is the full playbook;
