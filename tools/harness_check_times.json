@@ -2,6 +2,7 @@
  "about": "What each verify_harness check took, read by --as-ci to deal the suite into parts the same way on every machine. Regenerate with: python3 tools/verify_harness.py --as-ci --record-times --because '<why>'. A check missing here counts as default_seconds. green_full_run is when the last green --all --record-times run finished.",
  "measured": "2026-10-31, 4 cores, --as-ci",
  "default_seconds": 0.23,
+ "green_full_run": "2026-10-31T15:31:25-03:00",
  "seconds": {
   "check_a_brought_sets_spoken_trigger_reaches_the_session_at_start": 0.4,
   "check_a_changed_glob_needs_its_reason_looked_at": 0.9,
@@ -110,6 +111,7 @@
   "check_carry_check_never_counts_upstream_deletions": 2.4,
   "check_carry_check_never_invents_lost_content": 1.4,
   "check_catalogue_anchors": 0.6,
+  "check_catalogue_copy_carries_what_its_practices_ship": 0.1,
   "check_catalogue_copy_is_an_allowlist": 0.0,
   "check_catalogue_hook_runs_the_freshness_notice": 0.1,
   "check_caused_by_this_push_reads_advisory_findings": 0.0,
@@ -261,6 +263,7 @@
   "check_fresh_install_links_its_file_names": 1.1,
   "check_fresh_install_reaches_its_code_owner_practices": 8.7,
   "check_freshness_asks_an_address_for_a_set_declared_by_name": 0.4,
+  "check_freshness_compares_with_the_commit_update_vendors_takes": 0.3,
   "check_freshness_covers_every_declared_source": 0.9,
   "check_freshness_gate_fires": 1.6,
   "check_freshness_guard_checks_attached_repositories": 17.3,
@@ -962,6 +965,5 @@
   "check_worktree_resolves_sources_beside_its_main_checkout": 0.4,
   "check_worktree_snapshot_needs_no_git_identity": 0.2,
   "check_writing_checks_leave_a_declared_record_as_filed": 0.0
- },
- "green_full_run": "2026-10-31T15:31:25-03:00"
+ }
 }

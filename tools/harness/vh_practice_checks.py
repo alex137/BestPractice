@@ -5855,6 +5855,27 @@ def check_upstream_edits_need_an_answer():
                                             'detail': 'carried up later'}})
         cases.append(('"owed-upstream" with no link is named for the link',
                       any('needs the link' in f for f in ue.findings(repo)), ''))
+        # 2026-12-02: the route that needs read access only -- an open
+        # todo/ item naming the file, with a Prompt Please -- is a handover
+        # here as it is in upstream-fix; a closed one, or one that does not
+        # name the file, is not.
+        (repo / 'todo').mkdir(exist_ok=True)
+        item = repo / 'todo' / 'todo-2026-12-02-carry-y.md'
+        item.write_text('---\nstatus: open\n---\n## What\n\ntools/shipped_thing.py '
+                        'pins Y.\n\n## Prompt Please\n\n```\nCarry Y up.\n```\n',
+                        encoding='utf-8')
+        answers({'tools/shipped_thing.py': {'answer': 'owed-upstream',
+                                            'detail': 'todo/todo-2026-12-02-carry-y.md'}})
+        cases.append(('THE READ-ONLY ROUTE: "owed-upstream" naming an open item '
+                      'with a Prompt Please for the file is a handover',
+                      not any('shipped_thing' in f and 'owed-upstream' in f
+                              for f in ue.findings(repo)), str(ue.findings(repo))[:300]))
+        item.write_text(item.read_text(encoding='utf-8').replace('status: open',
+                                                                  'status: closed'),
+                        encoding='utf-8')
+        cases.append(('control: a closed item is no handover',
+                      any('needs the link' in f for f in ue.findings(repo)), ''))
+        item.unlink()
         answers({'tools/shipped_thing.py': {'answer': 'local-need',
                                             'detail': 'this repo pins Y'}})
         cases.append(('"local-need" with no quoted, dated approval is named for it',

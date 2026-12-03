@@ -864,10 +864,48 @@ def _copy_carries_tools(root=None):
                 and (own / 'checkin.py').is_file())
 
 
-def _in_copy(rel, carries_tools=None):
+def _shipped_by_practices(base):
+    """-> {copy-relative path} each practice in force in `base`/practices
+    declares under `ships:`; empty when `base` holds no practices.
+
+    WHY (2026-12-01, a consumer keeping its own engine). The copy leaves
+    tools/ at home once the consumer's tools/ holds the engine
+    (_copy_carries_tools), and two catalogue practices began shipping
+    tools/ files on 2026-11-30. The sync reads a shipped file from beside
+    the practice, which here is the copy, so the files were never there and
+    Update Vendors failed the update on them. A practice's declaration is
+    what delivers a file (practice: practice-carries-its-files), so the copy
+    carries what the declarations in that same tree name. Read per tree:
+    the tree being mirrored and the copy each answer for themselves, so a
+    file a practice starts shipping is added and one it stops shipping is
+    removed, by the same comparison as every other file."""
+    pdir = pathlib.Path(base) / 'practices'
+    if CODE_DIRS is not None or not pdir.is_dir():
+        return frozenset()
+    try:
+        import build_views as bv
+    except ImportError:
+        return frozenset()
+    out = set()
+    for f in sorted(pdir.glob('*.md')):
+        try:
+            fm, _sections = bv.sp._read_practice_file(f)
+            if not bv.is_in_force(fm):
+                continue
+            declared = bv.ships_paths(fm)
+        except (ValueError, OSError):
+            continue            # the source's own push check refuses it
+        out |= {pathlib.PurePosixPath(d).as_posix() for d in declared
+                if not bv.ship_path_problem(d)}
+    return frozenset(out)
+
+
+def _in_copy(rel, carries_tools=None, shipped=()):
     """True when repo-relative path `rel` belongs in the catalogue copy.
     `carries_tools` answers _copy_carries_tools() for a repo other than
     this one (very_deep_check.py asks it of each consumer it reads).
+    `shipped` is what the tree's practices declare under `ships:`
+    (_shipped_by_practices): each is carried, whatever the rules below say.
 
     A shared set's mirror (CODE_DIRS set by _bind_source) is its declared
     code folders, not universal's catalogue, so VENDORING_RULES do not
@@ -881,6 +919,8 @@ def _in_copy(rel, carries_tools=None):
             return False
         return any(rel.as_posix() == d or rel.as_posix().startswith(d + '/')
                    for d in CODE_DIRS)
+    if rel.as_posix() in shipped:
+        return True
     rule = vendoring_rule(rel)
     if rule is None or not rule[1]:
         return False
@@ -1043,6 +1083,7 @@ def not_vendored_share(base=None):
     base = pathlib.Path(base or ROOT)
     total = excluded = 0
     excluded_bytes = 0
+    shipped = _shipped_by_practices(base)
     for p in base.rglob('*'):
         if not p.is_file() or '.git' in p.parts or '__pycache__' in p.parts:
             continue
@@ -1050,7 +1091,7 @@ def not_vendored_share(base=None):
             continue
         total += 1
         rel = p.relative_to(base)
-        if not _in_copy(rel):
+        if not _in_copy(rel, shipped=shipped):
             excluded += 1
             try:
                 excluded_bytes += p.stat().st_size
@@ -1084,10 +1125,11 @@ def _files(base):
     # diverged from main's with its own fixes and never picked this one up;
     # see AGENTS.md's gotchas section on re-checking main for drift before
     # phase 5.)
+    shipped = _shipped_by_practices(base)
     files = {p.relative_to(base) for p in base.rglob('*')
              if p.is_file() and '.git' not in p.parts
              and '__pycache__' not in p.parts
-             and _in_copy(p.relative_to(base))
+             and _in_copy(p.relative_to(base), shipped=shipped)
              and p.suffix not in ('.pyc', '.pyo')}
     if CODE_DIRS is not None:
         # A shared set's mirror is its declared code directories and nothing
@@ -1991,11 +2033,14 @@ def _drop_what_the_copy_no_longer_carries(clone, src):
     if not UPSTREAM.is_dir():
         return [], []
     recorded = _manifest().get('upstream', {}).get('commit')
+    # What the copy's own practices ship stays for _diff() to judge against
+    # the tree being mirrored, like any other carried file.
+    shipped = _shipped_by_practices(UPSTREAM)
     stale = sorted(p for p in UPSTREAM.rglob('*')
                    if p.is_file() and '.git' not in p.parts
                    and '__pycache__' not in p.parts
                    and p.suffix not in ('.pyc', '.pyo')
-                   and not _in_copy(p.relative_to(UPSTREAM)))
+                   and not _in_copy(p.relative_to(UPSTREAM), shipped=shipped))
     if not stale:
         _drop_manifest_entries(_missing_mirrored_entries())
         return [], []
