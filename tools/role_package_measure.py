@@ -26,7 +26,7 @@ GROUPS = {
     "spoken-record": {"park-it", "weak-yes", "todo-reminder", "decision-strength"},
     # How a reply to the person is laid out, and the closing section's hard requirements.
     "reply-to-person": {"show-what-you-point-at", "branch-delete-links", "fence-block-for-paste",
-                        "disclose-landing", "inner-workings-for-code-owners", "rule-links",
+                        "disclose-landing", "inner-workings-for-code-owners",
                         "declared-default-is-applied", "reply-links-files", "declared-pronouns",
                         "undeclared-reader-is-not-technical", "the-boildown", "#The", "#Every", "#A", "#Moments"},
     # Creating sessions.
@@ -72,8 +72,11 @@ def gate_parts(text):
     """{slug or '#Heading-word': tokens} for each '### ' block the reply gate prints."""
     out = {}
     for block in re.split(r"\n(?=### )", text)[1:]:
-        head = re.match(r"### (\S+)", block).group(1)
+        found = re.match(r"### (\S+)(?: \((\S+)\))?", block)
+        head, source = found.group(1), found.group(2)
         key = head if re.fullmatch(r"[a-z0-9-]+", head) else "#" + head
+        if source and source != "universal":
+            key = "set:" + key                             # a set's rule is grouped by the set, never here
         out[key] = out.get(key, 0) + tokens(block)
     return out
 
@@ -89,7 +92,9 @@ def index_parts(agents):
 
 def measure(agents, practices, gate):
     parts = gate_parts(gate)
-    unclassified = sorted(k for k in parts if not any(k in g for g in GROUPS.values()))
+    unclassified = sorted(k for k in parts if not k.startswith("set:")
+                          and not any(k in g for g in GROUPS.values()))
+    from_sets = sum(v for k, v in parts.items() if k.startswith("set:"))
     outside, entries, spoken = index_parts(agents)
     building = sum(v for k, v in entries.items() if k in BUILDING)
     whole = tokens(agents)                                 # the "When ...:" lines stay in every package
@@ -97,6 +102,7 @@ def measure(agents, practices, gate):
     for role in ROLES:
         pack = PACKAGES[role]
         reply = sum(v for k, v in parts.items() if any(k in GROUPS[g] for g in pack["reply"]))
+        reply += from_sets if pack["reply"] == set(GROUPS) else 0   # a set's rules: full set until it groups them
         block = whole - (0 if pack["spoken_index"] else spoken) - (0 if pack["building_index"] else building)
         rows.append((role, block, tokens(practices), reply, block + tokens(practices) + reply))
     return rows, unclassified

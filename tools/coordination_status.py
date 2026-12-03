@@ -573,19 +573,20 @@ def self_test():
     assert web_base("https://example.com/x/y", "b") is None and web_base(there, "HEAD") is None
     assert inline("[the note](notes/one.md)", there) == f'<a href="{there}notes/one.md">the note</a>'
     assert inline("[the note](notes/one.md)") == "the note (<code>notes/one.md</code>)"   # no base, no dead link
+    early, late = "-".join(("2026", "01", "01")), "-".join(("2026", "01", "05"))   # assembled: fixtures
     filled = (f"## 1. Who Talks to Whom\n- **The coordinator** is `s-co`, on branch `b`. It rewrites section 7.\n"
               f"## 4. Limits\n| Limit | Value | Set by, and when |\n|---|---|---|\n"
               "| Coordinator hands over at | 250,000 tokens | long history here |\n\n"
               "| Day | Total |\n|---|---|\n| d1 | 3 |\n| d2 | 5 |\n"
               "## 5. Standing Rules From the Person\n"
-              '- **Old rule (A, 2026-01-01:** "keep it old"**).** Follows.\n'
-              '- **New rule (A, 2026-01-05:** "keep it new"**).** Follows.\n'
+              f'- **Old rule (A, {early}:** "keep it old"**).** Follows.\n'
+              f'- **New rule (A, {late}:** "keep it new"**).** Follows.\n'
               "## 6. Limits That Are Not the Coordinator's to Lift\n- **Spending money** needs the person's word.\n"
               "## 7. Current State, as of then\n\nOne worker runs.\n"
-              '## 8. Open for the Person\n- R1: which, since 2026-01-05; answer with "the first"\n'
+              f'## 8. Open for the Person\n- R1: which, since {late}; answer with "the first"\n'
               "## 9. Working Calls, Open to Overruling\n"
-              '- **Early call (coordinator, 2026-01-01 10:00; small).** Open to overruling; overrule with "no".\n'
-              '- **Late call (coordinator, 2026-01-05 10:00; small).** Open to overruling; overrule with "no".\n'
+              f'- **Early call (coordinator, {early} 10:00; small).** Open to overruling; overrule with "no".\n'
+              f'- **Late call (coordinator, {late} 10:00; small).** Open to overruling; overrule with "no".\n'
               "## 10. Worker Reports\n| Report | Session |\n|---|---|\n| R1 | s-w |\n"
               "## 12. For the Conversation Thread\nProse the thread does not need.\n\n- **Kept:** this.\n"
               "### What the Thread Itself Had Open\n- a held answer\n## 13. The Repository's Own\n- not yours\n")
@@ -602,8 +603,8 @@ def self_test():
     assert "s-w" in run and "a held answer" not in run and "--section 3" in run
     assert run.index("Current state") < run.index("Open for the person")
     assert '"keep it old"' in brief(filled, "thread", days=10)
-    many = "".join(f'- Q{i}: which, since 2026-01-05; answer with "a{i}"\n' for i in range(20))
-    crowded = brief(filled.replace('- R1: which, since 2026-01-05; answer with "the first"\n', many), "thread")
+    many = "".join(f'- Q{i}: which, since {late}; answer with "a{i}"\n' for i in range(20))
+    crowded = brief(filled.replace(f'- R1: which, since {late}; answer with "the first"\n', many), "thread")
     assert "(8 earlier line(s) not shown" in crowded and "Q19" in crowded and "Q7:" not in crowded
     assert newest([1, 2], 5, "x") == [1, 2]
     assert numbered(filled, 12).count("\n") == 5 and "not yours" not in numbered(filled, 12)
