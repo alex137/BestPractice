@@ -323,8 +323,8 @@ if we remove a supporting set repo then it's okay to allocate its tokens to
 the new repo etc)."* The budget went back to 700, the check now reads it,
 and an offset is recorded with what it freed. Strength: decided.
 
-**A set the person asked for, 2026-11-20.** A consumer installed the
-patent practice set at its owner's request. The set declared no
+**A set the person asked for, 2026-11-20.** A consumer installed a
+shared practice set at its owner's request. The set declared no
 `occasion_share_tokens`, so it counted at its measured size, about 480
 tokens; the consumer's derived occasion cap rose by that much, past the
 baseline in `approved_budgets`, and `budget-within-approval` refused the

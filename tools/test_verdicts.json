@@ -5962,6 +5962,15 @@
       "leads": [],
       "importance": "high"
     },
+    "check_freshness_compares_with_the_commit_update_vendors_takes": {
+      "verdict": "keep",
+      "why": "Session start compares a vendored engine with the commit Update Vendors would take, so a failed tip on main is not a BEHIND notice no run can clear.",
+      "date": "2026-12-02",
+      "by": "agent",
+      "seconds": 0.3,
+      "leads": [],
+      "importance": "high"
+    },
     "check_freshness_reads_a_private_source_through_its_clone": {
       "verdict": "keep",
       "why": "Freshness reports a private source current or behind through its clone's own credential helper rather than NOT VERIFIED.",
@@ -6832,6 +6841,15 @@
       "date": "2026-10-31",
       "by": "agent",
       "seconds": 0.0,
+      "leads": [],
+      "importance": "high"
+    },
+    "check_catalogue_copy_carries_what_its_practices_ship": {
+      "verdict": "keep",
+      "why": "A consumer keeping its own engine still receives the tools/ files a catalogue practice ships; without it Update Vendors fails on them as not delivered.",
+      "date": "2026-12-02",
+      "by": "agent",
+      "seconds": 0.1,
       "leads": [],
       "importance": "high"
     },

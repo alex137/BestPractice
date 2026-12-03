@@ -851,6 +851,49 @@ def _engine_detail(root, row, tip, out):
               f'the superseded shape.', file=out)
 
 
+# How far back on main's first-parent line the newest passed commit is
+# looked for: Update Vendors' own window (precedent_update.GREEN_WINDOW).
+_GREEN_WINDOW = 10
+
+
+def newest_passed(root, url, branch, tip):
+    """-> the newest commit on `branch`'s first-parent line from `tip` whose
+    tree main's GitHub test marked as passed, when that is not `tip` itself;
+    None when `tip` passed, when `branch` is not main, or when no clone of
+    `url` beside this repository can say.
+
+    WHY (2026-12-02, two consumers). Update Vendors takes the newest main
+    commit whose test passed (precedent_update.source_commit). Main's tip
+    had failed its test, so the update took the commit before it and said
+    DONE, and session start went on printing ENGINE BEHIND UPSTREAM against
+    the tip: a notice no run could clear. Markers only (one ls-remote, no
+    API call): a commit whose marker is missing counts as not passed, so
+    the answer can only err toward BEHIND, never toward current."""
+    import precedent_branches as pb
+    if branch != pb.MAIN or not tip:
+        return None
+    clone = _source_clone(root, None, url)
+    if clone is None:
+        return None
+    try:
+        passed = pb.passed_markers(clone)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if not passed:
+        return None
+    rc, out = _git('rev-list', '--first-parent', f'--max-count={_GREEN_WINDOW}',
+                   '--format=%T', tip, cwd=clone)
+    if rc != 0 or not out:
+        return None
+    lines = [l.strip() for l in out.splitlines() if l.strip()]
+    pairs = [(lines[i].split()[-1], lines[i + 1])
+             for i in range(0, len(lines) - 1, 2) if lines[i].startswith('commit ')]
+    for n, (sha, tree) in enumerate(pairs):
+        if tree in passed:
+            return sha if n else None
+    return None
+
+
 def report(root='.', with_files=False, quiet=False, out=sys.stdout):
     """One row per way a declared source is reached. Returns 0 always."""
     rows = collect_targets(root)
@@ -925,6 +968,15 @@ def report(root='.', with_files=False, quiet=False, out=sys.stdout):
             if not quiet:
                 print(f"freshness: current -- {row['label']} matches "
                       f"{row['branch']} at {row['recorded'][:12]}", file=out)
+            continue
+        if row['kind'] in ('engine', 'vendored') and \
+                newest_passed(root, row['url'], row['branch'], tip) == row['recorded']:
+            current += 1
+            if not quiet:
+                print(f"freshness: current as Update Vendors takes it -- "
+                      f"{row['label']} has {row['recorded'][:12]}, the newest "
+                      f"{row['branch']} commit whose GitHub test passed; "
+                      f"{tip[:12]} after it has not passed", file=out)
             continue
         if row.get('hold'):
             current += 1

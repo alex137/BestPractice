@@ -48,13 +48,18 @@ is documented, and not that a session may run it for itself.
 | Publish a private page at a stable address | not confirmed; `/export` writes a file | not confirmed; `/chat share` writes a file | not confirmed; `grok export` writes a file |
 | Run a check at the end of each reply | a `Stop` hook that can hold the turn ([PARALLELS.md](https://github.com/alex137/BestPractice/blob/staging/templates/harness/PARALLELS.md), read 2026-09-28); the reply check itself is not ported | `AfterAgent` fires once a turn, is handed the final text and can reject it; the reply check itself is not ported | a `Stop` event fires when a turn ends; that it can hold the turn is not confirmed |
 
-The pages, each read 2026-12-01: for Codex, the
-[command reference](https://learn.chatgpt.com/docs/developer-commands?surface=cli);
-for Gemini CLI, its [command reference](https://geminicli.com/docs/reference/commands),
-[session management](https://geminicli.com/docs/cli/session-management) and
-[hooks reference](https://geminicli.com/docs/hooks/reference.md); for Grok
-Build, its [command reference](https://docs.grok.com/build/cli/reference.md)
-and [hooks page](https://docs.grok.com/build/features/hooks.md). The Gemini
+The pages, each read 2026-12-01, with the archive's nearest copy where it
+had one (each older than the reading, so the live page is what was read):
+
+- Codex: the [command reference](https://learn.chatgpt.com/docs/developer-commands?surface=cli) ([archived 2026-11-30](https://web.archive.org/web/20261130055128/https://learn.chatgpt.com/docs/developer-commands?surface=cli)).
+- Gemini CLI: its [command reference](https://geminicli.com/docs/reference/commands) ([archived 2026-10-28](https://web.archive.org/web/20261028111143/https://geminicli.com/docs/reference/commands/)),
+  [session management](https://geminicli.com/docs/cli/session-management) ([archived 2026-11-02](https://web.archive.org/web/20261102101751/https://geminicli.com/docs/cli/session-management/))
+  and [hooks reference](https://geminicli.com/docs/hooks/reference.md) (read again 2026-12-02; archive: pending).
+- Grok Build: its [command reference](https://docs.grok.com/build/cli/reference.md) (read again 2026-12-02; archive: pending)
+  and [hooks page](https://docs.grok.com/build/features/hooks.md) (read again 2026-12-02; archive: pending).
+
+The three marked pending have no archived copy; each was read again at
+its own address on 2026-12-02. The Gemini
 CLI command reference carried a notice that day that the product "was
 replaced by Antigravity CLI on June 18th, 2026" for its unpaid tier and
 Google One users. The successor's pages were not read, so every Gemini CLI

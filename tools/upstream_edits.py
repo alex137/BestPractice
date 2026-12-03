@@ -115,6 +115,15 @@ def edited(root=ROOT):
     return found
 
 
+def _handed_over(root, detail, rel):
+    """doc_lint.handoff_reference_holds, or a URL where doc_lint is absent."""
+    try:
+        import doc_lint
+    except ImportError:
+        return bool(_URL_RE.search(detail))
+    return doc_lint.handoff_reference_holds(root, detail, names=(rel,))
+
+
 def registry(root=ROOT):
     """-> ({path: entry}, [problem]) from precedent.json."""
     data = _read_json(pathlib.Path(root) / 'precedent.json').get(REGISTRY_KEY)
@@ -130,10 +139,13 @@ def registry(root=ROOT):
                             f'"answer" of {" or ".join(ANSWERS)}')
             continue
         detail = str(e.get('detail') or '')
-        if e['answer'] == 'owed-upstream' and not _URL_RE.search(detail):
+        if e['answer'] == 'owed-upstream' and not _handed_over(root, detail, rel):
             problems.append(f'{rel}: "owed-upstream" needs the link to the '
                             f'pull request or issue that carries it up, in '
-                            f'"detail"')
+                            f'"detail" -- or there the path of an open todo/ '
+                            f'item naming {rel} with a `## Prompt Please` '
+                            f'block for it, the route that needs read access '
+                            f'only')
             continue
         if e['answer'] == 'local-need':
             approved = str(e.get('approved') or '')
