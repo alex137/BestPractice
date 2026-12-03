@@ -48,6 +48,10 @@ answer often inverts the original one rather than adjusting it.
    moving between two things you separated is a strong signal you separated something
    that was whole.
 
+**Before saying two things are the same, see both.** "Same layout as X" is
+written only by a session that has read X; "the same shape" is not "the
+same format", and where only one side was read, the sentence says which.
+
 ## Why
 **Why it evades the usual checks.** Every downstream number can be internally correct.
 The arithmetic reconciles, the units balance, the assertions pass — because the error
@@ -70,6 +74,11 @@ adversarial pass verifies claims against sources, and the invented option
 has no source to contradict it. Only going back to the primary architecture
 catches it, which is why the rule names that step specifically instead of
 saying "check your assumptions".
+
+**2026-12-02: a layout called the same, unread.** A proposal called one
+repository's cache the same layout as another's; nobody had read the
+second. Read later, it kept its entries flat with a tool-written index,
+where the proposal described a folder per store with a generated view.
 
 ## Install
 **Related:** [variant-re-derives](variant-re-derives.md) (a variant re-derives what it inherits) is the sibling

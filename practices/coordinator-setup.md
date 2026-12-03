@@ -17,7 +17,7 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-11-30"
-approved_by: "Alex, 2026-11-30: \"I like the interface coordinator architecture we have here? is that in best practice?\", then, to the proposal to write it in, \"Yes, write the coordinator setup and registry shape into BestPractice\"; the open-for-the-person guard the same day: \"fix the bestpractice on this inferface and orchestrator pattern to prevent this in the future when others use this pattern?\"; the introduction and the gathering of existing threads the same day: \"Yes, add the introduction and the adopt step.\"; five additions the same day (a question line a check can read, one waiting list across repositories, a spend line, a thread that batches and checks, two decision lists), asked for with \"Any other suggestions here to make this really great?\" and released with \"Yes, add all five suggestions.\"; Alex, 2026-12-01, one repository only (decided) and seven changes proposed to him (assented), with the page: \"what's waiting for me should only be the repo in which it is working. I don't want cross-repo contamination. Yes, I like your ideas here too. Do you want to have it maintain an artifact of all the things I should be paying attention to so I don't have to read through a blizzard of messages that accumulate overnight or is that too much overhead?\"; then, the same morning, as relayed by the conversation thread (decided): \"The page should be on by default.\"; Alex, 2026-12-01, the conversation thread handing itself over (decided): \"Can we make starting a fresh thread automatic when its context gets too long as part of the bestpractice?\" and \"I'd like it so when we start our new thread, its behavior is governed by the BestPractice version so we have the easiest to compare way to see whether all these improvements really worked properly.\"; the rented machine's limits and the refusal rule came in the same task, released by those words and not named in them (assented); a rented machine's limits read from the provider, Alex, 2026-12-01, of Amazon Web Services (AWS): \"Rented machine limits seem like something you get from AWS?\" (decided); Alex, 2026-12-01, after the first hand-off onto the practice as written, to the new conversation thread: \"Sounds like this handoff failed in a big way. Can you communicate back to thread that did this handoff to fix so we maybe it works when we try again?\"; the mends that followed (setup never done by a conversation thread, the seat never empty, moving an existing arrangement, the paraphrased rules to confirm) were that thread's findings, relayed, released by those words and not named in them (assented); the model each seat runs on, Alex, 2026-12-01: \"you should pick the model that makes sense for each task.  Assuming we were not optimizing for cost.  Would it be better for the coordiator to be opus of fable.  Can we have a practice of picking the right model for each thread?\" (decided, for a declared model per seat; the tiers in the starter table, the next-one-down rule and the first-message check are the conversation thread's proposal, assented), and the same day: \"And then new models are available you should update the table.\" (decided)"
+approved_by: "Alex, 2026-11-30: \"I like the interface coordinator architecture we have here? is that in best practice?\", then, to the proposal to write it in, \"Yes, write the coordinator setup and registry shape into BestPractice\"; the open-for-the-person guard the same day: \"fix the bestpractice on this inferface and orchestrator pattern to prevent this in the future when others use this pattern?\"; the introduction and the gathering of existing threads the same day: \"Yes, add the introduction and the adopt step.\"; five additions the same day (a question line a check can read, one waiting list across repositories, a spend line, a thread that batches and checks, two decision lists), asked for with \"Any other suggestions here to make this really great?\" and released with \"Yes, add all five suggestions.\"; Alex, 2026-12-01, one repository only (decided) and seven changes proposed to him (assented), with the page: \"what's waiting for me should only be the repo in which it is working. I don't want cross-repo contamination. Yes, I like your ideas here too. Do you want to have it maintain an artifact of all the things I should be paying attention to so I don't have to read through a blizzard of messages that accumulate overnight or is that too much overhead?\"; then, the same morning, as relayed by the conversation thread (decided): \"The page should be on by default.\"; Alex, 2026-12-01, the conversation thread handing itself over (decided): \"Can we make starting a fresh thread automatic when its context gets too long as part of the bestpractice?\" and \"I'd like it so when we start our new thread, its behavior is governed by the BestPractice version so we have the easiest to compare way to see whether all these improvements really worked properly.\"; the rented machine's limits and the refusal rule came in the same task, released by those words and not named in them (assented); a rented machine's limits read from the provider, Alex, 2026-12-01, of Amazon Web Services (AWS): \"Rented machine limits seem like something you get from AWS?\" (decided); Alex, 2026-12-01, after the first hand-off onto the practice as written, to the new conversation thread: \"Sounds like this handoff failed in a big way. Can you communicate back to thread that did this handoff to fix so we maybe it works when we try again?\"; the mends that followed (setup never done by a conversation thread, the seat never empty, moving an existing arrangement, the paraphrased rules to confirm) were that thread's findings, relayed, released by those words and not named in them (assented); the model each seat runs on, Alex, 2026-12-01: \"you should pick the model that makes sense for each task.  Assuming we were not optimizing for cost.  Would it be better for the coordiator to be opus of fable.  Can we have a practice of picking the right model for each thread?\" (decided, for a declared model per seat; the tiers in the starter table, the next-one-down rule and the first-message check are the conversation thread's proposal, assented), and the same day: \"And then new models are available you should update the table.\" (decided); the starter hand-over mark of 750,000 tokens for both the coordinator and the conversation thread, Alex, 2026-12-02 (decided): \"750k works.\" and, of the mark and the slimming of the seats, \"Both should get to BestPractice\""
 strength:    assented
 ---
 ## Rule
@@ -231,7 +231,10 @@ land", the one file the verdict names, to decide whether the work goes back
 to the worker or the question goes up to the person. It reads no diff, no
 log and no transcript, and it runs no merge. A reader's verdict is a
 session's judgment, so a coordinator that doubts one starts a second reader;
-it does not open the branch.
+it does not open the branch. **A verdict that comes back inside a minute
+carries little weight.** The coordinator reads how long the reader ran from
+its session record and writes that beside the verdict when it is short; what
+the verdict is then worth is the conversation thread's to judge.
 
 **Open for the person: one list, and three things that cannot happen
 without it.** A worker never ends on a question in its own window, which the
@@ -424,6 +427,17 @@ archives it once the person has written in the new thread, never before,
 so the person is not left holding a link to nothing. "Start a fresh thread"
 runs the same four steps at any size.
 
+**Before a conversation thread ends, what it learned is reviewed for the
+practice set.** Before it hands itself over or is
+archived, and early enough to finish before its mark, the thread has the
+coordinator start a one-task worker that writes the review from the
+repository's files and never from a transcript: each lesson in a line, what
+happened with its commit or session, the rule it argues for, and where
+upstream it would live. The generic ones are proposed to the practice set
+by the export route ([practice-export-loop](practice-export-loop.md)), each
+as its own small change so it can be taken or left. "Early enough" moves
+with the mark; the Story has the first thread's reading of it.
+
 **What cannot be automatic.** The person has to open the new thread; no
 session can move their window, and until they do, the new thread waits. A
 session reads its size only when it takes a turn, so a thread nobody writes
@@ -542,6 +556,15 @@ run, and a rented machine, start only on the person's words, quoted with
 their date in the handover file's standing rules; a release names one run and
 releases no other. A session that will rent a machine is created by the
 conversation thread, the session the word came to, never by the coordinator.
+**So is a session that writes in another repository:** the conversation
+thread creates it on the person's word for it, rooted in that repository
+from the outset, with one task and its own branch there, and the
+coordinator never creates one on its own, because the product has refused
+such creations from the coordinator and accepted them from the seat the
+person talks to; why it draws the line there is not known. **A rule made in
+answer to a refusal records exactly what was refused** -- which seat, which
+repository, read or write -- **and is read again the first time a route past
+it succeeds**, so it does not outlive the refusal it answers.
 
 **A rented machine's limits are read from the provider, not remembered.**
 Before any machine starts, the session that will rent it reads the
@@ -582,8 +605,9 @@ and no session asks another to disable, skip or go around one
 ([reach-or-ask](reach-or-ask.md)). In an arrangement where sessions task
 sessions, the shortest way past a refusal is to hand the refused step to a
 session with different permissions; only the conversation thread creating a
-machine-renting session, on the person's quoted word, is that kind of
-handing-on, and it is written down above.
+machine-renting session, or a session that writes in another repository, on
+the person's quoted word, is that kind of handing-on, and both are written
+down above.
 
 **Every task carries two ceilings, hours and spend, and the coordinator
 reads the spend.** A worker cannot see its own cost. The coordinator reads
@@ -616,9 +640,15 @@ size, the quiet after which a coordinator is replaced, the state's word
 count, the time away that earns a digest, the number of paper workers, the
 report's length and the default ceilings sit in the handover file's Limits
 section, each with who set it and
-when. The starter file carries the values the first project ran on, as of
-2026-11-30: a handover at 250,000 tokens of context, two paper workers, 150
-words. A handover size depends on the model and its prices, so it is the
+when. The starter file carries the values the first project ran on: a
+handover at 750,000 tokens of context for the coordinator and the same for
+the conversation thread, two paper workers
+and 150 words (as of 2026-11-30). A mark of a million does not work on a
+window of 1,000,000 tokens: by a reading of the sessions' own records,
+automatic summarizing starts at about 784,000 tokens of that window (as of
+2026-12-02, read from session records; verify it on the model in use), so a
+session would be summarized before it reached its mark and lose what it held.
+A handover size depends on the model, its window and its prices, so it is the
 first one to re-read ([volatile-rules-carry-dates](volatile-rules-carry-dates.md)).
 
 **The handover file is the coordinator's memory, and nothing else is**
@@ -632,6 +662,32 @@ what has landed since the person last wrote; and what a fresh conversation
 thread needs that has no other home. A call
 the conversation thread or the coordinator made sits in its own section,
 never among the person's, so nobody later writes that the person decided it.
+
+**Finished rows leave the handover file as the coordinator goes, not at a
+clean-up.** A successor reads the file whole, so every closed row is paid
+for at each opening and again on every wake. When a worker's work has
+landed or been overtaken and its question is answered, its rows in the
+workers table and the reports table move to a dated record beside the
+file: moved, never deleted, in a commit that touches nothing else, after
+the open check passes. It is a habit at each landing, because a single
+clean-up does not hold. **A report's row is written by a script from
+arguments** wherever the repository has one, because an edit carries the
+old text and the new through the coordinator's context. The vendored
+engine tools ship no such script yet (as of 2026-12-02), though a repository
+may keep one of its own; and the engine's open check reads the reports
+table, so it must learn to read the dated record before closed report rows
+can leave. Until the repository has such a script, a report goes in with
+the shortest edit that adds its row, never by rewriting long lines in the
+coordinator's own context.
+
+**What the slimming does not reach.** The system prompt, the tool
+definitions and the first turn's own work are in no file, and moving rows
+leaves them untouched; how much of a real opening the moving saves is
+unknown until an opening is read from a session record.
+
+**Where readers merge the handover file's branch into a landing, the file
+is checked at the landing's own tier before every push of it,** not only by
+the light check. Quoting a worker's report does not exempt its words.
 
 **Moving an arrangement the repository already runs.** A repository that
 has coordinated its sessions in its own way has a record already, often a
@@ -705,18 +761,30 @@ runs the arrangement,** as a set of files and a person who carries
 messages. The arrangement has been run on one product, Claude Code in its
 cloud sessions, and on no other.
 
-**The starter numbers are one model's.** The 250,000-token size marks, the
+**The starter numbers are one model's.** The 750,000-token size marks, the
 60 minutes of quiet and the worked costs in the introduction were measured
 on the one product above, on the model the first project ran on and at its
-prices: the size marks as of 2026-11-30, the quiet time and the costs as of
+prices: the size marks as of 2026-12-02, the quiet time and the costs as of
 2026-12-01. The size marks follow from what
-that model charges to re-read a long history. The quiet time follows from
+that model charges to re-read a long history, and stay below the point where
+its window starts summarizing automatically (about 784,000 of 1,000,000
+tokens as of 2026-12-02, read from session records). The quiet time follows from
 how long that product keeps a session's context ready. Neither carries to
 another model. On any other product or model the setup's questions ask the
 person for these, with the spend ceilings, and write each with who set it
 and when. Where the person has no figure yet, the row says "not set" and
 the thread asks again after the first day's bill. The handover file's
 Limits section has a row for the product and for what is by hand on it.
+
+**A restart costs what the seat holds.** What a coordinator's restart costs
+follows its size, so a seat is replaced on its size mark or at a quiet
+moment, never on a count of restarts; and it keeps each restart cheap by
+reading the handover file's named sections only, never a long one whole.
+
+**Landings reach the person in batches.** Relaying each landing as it
+happens is the conversation thread's largest cost, so landings that come
+close together go to the person in one message, and the person may choose
+an hourly digest instead.
 
 ## Why
 A person working with many sessions ends up reading the traffic between
@@ -852,6 +920,45 @@ because a quiet coordinator is what a working one looks like. Nothing had
 named a model for any seat, so each inherited its parent's, and nothing
 checked that a new coordinator had ever spoken. The first-message check, the
 next-one-down rule and the table each close one of those.
+
+**2026-12-02, the first project's lessons review.** Alex, of the review
+before a thread ends (decided): "Let's also do a review of what we've
+learned here to add to BestPractice.  We should do that before the end of
+every interface thread session." and, a quarter of an hour later, "Before
+we run out of 750k tokens". The first thread to do it read "early enough"
+as started by 600,000 tokens against a mark of 750,000. The same day a
+reader's verdict of "holds" arrived about 40 seconds after the reader was
+created, from one turn of 37.8 seconds: long enough for the unit tests to
+run, thin for the full reading and the hand trials it listed; it was
+recorded as received, with that caution beside it. A coordinator's creation
+of a session rooted in another repository was refused and the same creation
+accepted from the conversation thread; two earlier refusals in the same
+three days had the same shape and were not about another repository, a
+session that would rent a machine and a worker for a step an earlier
+session had been refused. The handover file, measured that day, was 93% of
+what a fresh coordinator was told to read, 98 of its 122 report rows were
+closed with "none", and it had regrown from about 56,000 tokens to 99,000
+in a day after one clean-up; an edit to it averaged about 2,400 tokens a
+commit. Three landings were refused on wording the coordinator had written
+between full checks: an abbreviation with no long form, a phrase read as
+lineage, a quoted tool's word. The rows-leave rule, the script-written
+report row, the check before each push, the fast-verdict caution and the
+seat that creates a session in another repository each answer one of these.
+
+**2026-12-02, the same project: what slimming saves.** One coordinator's
+context grew from 180,000 to 546,000 tokens in 107 minutes, most of it, by
+that coordinator's own reading, its edits to the handover file; the
+shortest-edit rule answers that. Of an opening recorded at about 200,000
+tokens, about 107,000 were in files. That 200,000 was taken from one
+session's note and not read from a session record, which is why the share
+the moving saves is written as unknown.
+
+**2026-12-02, the same project.** What a coordinator's restart cost turned
+out to follow the seat's size, not how many times it had restarted, so the
+size mark and a quiet moment are what decide a replacement.
+
+**2026-12-02, the same project.** Relaying every landing to the person as it
+happened was found to be the conversation thread's main cost.
 
 ## Install
 The starter files arrive with the practice

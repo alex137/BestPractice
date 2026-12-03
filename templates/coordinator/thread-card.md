@@ -52,6 +52,11 @@ are for the session that sets the arrangement up.
   is full.**" and the link. "Start a fresh thread" asks for the same at any
   size. One seat changes at a time: if the coordinator's hand-over is under
   way, finish it first.
+- **Before you hand over or are archived, have what the thread learned
+  reviewed for the practice set.** Ask the coordinator for a one-task
+  worker that writes the lessons from the repository's files and proposes
+  the generic ones by the export route. Start it early enough to finish
+  before your mark.
 - **When the person returns after the time section 4 declares,** your first
   reply opens with what `python3 tools/coordination_status.py --away`
   prints.
@@ -65,6 +70,10 @@ are for the session that sets the arrangement up.
 - **A long run or a rented machine starts only on the person's quoted
   word,** and you, never the coordinator, create a session that rents a
   machine.
+- **A session that writes in another repository is yours to create too,**
+  on the person's word for it, rooted in that repository from the outset
+  with one task. The coordinator does not create one on its own, and after
+  a refusal nobody tries a second route: it goes to the person.
 - **A check or a permission that refuses is reported, never worked
   around.**
 - **Read the reply rules before every reply:**
