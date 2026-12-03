@@ -12717,7 +12717,8 @@ _MANDATORY_SECTIONS = ('rule', 'why', 'story', 'install')   # 'detail' is option
        'number and every [slug](slug.md) link names a real practice; it '
        'links no GitHub repository but this one; its ## Rule is non-empty '
        'and does not end on a lead-in; and an on-demand practice has a '
-       'written, complete index_clause within the length limit; and it '
+       'written, complete index_clause within the length limit; a roles: '
+       'field names only known roles; and it '
        'carries ## Rule, ## Why, ## Story and ## Install',
        'whether the Rule is good, or the index line apt -- only the shape a '
        'script can see. A source set or consumer is not held to it here: '
@@ -12770,6 +12771,17 @@ def _practice_file_shape(ctx):
             out.append(Finding(rel(f), f'slug {slug!r} is also used by '
                                        + ', '.join(rel(o) for o in by_slug[slug]
                                                    if o != f)))
+        # A role a session can never declare would hide the practice from
+        # nobody and mislead every reader (spec/ROLE_PACKAGES_PROPOSAL.md).
+        try:
+            import precedent_role as _pr
+            bad = _pr.unknown(fm.get('roles'))
+        except ImportError:
+            bad = []
+        if bad:
+            out.append(Finding(rel(f), f'roles: names {", ".join(bad)}, which is '
+                                       f'no known role -- the roles are '
+                                       f'{", ".join(_pr.ROLES)}'))
         target = (fm.get('checked_by') or 'null').strip().strip('"')
         if target not in ('null', '') and not (ctx.root / target).exists():
             out.append(Finding(rel(f), f'checked_by names {target!r}, which does '

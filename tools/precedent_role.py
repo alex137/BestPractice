@@ -2,8 +2,9 @@
 """Contract: reads the environment, .precedent/ROLE and this session's transcript in one checkout; prints
 the role this session declared, or "full" when it declared none or a person has typed into it; with --hook,
 writes .precedent/ROLE from an opening prompt's "Role:" line and nothing else; exits 0. The library half says
-whether a practice applies to a role from its `roles:` field. Nothing reads either yet: the gates select by
-role in a later step (spec/ROLE_PACKAGES_PROPOSAL.md, practice: session-load-budget).
+whether a practice applies to a role from its `roles:` field; tools/precedent_gate.py reads both and prints
+a session only its role's practices, naming the rest (spec/ROLE_PACKAGES_PROPOSAL.md, practice:
+session-load-budget).
 
     python3 tools/precedent_role.py              # the role, and where it came from
     python3 tools/precedent_role.py --hook [--repo DIR]   # the prompt hook: its JSON payload on stdin

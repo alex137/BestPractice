@@ -12,7 +12,9 @@ is not filled in yet, and setup is judgment work. If the product refuses it,
 use the next one down and say so to the person in the same reply.
 
 **Keep the prompt's first line, `Role: worker`.** It is how the session
-declares its role: the prompt hook records it in `.precedent/ROLE`. Tag the
+declares its role: the prompt hook records it in `.precedent/ROLE`, and
+the gates then print only the rules that role can meet, naming what they
+held back. Tag the
 session `role:worker` from the same line. A session with no such line, and
 any session the person types into, keeps the full set
 (`python3 tools/precedent_role.py` says which applies).

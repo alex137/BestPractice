@@ -4872,6 +4872,7 @@ def main():
     check_switchboard_runs_the_hooks_of_the_repo_an_action_is_about()
     check_maintainer_heartbeat_names_a_missing_maintainer_once()
     check_reply_gate_trims_for_standing_sessions_and_one_line_forms()
+    check_gates_filter_by_role()
     check_cloud_setup_script_writes_each_hook_once()
     check('an empty blocklist is reported as nothing checked, never a pass',
           *check_empty_blocklist_is_not_a_pass())

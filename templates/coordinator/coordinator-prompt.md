@@ -17,7 +17,9 @@ comes; `python3 tools/coordination_open_check.py` refuses a coordinator past
 the minutes with none.
 
 **Keep the prompt's first line, `Role: coordinator`.** It is how the session
-declares its role: the prompt hook records it in `.precedent/ROLE`. Tag the
+declares its role: the prompt hook records it in `.precedent/ROLE`, and
+the gates then print only the rules that role can meet, naming what they
+held back. Tag the
 session `role:coordinator` from the same line. A session with no such line, and
 any session the person types into, keeps the full set
 (`python3 tools/precedent_role.py` says which applies).
