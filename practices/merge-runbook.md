@@ -77,6 +77,13 @@ itself. The reply reports the outcome in one line.
    tools/precedent_sync_views.py --repo . --check`.
 4. Commit the merge, push, land per the repository's convention.
 
+**Files derived from the tree are rebuilt on the merged tree.** A manifest,
+a count of stored files, a generated block: each is regenerated after the
+merge by the tool that owns it, never taken from either side, since neither
+side's copy describes the merged tree. A branch that adds stored files says
+how many in its report, so its reader confirms the count before giving a
+verdict.
+
 ## Why
 The expensive part of an ad-hoc merge is not the time it takes. It is that **conflict resolution is judgment exercised under pressure, on exactly the files that matter most** — shared registries, indexes, logs — and that is where an entry quietly gets dropped rather than where anyone expects to make a mistake.
 
@@ -110,6 +117,11 @@ approved moving template sections that practices carry into the practices
 (strength: decided). The lines this practice lacked -- the loader-specific
 steps, the repo-wide renumbering rule and the generated block -- moved into
 Detail above; the template keeps a one-line pointer.
+
+**2026-12-02, a dependent repository's landings.** Derived files at a
+landing, a manifest and a count of stored files, had to be rebuilt on the
+merged tree, and a branch that added stored files had not said so for its
+reader to confirm.
 
 ## Install
 Nothing to write: the `merge` gate prints this practice. A repository with
