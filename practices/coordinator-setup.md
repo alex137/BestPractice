@@ -781,6 +781,11 @@ follows its size, so a seat is replaced on its size mark or at a quiet
 moment, never on a count of restarts; and it keeps each restart cheap by
 reading the handover file's named sections only, never a long one whole.
 
+**Landings reach the person in batches.** Relaying each landing as it
+happens is the conversation thread's largest cost, so landings that come
+close together go to the person in one message, and the person may choose
+an hourly digest instead.
+
 ## Why
 A person working with many sessions ends up reading the traffic between
 them, and a session that both talks with the person and runs the work grows
@@ -951,6 +956,9 @@ the moving saves is written as unknown.
 **2026-12-02, the same project.** What a coordinator's restart cost turned
 out to follow the seat's size, not how many times it had restarted, so the
 size mark and a quiet moment are what decide a replacement.
+
+**2026-12-02, the same project.** Relaying every landing to the person as it
+happened was found to be the conversation thread's main cost.
 
 ## Install
 The starter files arrive with the practice
