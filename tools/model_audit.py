@@ -750,6 +750,142 @@ def audit_with_ledger(scripts, full=False, verbose=False, jobs=None):
     return failures, warnings, checked, anchors_ok
 
 
+
+# ---------------------------------------------------------------------------
+# An anchor moves only on the person's word (2026-12-02). An anchor failure
+# is a human's decision; a session that edits the recited figure to make the
+# audit pass has made it for them, and the audit then certifies the thing it
+# stopped checking. So a change to an instrumented script's ANCHORS -- a
+# recited band moved, or an anchor removed -- since this branch left
+# BASE_REF must be carried by a commit whose message has a line
+#   Anchor-moved-by: <Name>, <YYYY-MM-DD>: "<their own words>"
+# Only what is committed is judged: a pre-commit run cannot see the message
+# the commit will carry. Where the base cannot be read, it says so; it never
+# reports a pass over what it did not read.
+ANCHOR_TRAILER = "Anchor-moved-by:"
+
+
+def _anchors_in(text):
+    """{label: (lo, hi)} of the ANCHORS list in a script's source; None where
+    the source has no ANCHORS list or does not parse."""
+    import ast
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError):
+        return None
+    for node in tree.body:
+        if (isinstance(node, ast.Assign) and len(node.targets) == 1
+                and isinstance(node.targets[0], ast.Name)
+                and node.targets[0].id == "ANCHORS"
+                and isinstance(node.value, (ast.List, ast.Tuple))):
+            out = {}
+            for el in node.value.elts:
+                if not isinstance(el, ast.Tuple) or len(el.elts) < 3:
+                    continue
+                try:
+                    label = ast.literal_eval(el.elts[0])
+                    lo = ast.literal_eval(el.elts[1])
+                    hi = ast.literal_eval(el.elts[2])
+                except ValueError:
+                    continue
+                out[str(label)] = (lo, hi)
+            return out
+    return None
+
+
+def anchor_moves(base=None):
+    """-> (moves, unread, merge_base). moves: one line per anchor whose recited band
+    changed or that was removed since the merge base with `base`; unread: why
+    the comparison could not be made, or None."""
+    mb = None
+    for ref in ([base] if base else [BASE_REF, "origin/main", "origin/staging",
+                                     "origin/master"]):
+        mb = _git("merge-base", "HEAD", ref)
+        if mb:
+            break
+    if not mb:
+        return [], f"no merge base with {base or BASE_REF} or a landing branch on origin", None
+    moves = []
+    for rel in INSTRUMENTED:
+        old_src = _git("show", f"{mb}:{rel}")
+        new_src = _git("show", f"HEAD:{rel}")
+        if old_src is None or new_src is None:
+            continue
+        old, new = _anchors_in(old_src), _anchors_in(new_src)
+        if not old:
+            continue
+        new = new or {}
+        for label, band in old.items():
+            if label not in new:
+                moves.append(f"{rel}: anchor removed -- {label}")
+            elif new[label] != band:
+                moves.append(f"{rel}: {label} -- {band[0]}..{band[1]} -> "
+                             f"{new[label][0]}..{new[label][1]}")
+    return moves, None, mb
+
+
+def check_anchor_moves(base=None):
+    """-> failure lines: anchor moves with no commit since the merge base
+    carrying the person's quoted word."""
+    import re
+    moves, unread, mb = anchor_moves(base)
+    if unread:
+        print(f"model_audit: anchor moves not checked -- {unread}")
+        return []
+    if not moves:
+        return []
+    log = _git("log", "--format=%B", f"{mb}..HEAD") or ""
+    said = re.compile(r'^' + re.escape(ANCHOR_TRAILER) + r'\s*\S.*?"[^"]+"', re.M)
+    if said.search(log):
+        return []
+    return [f"[anchor moved] {m}\n  An anchor moves only on the person's word: "
+            f"a commit on this branch carries `{ANCHOR_TRAILER} <Name>, "
+            f"<date>: \"<their words>\"`, or the move is undone and the "
+            f"disagreement goes to them." for m in moves]
+
+
+def self_check_anchor_moves():
+    """The anchor-move guard on a scratch repo: a moved band with no word
+    fails, the same move with the trailer passes, an untouched one passes."""
+    import subprocess, tempfile
+    global ROOT, INSTRUMENTED
+    fails = []
+    saved = (ROOT, INSTRUMENTED)
+    with tempfile.TemporaryDirectory() as d:
+        def g(*a, msg=None):
+            subprocess.run(["git", "-C", d, *a], check=True, capture_output=True)
+        try:
+            ROOT, INSTRUMENTED = Path(d), ["m.py"]
+            g("init", "-q", "-b", "main")
+            g("config", "user.email", "t@example.invalid")
+            g("config", "user.name", "T")
+            f = Path(d) / "m.py"
+            f.write_text('ANCHORS = [("doc, figure", 8, 8, lambda: (8, 8))]\n')
+            g("add", "m.py"); g("commit", "-q", "-m", "base")
+            g("branch", "base")
+            if check_anchor_moves("base"):
+                fails.append("an untouched anchor was reported as moved")
+            f.write_text('ANCHORS = [("doc, figure", 9, 9, lambda: (9, 9))]\n')
+            g("commit", "-qam", "refit")
+            if not check_anchor_moves("base"):
+                fails.append("a refit with no Anchor-moved-by line passed")
+            f.write_text('ANCHORS = []\n')
+            g("commit", "-qam", "drop")
+            if not any("removed" in x for x in check_anchor_moves("base")):
+                fails.append("a removed anchor was not reported")
+            g("commit", "-q", "--allow-empty", "-m",
+              "word\n\n" + ANCHOR_TRAILER + " A Person, " + "-".join(["2000", "01", "01"])
+              + ': "move it"')
+            if check_anchor_moves("base"):
+                fails.append("the move failed although a commit carries the person's word")
+            g("commit", "-q", "--allow-empty", "-m", "x")
+            if check_anchor_moves("no-such-ref"):
+                fails.append("an unreadable base was reported as a failure, not as unread")
+        finally:
+            ROOT, INSTRUMENTED = saved
+    return fails
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--list", action="store_true")
@@ -765,7 +901,7 @@ def main():
                     help="check this engine's own --changed selection and its --jobs run on a scratch repo")
     args = ap.parse_args()
     if args.self_check:
-        fails = self_check_changed() + self_check_jobs()
+        fails = self_check_changed() + self_check_jobs() + self_check_anchor_moves()
         for f in fails:
             print(f"model_audit SELF-CHECK FAIL: {f}")
         if not fails:
@@ -775,6 +911,7 @@ def main():
 
     failures, warnings, checked, anchors_ok = [], [], 0, 0
     failures.extend(check_constants_register())
+    failures.extend(check_anchor_moves())
 
     scripts = list(INSTRUMENTED)
     if args.changed is not None:
