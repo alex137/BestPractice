@@ -1399,8 +1399,15 @@ def copies_to_attach(repo):
         # list said "nothing to attach first", and the freshness step then
         # asked for the attach mid-run -- a second prompt the person had
         # been promised away. The run reads every private copy either way.
+        # "Copied in" is what the freshness check reads, not the
+        # "vendored" flag alone: an entry with no flag whose copy is recorded
+        # in process/manifest_<name>.json is asked about by its upstream all
+        # the same (a consumer's patent-system, 2026-12-03, still read
+        # "nothing to attach" after the fix above).
+        copied = pr.is_vendored(e) or (
+            repo / 'process' / f"manifest_{e.get('name')}.json").is_file()
         if not (pr.freshness_at_update_vendors(repo, e)
-                or (pr.is_vendored(e) and pr.copy_is_private(repo, e))):
+                or (copied and pr.copy_is_private(repo, e))):
             continue
         url = _copy_repo_url(repo, e)
         clone = pr.clone_elsewhere(

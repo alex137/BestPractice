@@ -6563,6 +6563,18 @@ def check_private_copies_are_checked_at_update_vendors():
         listed = [n for n, _s in pu.copies_to_attach(host)]
         cases.append(('--attach-list names a private copy checked at session '
                       'start too', listed == ['zz-privx'], repr(listed)))
+        # ...and one whose entry carries no "vendored" flag at all, only
+        # the copy and its process/manifest_<name>.json -- the shape a
+        # consumer's patent-system had when the list still said nothing.
+        plain = {k: v for k, v in entry('zz-privx', repo=str(priv_origin)).items()
+                 if k != 'vendored'}
+        set_sources(host, [plain, entry('zz-pubx', repo=str(pub_origin))])
+        has_manifest = (host / 'process' / 'manifest_zz-privx.json').is_file()
+        listed = [n for n, _s in pu.copies_to_attach(host)]
+        cases.append(('--attach-list names a private copy recorded by its '
+                      'manifest with no "vendored" flag',
+                      has_manifest and listed == ['zz-privx'],
+                      f'manifest={has_manifest} {listed!r}'))
         set_sources(host, [entry('zz-privx', repo=str(priv_origin)),
                            entry('zz-pubx', repo=str(pub_origin))])
         rep = pu.Report()
