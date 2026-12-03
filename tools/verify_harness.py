@@ -5129,6 +5129,7 @@ def main():
     check_changed_files_asks_a_changed_glob_for_its_reason()
     check_very_deep_check_record_trips_no_check_in_a_consumer()
     check_changed_files_compares_quoted_counts_when_a_practice_changes()
+    check_consumer_budget_effect_warns_where_it_can_read()
     check_changed_files_runs_one_copy_of_a_repo_local_test()
     check_for_change_runs_the_tests_a_change_reaches()
     check_for_change_adds_what_the_reach_ledger_picks()

@@ -161,6 +161,7 @@
   "check_config_keys_counts_a_key_a_practice_reads": 0.0,
   "check_consumer_basic_tier_runs_the_practice_audit": 0.0,
   "check_consumer_bootstrap_clones_declared_sources": 0.0,
+  "check_consumer_budget_effect_warns_where_it_can_read": 0.1,
   "check_consumer_engine_carries_what_its_checks_import": 11.7,
   "check_consumer_rehearsal_smaller_faults": 0.7,
   "check_consumer_sync_counts_what_a_brought_set_provides": 0.2,
