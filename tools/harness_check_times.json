@@ -273,6 +273,7 @@
   "check_freshness_quiet_says_when_a_source_is_unverified": 0.2,
   "check_freshness_reads_a_private_source_through_its_clone": 0.0,
   "check_freshness_reads_a_section0_catalogues_own_sync": 0.0,
+  "check_freshness_says_on_trial_after_a_from_ref_update": 0.0,
   "check_frontmatter_field_order_fixer": 0.0,
   "check_frontmatter_is_real_yaml": 0.6,
   "check_full_run_asks_first": 0.0,

@@ -4710,6 +4710,7 @@ def main():
     check_workflows_use_actions_that_run_on_node_24()
     check_refresh_sources_leaves_the_base_branch_clean()
     check_freshness_reads_a_private_source_through_its_clone()
+    check_freshness_says_on_trial_after_a_from_ref_update()
     check_freshness_asks_an_address_for_a_set_declared_by_name()
     check_whats_new_log_mechanics()
     check_whats_new_skips_precedents_own_updates()

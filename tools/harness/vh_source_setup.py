@@ -77,6 +77,68 @@ def check_freshness_reads_a_private_source_through_its_clone():
           not bad, '; '.join(f"{n} -- {d[:400]}" for n, d in bad))
 
 
+def check_freshness_says_on_trial_after_a_from_ref_update():
+    """An engine taken with --from-ref from a commit its branch lacks is
+    reported as on trial, never as behind.
+
+    2026-12-02, a dry-run update: the consumer's freshness check said its
+    engine was behind main, which reads as stale when it was a deliberate
+    trial. The real collect_targets() reads a made-up manifest, so the
+    verdict comes from what the refresh recorded; git is stubbed to give
+    main's tip. CONTROL: the same manifest without the record is BEHIND."""
+    import contextlib, io, json as _json, tempfile
+    import precedent_engine_freshness as pef
+    cases = []
+    url = 'https://github.com/example/BestPractice.git'
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix='freshness-trial-'))
+    saved = pef._git
+
+    def fake_git(*args, cwd=None, timeout=25):
+        if args[:1] == ('ls-remote',):
+            return 0, 'ffff11112222\trefs/heads/main'
+        return saved(*args, cwd=cwd, timeout=timeout)
+
+    def run(name, quiet=False, **extra):
+        root = tmp / name
+        (root / 'tools').mkdir(parents=True)
+        (root / 'tools' / 'ENGINE_MANIFEST.json').write_text(_json.dumps(
+            {'source_repo': url, 'source_branch': 'main',
+             'source_commit': 'aaaa00001111', 'files': [], **extra}),
+            encoding='utf-8')
+        buf = io.StringIO()
+        with contextlib.redirect_stderr(io.StringIO()):
+            pef.report(str(root), quiet=quiet, out=buf)
+        return buf.getvalue()
+
+    try:
+        pef._git = fake_git
+        how = '--from-ref aaaa00001111, a commit main lacks'
+        out = run('trial', seeded_from_branch=how)
+        cases.append(('a --from-ref engine is reported on trial, with the '
+                      'commit it holds and where it came from',
+                      'ON TRIAL' in out and 'aaaa00001111' in out and how in out,
+                      out))
+        cases.append(('...and never as behind, in the row or in the count',
+                      'BEHIND' not in out and '0 behind' in out
+                      and '1 on trial' in out, out))
+        out = run('trial-quiet', quiet=True, seeded_from_branch=how)
+        cases.append(('the quiet run a session start makes says so too, '
+                      'rather than nothing', 'ON TRIAL' in out
+                      and 'BEHIND' not in out, out))
+        out = run('behind')
+        cases.append(('CONTROL: the same engine with no such record is BEHIND',
+                      'ENGINE BEHIND UPSTREAM' in out and 'ON TRIAL' not in out,
+                      out))
+    finally:
+        pef._git = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    bad = [(c[0], c[2]) for c in cases if not c[1]]
+    check(f'the freshness notice says an engine taken with --from-ref is on '
+          f'trial, not behind ({len(cases)} stated cases)',
+          not bad, '; '.join(f"{n} -- {d[:400]}" for n, d in bad))
+
+
 def check_freshness_asks_an_address_for_a_set_declared_by_name():
     """A copied set declared by name only is compared with its repository,
     never reported as unreachable because its name was used as an address.
