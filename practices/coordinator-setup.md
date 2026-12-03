@@ -404,8 +404,8 @@ in the reply. An unread size is "unknown", which is never a pass.
 shows a context size of 0 until a turn has ended, so through its whole
 first turn a thread's size is unknown, and the tool reads a 0 as unread.
 The first turn is judged at the start of the second, with `--first-turn`,
-against the figure the Limits declare for one (half the thread's mark in
-the starter file). Past it, the thread tells the person in that reply: it
+against the figure the Limits declare for one (125,000 tokens in the
+starter file). Past it, the thread tells the person in that reply: it
 did work that was a setup session's, or read more than its prompt names.
 
 **Past its mark it hands itself over in that turn, without being asked.**
@@ -957,6 +957,15 @@ size mark and a quiet moment are what decide a replacement.
 
 **2026-12-02, the same project.** Relaying every landing to the person as it
 happened was found to be the conversation thread's main cost.
+
+**2026-12-01: the mark was raised to 500,000.** That afternoon four
+coordinators were seated one after another between 16:19 and 18:15, each
+lasting under an hour at $3 to $19. A coordinator's opening read alone
+took it to about 200,000 tokens, which left little of a 250,000 mark for
+work, so each was replaced almost as soon as it had read in. The person,
+the same evening: "Raise the handover mark to 500,000 and make that a best
+practice". Both marks in the starter file moved; the first-turn figure
+stayed at 125,000.
 
 ## Install
 The starter files arrive with the practice

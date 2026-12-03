@@ -3,8 +3,8 @@ slug:        practice-export-loop
 title:       The practice-export loop (how this repo propagates)
 tier:        on-demand
 severity:    default
-applies_to:  ["PRACTICES.md", "practices/**", "templates/**", "tools/**", "process/upstream/**"]
-applies_to_why: "Set at phase 1 from the Install text, which named a path unambiguously. Decided: phase 1."
+applies_to:  ["PRACTICES.md", "practices/**", "templates/**", "tools/**", "process/upstream/**", "precedent/universal/**"]
+applies_to_why: "Set at phase 1 from the Install text, which named a path unambiguously. Decided: phase 1. precedent/universal/** added 2026-12-02: a section 0 install vendors the catalogue there, and the rule named only process/upstream/."
 occasion:    "merging a branch that improved a generic practice"
 gates:       ["merge"]
 gates_why:   "The export gate fires before a thread ends; a merge is where that is checked."
@@ -22,27 +22,31 @@ approved_by: "BestPractice (pre-fork)"
 source_practice_number: 14
 ---
 ## Rule
-A dependent repo vendors this repo at `process/upstream/` as plain
-tracked files (no submodule — zero runtime dependency, sessions never break
+A dependent repo vendors this repo as plain tracked files (at
+`process/upstream/`, or `precedent/universal/` in a section 0 install) (no submodule — zero runtime dependency, sessions never break
 on a missing remote). Install is **adaptive** (generic → specific: an agent
 instantiates templates with the repo's subject matter); therefore export is
 **abstractive** (specific → generic), and the mapping is recorded in
 `process/manifest.json` so neither direction relies on memory. The **export
 gate**: before a thread ends, if it improved a generic practice, fold the
-abstracted form into `process/upstream/` in the same branch.
+abstracted form into the vendored copy in the same branch.
 **A practice change is written here directly by a session rooted here,**
-and a dependent repository takes it at its next vendor update; folding it
-into a vendored copy is the route only where no such session can be had.
+and a dependent repository takes it at its next vendor update. **A
+consumer's session proposes one with read access only:** a `## Prompt
+Please` in an open todo/ item naming each changed file; it never pushes here.
 
 ## Detail
 **Where a repository declares its sources in `precedent.json`, the vendored
 copy is at the path that file gives its universal source,** not at
-`process/upstream/`, and a fold goes there. **A consumer's session needs read
-access only** and never attaches this repository with push to propose a
-practice. There, the
+`process/upstream/`, and a fold goes there. There, the
 generated copies of a folded change are rebuilt with
 `python3 tools/precedent_sync_views.py --repo .` before the drift check will
 pass.
+
+The gates that ask for the handover are `owed-upstream` in `upstream_edits`
+and `send-upstream` in a kept divergence's block verdict; `upstream-fix`
+reads the same item. A session that can write to this repository may open
+the pull request and link it instead.
 
 **Finished work does not wait for unfinished work.** When some of a set of
 changes is ready to go upstream and some is still being written, the ready
@@ -105,6 +109,17 @@ scratch copy of a dependent repository. It applied cleanly, but the new
 practices took that repository's occasion index past the budget its person
 had approved, a limit this repository's own suite never sees; the trial
 merge also showed where the batch clashed with another open branch.
+
+**One route, 2026-12-02.** The rule said to propose changes back "as a
+PR", one gate took a saved Prompt Please as the handover, and two others
+took only the link to a pull request or issue. A consumer session that
+could read this repository but not write to it satisfied one gate and not
+the others, so sessions kept reaching for a push here and were refused.
+Alex: *"Why do we keep having a problem with this shared practice set that
+is publicly readable and doesn't need to be written to? ... Clearly the
+prior fixes didn't work."* Every gate now takes the same two answers
+(`doc_lint.handoff_reference_holds`), and the one that needs read access
+only is the rule's first.
 
 ## Install
 [INSTALL.md](https://github.com/alex137/BestPractice/blob/staging/INSTALL.md) is the full playbook;

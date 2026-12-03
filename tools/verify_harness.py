@@ -4455,6 +4455,7 @@ def main():
     check_session_check_covers_the_universal_clone()
     check_doc_sync_reads_a_consumers_own_pairs()
     check_catalogue_copy_is_an_allowlist()
+    check_catalogue_copy_carries_what_its_practices_ship()
     check('the merge gate sees a workflow that never ran on this commit',
           *check_merge_gate_sees_a_workflow_that_never_ran())
     check('a declared loss releases the archive line, and only then',
@@ -4715,6 +4716,7 @@ def main():
     check_refresh_sources_leaves_the_base_branch_clean()
     check_freshness_reads_a_private_source_through_its_clone()
     check_freshness_says_on_trial_after_a_from_ref_update()
+    check_freshness_compares_with_the_commit_update_vendors_takes()
     check_freshness_asks_an_address_for_a_set_declared_by_name()
     check_whats_new_log_mechanics()
     check_whats_new_skips_precedents_own_updates()
