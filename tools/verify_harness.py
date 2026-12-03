@@ -4139,6 +4139,7 @@ def main():
     check_decision_records_not_inline()
     check_decision_records_not_inline_fires()
     check_catalogue_anchors()
+    check_phase3_table_is_generated()
     check_all_workflows_disclosed()
     check_example_set()
     check_build_views_refuses_a_long_index_clause()
