@@ -24,7 +24,7 @@ source_practice_number: 9
 ## Rule
 When many branches touch the same shared files, merge conflicts are
 expected — so resolution rules are written down per file class, once, and
-followed without re-derivation: registries take the **union** of both sides;
+followed without re-derivation: registries take the **union** once, then split;
 logs are **append-only, keep both**; the same content file edited on both
 sides keeps both sides' additions (renumbering the side not yet referenced
 elsewhere); **generated outputs are never hand-merged** (the side matching
@@ -37,6 +37,10 @@ use; a project where one fixed phrase carries that meaning should say so in
 its own instructions file, where the people who use it will read it.
 
 ## Detail
+**A registry takes the union of both sides once.** A second conflict on the
+same registry is the signal to split it into one file per entry
+([shared-index-is-a-directory](shared-index-is-a-directory.md)).
+
 **Bringing the trunk in includes a catch-up review** of what landed there
 since the branch forked, because the audits enforce only the rules that have
 a check. Two passes: **apply every rule that changed on the trunk** (the
@@ -77,6 +81,13 @@ itself. The reply reports the outcome in one line.
    tools/precedent_sync_views.py --repo . --check`.
 4. Commit the merge, push, land per the repository's convention.
 
+**Files derived from the tree are rebuilt on the merged tree.** A manifest,
+a count of stored files, a generated block: each is regenerated after the
+merge by the tool that owns it, never taken from either side, since neither
+side's copy describes the merged tree. A branch that adds stored files says
+how many in its report, so its reader confirms the count before giving a
+verdict.
+
 ## Why
 The expensive part of an ad-hoc merge is not the time it takes. It is that **conflict resolution is judgment exercised under pressure, on exactly the files that matter most** — shared registries, indexes, logs — and that is where an entry quietly gets dropped rather than where anyone expects to make a mistake.
 
@@ -110,6 +121,17 @@ approved moving template sections that practices carry into the practices
 (strength: decided). The lines this practice lacked -- the loader-specific
 steps, the repo-wide renumbering rule and the generated block -- moved into
 Detail above; the template keeps a one-line pointer.
+
+**2026-12-02, a dependent repository's landings.** Derived files at a
+landing, a manifest and a count of stored files, had to be rebuilt on the
+merged tree, and a branch that added stored files had not said so for its
+reader to confirm.
+
+**2026-12-02: union with no end.** A dependent repository resolved
+conflicts in one JSON registry by keeping both sides, as this rule said,
+in nineteen merges and then by script, until the person asked whether one
+file had been the right call. shared-index-is-a-directory was changed the
+same day to allow keeping both once; this rule now says the same.
 
 ## Install
 Nothing to write: the `merge` gate prints this practice. A repository with
