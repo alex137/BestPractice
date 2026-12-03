@@ -36,9 +36,9 @@ To do it by hand: create an empty **private** repository named
 [templates/practice-set-individual/](../templates/practice-set-individual/).
 Keep it private: it is where your own details live.
 
-## What To Put In It
+## What to Put in It
 
-### Who you are: `identity.json`
+### Who You Are: `identity.json`
 
 Fill these in first. The template explains each one
 ([identity.json.template](../templates/practice-set-individual/identity.json.template)).
@@ -61,7 +61,7 @@ words. Some examples:
   explain it once."
 - "Technical: skip the explanations, show me the diff."
 
-### Your first practices
+### Your First Practices
 
 A practice is one short file under `practices/` saying what to do and why.
 Good first ones are things you have caught yourself repeating to sessions.
@@ -81,14 +81,14 @@ You do not have to write the file yourself. Tell a session "add this to my
 individual set: ..." and it writes the practice in the right format and
 shows it to you first.
 
-### Private terms: `leak-blocklist.txt`
+### Private Terms: `leak-blocklist.txt`
 
 If there are names that must never appear in a public repository, such as
 a client, a code name or a person, list them here, one per line. Precedent
 refuses a push to a public repository that contains one. The file's own
 header explains the format.
 
-## What Not To Put In It
+## What Not to Put in It
 
 - **Rules for one project.** Those go in that project
   ([local practices](../templates/local-practices/)).
