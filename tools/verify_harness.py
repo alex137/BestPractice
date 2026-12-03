@@ -4139,6 +4139,7 @@ def main():
     check_decision_records_not_inline()
     check_decision_records_not_inline_fires()
     check_catalogue_anchors()
+    check_phase3_table_is_generated()
     check_all_workflows_disclosed()
     check_example_set()
     check_build_views_refuses_a_long_index_clause()
@@ -4305,6 +4306,10 @@ def main():
           *check_section0_catalogue_resolves_a_committed_edit())
     check('a merge is judged by the repo\'s landing-tier check, and taken back only if it is the cause',
           *check_merge_is_judged_by_the_landing_check())
+    check('the update commits as the person in a copy where git names the agent account, and writes no identity there',
+          *check_update_commits_as_the_person_in_a_fresh_copy())
+    check('the update stops, and never says DONE, on a budget above the number its person approved',
+          *check_update_stops_on_a_budget_over_its_approval())
     check_update_mirrors_from_a_depth_1_source_clone()
     check_update_vendors_resolves_a_catalogue_edit()
     check('a decline re-decided between two Update Vendors runs stays decided',
@@ -4707,6 +4712,7 @@ def main():
     check_workflows_use_actions_that_run_on_node_24()
     check_refresh_sources_leaves_the_base_branch_clean()
     check_freshness_reads_a_private_source_through_its_clone()
+    check_freshness_says_on_trial_after_a_from_ref_update()
     check_freshness_asks_an_address_for_a_set_declared_by_name()
     check_whats_new_log_mechanics()
     check_whats_new_skips_precedents_own_updates()
@@ -5123,6 +5129,7 @@ def main():
     check_changed_files_asks_a_changed_glob_for_its_reason()
     check_very_deep_check_record_trips_no_check_in_a_consumer()
     check_changed_files_compares_quoted_counts_when_a_practice_changes()
+    check_consumer_budget_effect_warns_where_it_can_read()
     check_changed_files_runs_one_copy_of_a_repo_local_test()
     check_for_change_runs_the_tests_a_change_reaches()
     check_for_change_adds_what_the_reach_ledger_picks()
