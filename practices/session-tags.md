@@ -15,6 +15,7 @@ defines:     ["subject:", "repo:", "role:", "wants:"]
 command:     null
 status:      active
 in_force_at: null
+roles:       [conversation, coordinator]
 supersedes:  ["session-title-names-the-difference"]
 overrides:   null
 added:       "2026-09-14"

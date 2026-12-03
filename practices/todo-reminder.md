@@ -13,6 +13,7 @@ defines:     ["Todo reminder"]
 command:     {"Todo reminder": "Write the thing into the open-items file AND mark it as something to remind you about, so later sessions bring it up rather than waiting to be asked."}
 status:      active
 in_force_at: null
+roles:       [conversation, coordinator]
 supersedes:  []
 overrides:   null
 added:       "2026-09-13"

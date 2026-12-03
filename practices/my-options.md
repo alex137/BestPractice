@@ -14,6 +14,7 @@ defines:     ["My options"]
 command:     {"My options": "Lay out the real choices in plainer words, the good and the bad of each, and tell you which one it recommends and why -- and when it's about a current issue meant for another session, add that session's id and link, which repository has to be the primary seed root, and which others need to be attached, then hand the whole thing back as one paste-ready block."}
 status:      active
 in_force_at: null
+roles:       [conversation]
 supersedes:  []
 overrides:   null
 added:       "2026-09-12"

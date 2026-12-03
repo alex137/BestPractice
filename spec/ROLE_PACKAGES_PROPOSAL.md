@@ -235,6 +235,14 @@ here.
 4. **Tag the 24 practices** in the grouping above, after a reviewer reads
    the grouping. Re-run [`tools/role_package_measure.py`](../tools/role_package_measure.py) and record the
    figure in [tools/session_load_budgets.json](../tools/session_load_budgets.json).
+   **Measured after tagging:** 11 practices carry `roles:`. Seven are for
+   conversation threads only, and four are for threads and coordinators.
+   Every rule the end-of-reply check enforces stays for every role, because
+   step 5 was not chosen. So does a rule a worker's commit or document can
+   meet (reply-links-files, branch-delete-links, declared-default-is-applied,
+   undeclared-reader-is-not-technical, decision-strength). The reply gate
+   prints 16,318 tokens to the full set, 13,861 to a coordinator and 12,687
+   to a worker, reader, lander or helper.
 5. **Optional: the report form.** The end-of-reply check holds a worker,
    reader, lander or helper to the report's requirements in place of the
    closing section's.

@@ -14,6 +14,7 @@ defines:     ["Archive", "Archive?"]
 command:     {"Archive": "Check whether anything from this session is still outstanding -- a merge, something the assistant is waiting on, a recommendation -- and either archive it right then or tell you exactly what's left.", "Archive?": "Check whether anything from this session is still outstanding -- a merge, something the assistant is waiting on, a recommendation -- and either archive it right then or tell you exactly what's left."}
 status:      active
 in_force_at: null
+roles:       [conversation]
 supersedes:  ["archive-command"]
 overrides:   null
 added:       "2026-09-18"

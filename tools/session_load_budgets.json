@@ -128,6 +128,8 @@
     "drift-notice": "Session start is a moment, not a file, and no gate fires at it.",
     "install": "Installing touches a repository with no Precedent files yet, so no path inside it names the moment."
   },
+  "_role_packages_comment": "What the reply gate prints each role before its first reply, measured by tools/role_package_measure.py on 2026-12-03 after step 4 of spec/ROLE_PACKAGES_PROPOSAL.md (tokens, words x 1.3; AGENTS.md and the session practices file are not filtered and are not included). Recorded, not a ceiling. The proposal projected 5,083 for a worker by assuming the closing-section requirements would give way to the report form (step 5), which was not chosen, so the rules the end-of-reply check enforces on every session stay for every role.",
+  "role_package_reply_gate_tokens": {"full": 16318, "conversation": 16318, "coordinator": 13861, "worker": 12687, "reader": 12687, "lander": 12687, "helper": 12687},
   "surfaces": {
     "AGENTS.md": {
       "ceiling": 6950,

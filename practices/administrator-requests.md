@@ -14,6 +14,7 @@ defines:     ["What's waiting for me?", "Add project members"]
 command:     {"What's waiting for me?": "List the changes waiting for your review, in plain words, take your verdict on each, and show what waits on you in this repository as one table.", "Add project members": "Guide you through giving someone access to this project, and write their welcome message."}
 status:      active
 in_force_at: null
+roles:       [conversation]
 supersedes:  []
 overrides:   null
 added:       "2026-10-31"

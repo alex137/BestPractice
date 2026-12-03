@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Contract: reads AGENTS.md, .precedent/SESSION_PRACTICES.md and what `precedent_gate.py reply` prints in
-this checkout, and prints, for each kind of session, what it loads today and what it would load under the
-role packages proposed in spec/ROLE_PACKAGES_PROPOSAL.md; writes nothing; exits 0, or 1 when a practice the
+this checkout, and prints, for each kind of session, what the proposal's grouping would load, then what the
+gate actually prints for each role now (`--role R`), from spec/ROLE_PACKAGES_PROPOSAL.md; writes nothing; exits 0, or 1 when a practice the
 gate prints is in none of the groups below (an unclassified rule is never silently counted as dropped).
 
     python3 tools/role_package_measure.py            # the table
@@ -11,6 +11,7 @@ Tokens are rough: words x 1.3, the repository's own convention (tools/build_view
 groups are the proposal's first cut, a choice for review, not a finding: GROUPS says which reply-gate rule
 falls where, and PACKAGES which groups each role keeps.
 """
+import os
 import pathlib
 import re
 import subprocess
@@ -108,6 +109,16 @@ def measure(agents, practices, gate):
     return rows, unclassified
 
 
+def loaded(role, brief=False):
+    """(what the reply gate prints for `role`, how many rules it held back)."""
+    env = {k: v for k, v in os.environ.items() if k not in ("PRECEDENT_ROLE", "PRECEDENT_TRANSCRIPT_PATH")}
+    cmd = [sys.executable, str(ROOT / "tools" / "precedent_gate.py"), "reply", "--role", role]
+    out = subprocess.run(cmd + (["--brief"] if brief else []), cwd=ROOT, capture_output=True, text=True,
+                         env=env).stdout
+    found = re.search(r"^(\d+) rule\(s\) not loaded for role", out, re.M)
+    return out, int(found.group(1)) if found else 0
+
+
 def self_test():
     gate = "pre\n### one-rule (universal)\nsome words here\n### The first line\nfive more words in it\n"
     found = gate_parts(gate)
@@ -145,6 +156,18 @@ def main(argv):
     print("|---|---|---|---|---|")
     for role, block, prac, reply, total in rows:
         print(f"| {role} | {block:,} | {prac:,} | {reply:,} | {total:,} |")
+    print("\nWhat each role loads now, measured from the gate itself (`precedent_gate.py reply --role R`, "
+          "and `--brief` for the per-prompt summary; AGENTS.md is not filtered):\n")
+    print("| Role | AGENTS.md | Session practices | Reply gate | Total at start | Per-prompt summary | Held back |")
+    print("|---|---|---|---|---|---|---|")
+    for role, label in (("full", "full (no role declared)"), ("conversation", "conversation"),
+                        ("coordinator", "coordinator"), ("worker", "worker"), ("reader", "reader"),
+                        ("lander", "lander"), ("helper", "helper")):
+        full_text, held = loaded(role)
+        brief, _ = loaded(role, brief=True)
+        a, pr = tokens(agents), tokens(practices)
+        print(f"| {label} | {a:,} | {pr:,} | {tokens(full_text):,} | {a + pr + tokens(full_text):,} | "
+              f"{tokens(brief):,} | {held} |")
     if not practices:
         print("Session practices: the file was not there to read, so its column is 0.")
     if unclassified:
