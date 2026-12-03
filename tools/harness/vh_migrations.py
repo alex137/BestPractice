@@ -920,6 +920,15 @@ def check_update_vendors_takes_only_a_main_that_passed():
         shutil.rmtree(tmp, ignore_errors=True)
         return (True, 'not applicable: fewer than three first-parent commits here', '')
     c0, c1, _c2 = line
+    # A passed marker is keyed by tree, so two consecutive commits with one
+    # tree -- an empty commit that only carries a message, such as an
+    # Anchor-moved-by line -- cannot be told apart by it, and the cases below
+    # that mark one and not the other have nothing to stand on (2026-12-02).
+    trees = [git(ROOT, 'rev-parse', f'{c}^{{tree}}').stdout.strip() for c in line]
+    if len(set(trees)) < 3:
+        shutil.rmtree(tmp, ignore_errors=True)
+        return (True, 'not applicable: two of the last three first-parent commits '
+                      'share a tree, and a passed marker is keyed by tree', '')
     saved_run = pu.run
     saved_state = getattr(pu, 'main_test_state', None)
     saved_marks = getattr(pu, 'passed_trees', None)
