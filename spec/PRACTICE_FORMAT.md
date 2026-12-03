@@ -51,6 +51,7 @@ in_force_at: null             # where the rule lives now; required unless active
 expires:     null             # OPTIONAL, and almost always null -- see below
 requires:    []               # OPTIONAL -- capabilities it needs in force; see below
 visible_to:  null             # OPTIONAL -- code-owners shows it to code owners only; see below
+roles:       null             # OPTIONAL -- the kinds of session it applies to; absent means all; see below
 supersedes:  []
 overrides:   null
 adds_to:     null             # OPTIONAL -- the slug of the rule this one adds to; see below
@@ -105,6 +106,17 @@ a style guide. It is for the reader -- nothing in the engine acts on it.
 A project repository linked its script practices to its risk page this way
 before the format listed the field, so every check on it warned; Morgan,
 2026-10-06 (strength: decided): *"we want to eliminate warnings"*.
+
+### `roles` — the kinds of session a practice applies to
+
+**Optional; absent, empty or null means every role.** The values are
+`conversation`, `coordinator`, `worker`, `reader`, `lander` and `helper`. A
+session declares its role with `PRECEDENT_ROLE` or in `.precedent/ROLE`;
+[tools/precedent_role.py](../tools/precedent_role.py) resolves it and says
+whether a practice applies. **In doubt, everything:** a session with no
+role, or one the tool does not know, gets every practice, so a practice
+that leaves the field out is shown to everyone and never dropped. The
+design is [ROLE_PACKAGES_PROPOSAL.md](ROLE_PACKAGES_PROPOSAL.md).
 
 ### `visible_to` — a practice only the repository's code owners see
 

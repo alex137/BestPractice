@@ -1,7 +1,7 @@
 ---
 title:         Practice Packages by Role
 kind:          proposal
-status:        open
+status:        accepted
 opened:        2026-12-03
 closed:        null
 superseded_by: null

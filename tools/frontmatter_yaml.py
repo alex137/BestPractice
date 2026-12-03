@@ -125,6 +125,9 @@ FIELD_ORDER = (
     # Who a session shows the practice to: absent for everyone, `code-owners`
     # for the repository's code owners only (tools/precedent_audience.py).
     'visible_to',
+    # Which kinds of session the practice applies to: absent for every role
+    # (tools/precedent_role.py; spec/ROLE_PACKAGES_PROPOSAL.md).
+    'roles',
     'supersedes',
     'overrides',
     # The rule this practice adds to, by slug: it loads with that rule and
