@@ -50,7 +50,7 @@ landed or been turned down with a reason written here.
 All five landed on `main` on 2026-12-02 through pull request #1677, one
 commit each: the update stops on a budget above the number its person
 approved; a check here warns when a change would take a repository past its
-budget (`tools/consumer_budget_effect.py`); the update's own commit names the
+budget ([tools/consumer_budget_effect.py](../tools/consumer_budget_effect.py)); the update's own commit names the
 person as its author; freshness says an engine taken with `--from-ref` is on
 trial, not behind; and the phase-3 table in spec/PRACTICE_FORMAT.md is
 generated. Closed on that condition.
