@@ -4901,7 +4901,8 @@ def check_coordinator_tools_hold_their_cases():
     and passed by the publish gate, through the tool's own note."""
     import tempfile
     cases = []
-    for tool in ('coordination_open_check.py', 'coordination_status.py'):
+    for tool in ('coordination_open_check.py', 'coordination_status.py', 'precedent_role.py',
+                 'role_package_measure.py'):
         r = subprocess.run([sys.executable, f'tools/{tool}', '--self-test'],
                            capture_output=True, text=True, cwd=str(ROOT))
         cases.append((f'{tool} passes its own cases',
