@@ -111,12 +111,19 @@ before the format listed the field, so every check on it warned; Morgan,
 
 **Optional; absent, empty or null means every role.** The values are
 `conversation`, `coordinator`, `worker`, `reader`, `lander` and `helper`. A
-session declares its role with `PRECEDENT_ROLE` or in `.precedent/ROLE`;
-[tools/precedent_role.py](../tools/precedent_role.py) resolves it and says
-whether a practice applies. **In doubt, everything:** a session with no
-role, or one the tool does not know, gets every practice, so a practice
-that leaves the field out is shown to everyone and never dropped. The
-design is [ROLE_PACKAGES_PROPOSAL.md](ROLE_PACKAGES_PROPOSAL.md).
+session declares its role with `PRECEDENT_ROLE` or with an opening prompt
+whose first line is `Role: <role>`, which the prompt hook records in
+`.precedent/ROLE`; [tools/precedent_role.py](../tools/precedent_role.py)
+resolves it and says whether a practice applies. The gates
+([tools/precedent_gate.py](../tools/precedent_gate.py)) print a session only
+the practices its role is named in, and their last line counts and names
+the rest, with `--role full` to print everything. **In doubt, everything:**
+a session with no role, a role the tool does not know, a conversation
+thread and any session a person typed into get every practice, so a
+practice that leaves the field out is shown to everyone and never dropped.
+Only what is printed changes; no check is relaxed for a role. The practice
+check refuses a value outside the six roles. The design is
+[ROLE_PACKAGES_PROPOSAL.md](ROLE_PACKAGES_PROPOSAL.md).
 
 ### `visible_to` — a practice only the repository's code owners see
 

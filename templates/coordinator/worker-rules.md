@@ -11,7 +11,10 @@ copied into place.
   branch and it is landed through the repository's one merge script.
 - **Your task's first line declares your role**: "Role: worker", "Role:
   reader" or "Role: lander", recorded by the prompt hook;
-  `python3 tools/precedent_role.py` says which role is in force.
+  `python3 tools/precedent_role.py` says which role is in force. The gates
+  then print only the rules your role can meet and name the rest; those
+  still bind you where your work reaches them, and
+  `python3 tools/precedent_gate.py reply --role full` prints them all.
 - **You report to the coordinator and to nobody else.** Its address is in
   your task, and it may change while you work: just before you report,
   fetch and read section 1 of COORDINATION.md on the branch that file is

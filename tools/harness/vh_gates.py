@@ -4448,6 +4448,67 @@ def check_reply_gate_trims_for_standing_sessions_and_one_line_forms():
           '; '.join(f'{n} -- {str(d)[:200]}' for n, d in bad))
 
 
+def check_gates_filter_by_role():
+    """tools/precedent_gate.py prints a session only the practices its role
+    can meet, and names what it held back (spec/ROLE_PACKAGES_PROPOSAL.md,
+    step 3; Alex, 2026-12-03, relayed: "Yes on your picks.").
+
+    Planted: a copy of the catalogue with three-things declared for
+    conversation threads and coordinators. The discriminating case: a worker
+    is not printed it, and the last line counts and names it. Negative
+    controls: no role, an unknown role, a coordinator, a conversation thread,
+    --role full, and a worker a person typed into each get it; the hard
+    requirements are printed to the worker all the same."""
+    import tempfile
+    cases = []
+    with tempfile.TemporaryDirectory() as td:
+        repo = pathlib.Path(td)
+        subprocess.run(['git', 'init', '-q', str(repo)], capture_output=True, timeout=30)
+        shutil.copytree(ROOT / 'practices', repo / 'practices')
+        f = repo / 'practices' / 'three-things.md'
+        text = f.read_text(encoding='utf-8')
+        f.write_text(text.replace('\ngates:', '\nroles:       [conversation, coordinator]\ngates:', 1),
+                     encoding='utf-8')
+        typed = repo / 'typed.jsonl'
+        typed.write_text(json.dumps({'type': 'user', 'message': {'content': 'hello'}}) + '\n',
+                         encoding='utf-8')
+
+        def run(role=None, *extra, transcript=''):
+            env = {k: v for k, v in os.environ.items()
+                   if k not in ('PRECEDENT_ROLE', 'CLAUDE_CODE_SESSION_ID', 'PRECEDENT_TRANSCRIPT_PATH')}
+            if role:
+                env['PRECEDENT_ROLE'] = role
+            if transcript:
+                env['PRECEDENT_TRANSCRIPT_PATH'] = transcript
+            r = subprocess.run([sys.executable, str(ROOT / 'tools' / 'precedent_gate.py'),
+                                '--repo', str(repo), 'reply', '--brief', *extra],
+                               capture_output=True, text=True, timeout=300, env=env)
+            return r.stdout
+
+        out = run('worker')
+        shown = '**three-things**' in out
+        cases.append(('THE DISCRIMINATING CASE: a worker is not printed a rule for '
+                      'conversation threads and coordinators', not shown, None))
+        cases.append(('the held-back rule is counted and named, with the command '
+                      'that prints it', '1 rule(s) not loaded for role worker: three-things.' in out
+                      and '--role full' in out, out[-400:]))
+        cases.append(('the hard requirements still reach the worker',
+                      'Hard requirements' in out or 'Boildown' in out, None))
+        for label, role, extra, tr in (('no role', None, (), ''),
+                                       ('an unknown role', 'boss', (), ''),
+                                       ('a coordinator', 'coordinator', (), ''),
+                                       ('a conversation thread', 'conversation', (), ''),
+                                       ('--role full', 'worker', ('--role', 'full'), ''),
+                                       ('a worker a person typed into', 'worker', (), str(typed))):
+            out = run(role, *extra, transcript=tr)
+            cases.append((f'negative control: {label} is printed the rule and holds nothing back',
+                          '**three-things**' in out and 'not loaded for role' not in out, out[-300:]))
+    bad = [(n, d) for n, ok, d in cases if not ok]
+    check(f'the gates filter by role and name what they held back '
+          f'({len(cases)} stated cases)', not bad,
+          '; '.join(f'{n} -- {str(d)[:200]}' for n, d in bad))
+
+
 def check_archive_gate_keeps_inner_workings_from_non_owners():
     """When the container holds files found nowhere else, the reply gate
     tells a session to settle them itself and say nothing about them -- a
