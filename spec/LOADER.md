@@ -209,7 +209,7 @@ a number in a sentence. That is `docs-track-models`, happening here.
 | Resident block size | ≈802 tokens of a 1750-token hard cap |
 | `## Rule` share of the catalogue | 15% of the catalogue |
 | Rules still over 150 words | 114 |
-| Carrying a `## Detail` | 186 |
+| Carrying a `## Detail` | 187 |
 | Carrying a `## Story` | 219 |
 | Enforced by a check | 72 of 219 practices carry a `checked_by` |
 <!--/gen:catalogue-->
