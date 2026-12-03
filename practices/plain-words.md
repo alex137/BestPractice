@@ -14,6 +14,7 @@ defines:     ["Simple please"]
 command:     {"Simple please": "Drop the formal register and explain it the way somebody would say it out loud — same answer, plainer telling."}
 status:      active
 in_force_at: null
+roles:       [conversation]
 supersedes:  []
 overrides:   null
 added:       "2026-09-08"
