@@ -3,16 +3,16 @@ slug:              todo-2026-12-02-five-engine-improvements-from-the-dry-run-ven
 kind:              manual
 domain:            engine
 severity:          medium
-status:            open
-disposition:       ask
+status:            done
+disposition:       null
 remind_on:         null
 blocked_on:        null
 batch:             null
 decision:          "Alex, 2026-12-02: \"Yes on your picks\" -- the five tool changes go to a fresh session of their own"
 decision_strength: decided
-waiting_on:        "a session started from the prompt below"
+waiting_on:        null
 noted:             2026-12-02
-closed:            null
+closed:            2026-12-02
 ---
 ## What
 
@@ -44,6 +44,16 @@ landed or been turned down with a reason written here.
 5. **The Detail word-count cell in [spec/PRACTICE_FORMAT.md](../spec/PRACTICE_FORMAT.md) is generated.**
    It and the anchor in [tools/catalogue_stats.py](../tools/catalogue_stats.py) are kept by hand and
    clashed in the trial merge of two branches that each moved them.
+
+## Findings
+
+All five landed on `main` on 2026-12-02 through pull request #1677, one
+commit each: the update stops on a budget above the number its person
+approved; a check here warns when a change would take a repository past its
+budget (`tools/consumer_budget_effect.py`); the update's own commit names the
+person as its author; freshness says an engine taken with `--from-ref` is on
+trial, not behind; and the phase-3 table in spec/PRACTICE_FORMAT.md is
+generated. Closed on that condition.
 
 ## Prompt Please
 

@@ -123,7 +123,6 @@ as_of: 2026-12-02
 | [`todo-2026-10-30-root-issues-from-the-vendor-update-fixes-session`](todo-2026-10-30-root-issues-from-the-vendor-update-fixes-session.md) | Root issues found by the session that fixed the 2026-10-30 vendor-update | 33d | wait | out of scope for the session that found them (session_01Xcy6U1UBGg4Vvg5QFAE1Mz,… |
 | [`todo-2026-11-22-a-cited-papers-title-is-flagged-as-lineage-wording`](todo-2026-11-22-a-cited-papers-title-is-flagged-as-lineage-wording.md) | The check that keeps "what replaced what" out of documents flags a cited paper's own title. | 10d | wait |  |
 | [`todo-2026-11-29-an-engine-vendored-before-october-still-moves-a-sibling-clone`](todo-2026-11-29-an-engine-vendored-before-october-still-moves-a-sibling-clone.md) | Run Update Vendors in each repository whose vendored engine predates 2026-10-07, so its own session start stops checking | 3d | ask |  |
-| [`todo-2026-12-02-five-engine-improvements-from-the-dry-run-vendor-update`](todo-2026-12-02-five-engine-improvements-from-the-dry-run-vendor-update.md) | A dry-run vendor update of a dependent repository, run on 2026-12-02 | 0d | ask |  |
 
 ## Decisions (the Person's Call)
 
