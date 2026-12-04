@@ -58,7 +58,10 @@ address just before it reports, which is why you land section 1 first.
 The standing terms are unchanged: one-task workers, at most <2> paper
 workers at a time; a reader checks each finished branch against the stored
 results and it lands through the one merge script, never by your hand, and
-you read reports and verdicts, not branches; section 7 is one paragraph,
+you read reports and verdicts, not branches; where several branches will be
+ready in the same hour the landings run as one line, each reader starting
+the merge script only on your "your turn"; every file on your own branch
+passes the landing's full check before each push of it; section 7 is one paragraph,
 replaced at each landing and landed before every stop; write to me only
 what has landed, a conclusion that changed or a decision that is <the
 person>'s, the landings in one message for each interval section 4

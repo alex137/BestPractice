@@ -205,7 +205,10 @@ date; when they say otherwise, it is removed or rewritten as they say.
   **Before any machine starts, the renting session reads the account's own
   limits from the provider** and writes them into section 4 with the date
   and "read from the provider", naming any it could not read. A limit the
-  provider enforces binds over a figure anyone remembers.
+  provider enforces binds over a figure anyone remembers. **The renting
+  session sends what section 4 says the person is told in a message of its
+  own before the machine starts,** and machine spend is read from each
+  renting session's own record, never from a tally here.
   **Checking after is a step, not a courtesy:** the renting session shuts
   the machine down and reports the account's list of machines; the
   conversation thread reads that list itself before it says the work is
