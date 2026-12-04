@@ -252,7 +252,12 @@ turn", which name the commit that must be on the landing branch when it
 starts; the next turn is given when that reader reports its commit or its
 stop. Every session holding a verdict is in the line: one left out of it
 races the rest. Two landings side by side can each pass every check and
-one of them push nothing, and that whole run is lost.
+one of them push nothing, and that whole run is lost. **A turn that waits
+on a commit not yet on the landing branch is given ahead, conditionally:**
+"if that commit is already there, it is your turn now; if not, wait to be
+told". A reader told only "wait" sits idle after the commit lands until the
+coordinator next takes a turn, and that has cost a landing over twenty
+minutes.
 
 **What the coordinator still reads itself:** the person's words as the
 conversation thread passes them; every report and every verdict, whole; the
@@ -487,6 +492,20 @@ by the export route ([practice-export-loop](practice-export-loop.md)), each
 as its own small change so it can be taken or left. "Early enough" moves
 with the mark; the Story has the first thread's reading of it.
 
+**A product's limit on how deep a chain of sessions can go is planned
+for.** Where the harness caps the chain (it was 8 deep on 2026-12-04, by
+the product's own refusal), each change of conversation thread adds a
+level, so a session created by a late thread can start at the limit, and a
+seat at the limit cannot create sessions or set reminders at all. Three
+things follow. **Every brief is a file**, complete and ready to paste, so
+whichever seat can still create sessions needs one message naming the
+brief's path, the title, the model and the branch, not a conversation. **A
+coordinator at the limit records what arrives, gives turns in order and
+starts nothing,** and says so upward. **A fresh conversation thread is
+started by the person, from a pasted prompt, before the chain is spent:**
+a thread that sees its own sessions refused for depth tells the person in
+that reply, since only a session they open by hand starts a new chain.
+
 **What cannot be automatic.** The person has to open the new thread; no
 session can move their window, and until they do, the new thread waits. A
 session reads its size only when it takes a turn, so a thread nobody writes
@@ -628,7 +647,12 @@ done test, and records the sweep in section 1's "The last sweep" line,
 replaced each time: each session archived with its last spend reading, and
 each one left open with the reason. The retired seat is archived as above:
 a coordinator once its successor's first message has arrived, a
-conversation thread once the person has written in the new one.
+conversation thread once the person has written in the new one. **A sweep
+of more than a few sessions goes through one helper that returns one
+table;** archiving them one call at a time pulls every session record into
+the seat, which once cost a coordinator about 60,000 tokens by its own
+count for eighteen archives. The seat archives by its own call only a
+single named session.
 
 **What stays the person's:** a session with unpushed work, one with a
 question still open, and one the arrangement did not create, such as the
@@ -665,7 +689,23 @@ unit's worker sizes its run on paper, pushes that with its predictions,
 sends the coordinator one line with the figure, and starts without waiting
 where the figure is inside the line the release states; over the line, it
 waits. No separate sizing worker stands between the release and the price,
-and the person has the whole table as the lines come in.
+and the person has the whole table as the lines come in. **A size found
+wrong by a factor is said at once,** in the worker's next message, with the
+new size and what it now costs; the coordinator reads each worker's spend
+against its ceiling at the halfway mark, and gives a rerun that must be
+written afresh to a fresh worker, never to one already carrying a large
+context.
+
+**Released work is reported, never asked about.** Once the person has
+released a class of work and a spend ceiling, a run, a design or a closing
+inside both is a fact the session reports: done, with its price or result
+and the words that would stop it. It is not put to them again as a choice,
+by any seat, in a report or in the session's own window. What still goes to
+the person is what falls outside the release: a size past the project's,
+a comparison, a vendor, spend past the ceiling, a setting or a permission.
+A session that finishes or stops ends with what it did and asks nothing in
+its own window, which the person may open hours later and find a question
+already settled.
 
 **A rented machine's limits are read from the provider, not remembered.**
 Before any machine starts, the session that will rent it reads the
@@ -713,6 +753,15 @@ false while one runs.
 machine needs, never the hourly price alone.** The session that rents,
 waits and reads back can cost several times its machine, and code cut to
 fit a machine is work too.
+
+**A rented run is tried on one small piece first.** Before the machine
+starts, one piece of the run goes through in a container, under a time
+limit, writing its result to a file as it ends and printing progress. The
+rented run's own limits and shutdown timer are then set from that measured
+rate with a margin, never from a paper sizing, and the run writes each
+piece's result to a file the moment it ends, so a limit that fires keeps
+what finished. A run sized at a few hours that keeps its readings only in
+memory can hit its limit with nothing to show.
 
 **A check or a permission that refuses is reported, never worked around,**
 and no session asks another to disable, skip or go around one
@@ -804,7 +853,11 @@ is checked at the landing's own tier before every push of it,** not only by
 the light check. Quoting a worker's report does not exempt its words. **So
 is every other file kept on that branch,** a standing brief included: each
 landing carries them all, and one line the full check refuses in any of
-them refuses every landing until it is mended.
+them refuses every landing until it is mended. **The worker runs the
+landing's full check on its branch merged with the landing branch before
+it asks for a reader,** and the reader's verdict says whether that check
+ran on the merged result. A verdict that skips it can pass what the
+landing then refuses on wording alone.
 
 **Moving an arrangement the repository already runs.** A repository that
 has coordinated its sessions in its own way has a record already, often a
@@ -848,7 +901,14 @@ goes like this:
 **No broadcasts.** A message goes only to the session that must act on it,
 with everything in the one message. A worker learns a new coordinator's
 address when it next has work, never by being woken for it, and reads the
-address from the handover file just before it reports. **A session's
+address from the handover file just before it reports. **One exception:**
+a worker cut from the landing branch reads that branch's copy of the file,
+which names the old seat until the new coordinator's section 1 lands. So
+every brief names the coordinator's session outright as well as pointing at
+section 1, and an incoming coordinator writes its address to every live
+worker and reader until its section 1 is on the landing branch. Reports
+sent to a retired seat are refused as sent to an inactive session, and an
+offer once reached nobody for forty minutes that way. **A session's
 address in a message is pasted from the result that created or listed
 it,** never typed from memory.
 
@@ -908,7 +968,10 @@ the reports the release will bring, the seat changes then, at the quiet
 moment, and not mid-flood. While the reports come the size is read more
 often than once a batch, and each report costs as little as the file
 allows: its row by script or the shortest edit, its note upward in the
-batch.
+batch. **What goes to a seat is batched too.** Anything for the coordinator
+that is not a refusal, a finding or a wait on the person goes in one
+message at a fixed interval; rulings and asks arriving one a turn were a
+seat's dearest half hours, by its own measure.
 
 **Landings reach the person in batches.** Relaying each landing as it
 happens is the conversation thread's largest cost: every relay is a turn
@@ -1145,6 +1208,24 @@ record already held, and once wrote a session's address from memory. On
 the good side, each simulation's own worker sized its run first, and the
 person had the price table within the hour. These are that project's
 record as a worker wrote it up, not read again here.
+
+**2026-12-04: a morning of seat limits and settled questions.** In the
+same project the person twice asked why they were being asked about work they
+had already released ("Why do you keep asking questions like this?"), once
+over a question a finished session had left in its own window, where they
+found it hours after it was settled. A coordinator's first reminder for
+itself was refused because the chain of sessions had reached the product's
+depth limit, and from then on briefs went as files for the thread to start.
+Workers cut from the landing branch wrote to a retired coordinator, whose
+address their copy of the file still carried. A rented run sized at a few
+hours ran six with nothing finished, its readings held in memory behind a
+limit that could not be lifted, and its rerun in a container took about
+five times its sizing. One coordinator filled itself archiving eighteen
+sessions by hand. A landing waited forty-four minutes over wording a full
+check on the merged branch would have caught first. These are that
+project's record as a worker wrote it up, checked here against its
+handover file for the depth refusal, the person's words and the retired
+address.
 
 **2026-12-01: the mark was raised to 500,000.** That afternoon four
 coordinators were seated one after another between 16:19 and 18:15, each
