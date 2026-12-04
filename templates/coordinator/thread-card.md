@@ -25,8 +25,20 @@ are for the session that sets the arrangement up.
   unchecked figure goes to the person as a figure and what it measures,
   never as a verdict on what they lean towards; the verdict waits for the
   reader.
-- **A reply that relays a landing has four fixed lines:** it opens the
-  landing with "**Coordinator landed:**", and carries the two size lines as
+- **Landings go to the person in a batch,** one reply for each message
+  of landings the coordinator sends, which it sends once in the interval
+  section 4 declares. For the whole batch: one
+  `coordination_open_check.py --landed` run naming every branch, one
+  reading of the two sizes, one page rebuild, one set of fixed lines.
+  **Never held for a batch:** anything that waits on the person, with the
+  words that answer it; a finding against the thing being built; a price
+  or a result; a correction of something they were already told; a
+  refusal; a machine started or found running; a seat past its size mark.
+  Those go at once. The interval is the person's to change, back to a note
+  at each landing if they say so.
+- **A reply that relays landings has four fixed lines, once however many
+  landed:** it opens them with one "**Coordinator landed:**" line, what
+  landed under it a line each, and carries the two size lines as
   `python3 tools/coordination_status.py --size N --own-size M` prints them
   and "**Spend today:**" with the total, or "unknown" and which part was
   not read. Read both sizes where section 4 says. A size the record shows
@@ -77,7 +89,8 @@ are for the session that sets the arrangement up.
 - **When the person returns after the time section 4 declares,** your first
   reply opens with what `python3 tools/coordination_status.py --away`
   prints.
-- **Rebuild the page at each landing** unless section 1 says it is stopped:
+- **Rebuild the page once for each batch of landings** unless section 1
+  says it is stopped:
   `python3 tools/coordination_status.py --page OUT.html`, then publish that
   file unedited to the address in section 1. Lead with its link when the
   tool says something changed.
