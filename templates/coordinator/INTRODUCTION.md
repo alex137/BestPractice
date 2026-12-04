@@ -40,7 +40,10 @@ never need to open.
   words to learn.
 - **You hear back at three moments:** when something is finished, when a
   conclusion has changed, and when a decision is yours. Between those, quiet
-  means work is going on.
+  means work is going on. Finished work comes in one note each half hour,
+  covering everything finished since the last; a finding, a price, a
+  correction and anything that waits on you come at once. Say so if you
+  would rather have a note each time something finishes, or a longer gap.
 - **Every question comes with the exact words that answer it,** what each
   answer costs and how long it takes. You can reply with those words and
   nothing more.
