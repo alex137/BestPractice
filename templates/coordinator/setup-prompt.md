@@ -33,7 +33,11 @@ templates/coordinator/.
 templates/coordinator/worker-rules.md to coordination/, fill in what the
 repository already answers, and gather the open threads as the detail says.
 Read the models the account offers and fill in section 4's model table from
-its starter values, dated, as values for <the person> to confirm.
+its starter values, dated, as values for <the person> to confirm. Fill in
+every other limit that has a starter value with that value, and find
+whether the rental provider's keys are in the environment. Ask <the
+person> for none of these: list each in your report as "set to", with the
+words that change it.
 
 <Moving an existing arrangement:> Follow "Moving an arrangement the
 repository already runs" in the detail. Before you move anything, count

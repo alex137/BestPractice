@@ -140,10 +140,21 @@ capabilities below it has here and which will be done by hand. It gathers the th
 below. It copies two starter files out of `templates/coordinator/` (the
 handover file to the repository's root under its own name, the worker rules
 to a `coordination` folder) and keeps the three opening prompts to hand, fills in what the repository already answers,
-and asks the person for the limits it cannot read, in the same message that
-shows them the gathered list. On a product or a model other than the one the
-starter numbers were measured on, it asks for the size marks, the quiet time
-and the ceilings too, and offers none of the starter values as a default. It lands the files, builds the page of what needs the person from the
+and **applies a default for every limit it could ask about, telling the
+person each one, with the words that change it, in the same message that
+shows them the gathered list**
+([declared-default-is-applied](declared-default-is-applied.md)). It asks
+only what has no default. The defaults are the starter file's: the
+person's time zone as [tools/precedent_time.py](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_time.py) resolves it, and New York
+where it resolves none; a spend ceiling of $1,000 for a long run and $25
+for a count or a document pass, each said with what kind of job it caps;
+machines may be rented when the rental provider's keys are in the
+session's environment and not otherwise, with which was found; and no
+standing rules, each being recorded when the person gives it. How many
+paper workers run at once is the coordinator's call and is not put to the
+person. On a product or a model other than the one the
+starter numbers were measured on, it asks for the size marks and the quiet
+time, and offers neither starter value as a default. It lands the files, builds the page of what needs the person from the
 handover file, publishes it as a private artifact, records its address in
 the file and gives the person the link. It starts the coordinator with its
 opening prompt, records the time of the coordinator's first message in the
@@ -816,9 +827,10 @@ have and report". A ceiling that was passed is recorded where the limits are.
 [`tools/precedent_time.py`](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_time.py),
 never reckoned, and a worker's report is 150 words at most.
 
-**At most two paper workers run at a time** unless the handover file
-declares another number. A paper worker counts, reads or writes and runs
-nothing long.
+**How many paper workers run at a time is the coordinator's call**
+([small-calls](small-calls.md)), recorded in the handover file's Limits
+and shown on the page; the starter value is two. A paper worker counts,
+reads or writes and runs nothing long.
 
 **This adds an arrangement to rules that already bind each session in it.**
 [report-up-the-chain](report-up-the-chain.md) says where a report goes,
@@ -1300,6 +1312,20 @@ after "Earlier:", so one line could fill a screen, and the page put
 "Answer with" beside questions the person had answered days before. Alex,
 shown it: "it is long and hard to read". The page now reads where each
 line stands and asks only what is still asked.
+
+**2026-12-04: five questions at setup that should have been defaults.**
+A setup in a host repository asked the person for their city, two spend
+ceilings, whether machines may be rented, whether two workers at a time
+suited them, and for any standing rule. Alex, the same day: the city
+should default to New York "and tell the user it is doing that so that
+they can update whenever"; "default $1000 for long job. I don't understand the
+short job question."; rental "should be yes if the keys are in the
+environment"; on two workers, "Who cares?"; on a standing rule, "what
+does this even mean?" Setup now applies each default and says so, the
+short-job ceiling is said with what it caps, and the worker count is the
+coordinator's. The $25 for a short job is the session's proposal, from
+the $8 to $25 such sessions were given in a host repository, as read from
+its page that day; it is his to change.
 
 ## Install
 The starter files arrive with the practice

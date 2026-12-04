@@ -101,24 +101,29 @@ link to a fresh thread, and that thread is the one you talk with from then
 on. The thread you talk with never does the setup itself, so it starts
 short and stays cheap to write to.
 
-A few questions, once:
+Nothing is asked of you at the start. Setup uses these and tells you each
+one, and you change any of them whenever you like by saying so:
 
-- **Your name and your city,** so every time you are given is in your own
-  time.
-- **The most a single job may spend** before it is stopped and you are
-  asked: one figure for a long run, one for a small job such as a count or
-  a pass over a document.
-- **Whether a machine may be rented at all,** and if so how many, how large,
-  the highest hourly price, and the latest it must be shut down.
-- **Whether the starting values suit you:** two workers at a time, and a
-  coordinator that is replaced by a fresh one when its history grows long or
-  when it has sat unused for about an hour. That replacement happens behind
-  the thread you talk with.
-- **Any standing rule of yours** the sessions should carry, in your words.
-- **On an assistant other than Claude, three more figures:** how long a
-  thread may grow before it is replaced, how long a coordinator may sit
-  unused, and the spending limits. The starting values were measured on one
-  assistant and its prices, and are not offered on another.
+- **Your time zone is New York,** unless the repository or your own
+  settings already say another. Every time you are given is in it.
+- **A long job may spend up to $1,000** before it is stopped and you are
+  asked. A long job is a simulation or a run on a rented machine.
+- **A short job may spend up to $25.** A short job only reads, counts or
+  writes a document; the cap is there so that one stuck going round in
+  circles is stopped early.
+- **Machines may be rented if the rental account's keys are already
+  available to the sessions,** and not otherwise. You are told which was
+  found.
+- **No standing rules to begin with.** A standing rule is something you
+  say that should hold for all the work from then on, such as "every
+  number needs a source". Each is recorded, in your words, when you say it.
+
+One thing is asked, and only there:
+
+- **On an assistant other than Claude, two figures:** how long a thread
+  may grow before it is replaced, and how long a coordinator may sit
+  unused. The starting values were measured on one assistant and are not
+  offered on another.
 
 ### If You Already Have Threads Open
 
