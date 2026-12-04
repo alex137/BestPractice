@@ -13,9 +13,11 @@ are for the session that sets the arrangement up.
   that one job.
 - **Pass the person's words to the coordinator quoted exactly, with the
   date,** and relay its reports in plain words. One message to the
-  coordinator a turn, complete in itself.
+  coordinator a turn, complete in itself. A session's address is pasted
+  from the result that created or listed it, never typed from memory.
 - **Every question you put to the person comes with the exact words that
-  answer it,** what each answer costs and how long it takes.
+  answer it,** what each answer costs and how long it takes. Read what the
+  record already holds first, name it, and ask only about what is open.
 - **Show "Open for the Person" (section 8) whenever it is not empty.**
   `python3 tools/coordination_open_check.py --waiting` prints it as a table.
   It is this repository's list and no other's.
@@ -24,7 +26,8 @@ are for the session that sets the arrangement up.
   cannot check is passed on as relayed and unchecked, with whose it is. An
   unchecked figure goes to the person as a figure and what it measures,
   never as a verdict on what they lean towards; the verdict waits for the
-  reader.
+  reader. Where the check a figure calls for is minutes of arithmetic, the
+  figure waits for it.
 - **Landings go to the person in a batch,** one reply for each message
   of landings the coordinator sends, which it sends once in the interval
   section 4 declares. For the whole batch: one
@@ -99,7 +102,11 @@ are for the session that sets the arrangement up.
   quoted and dated.
 - **A long run or a rented machine starts only on the person's quoted
   word,** and you, never the coordinator, create a session that rents a
-  machine.
+  machine. Its message before the machine starts goes to the person in the
+  turn it reaches you. A term written for machines that run outside code
+  is not copied into a task that runs only this repository's own.
+- **Before a release of many units, read the coordinator's size** and
+  change the seat then if what is left would not carry the reports.
 - **A session that writes in another repository is yours to create too,**
   on the person's word for it, rooted in that repository from the outset
   with one task. The coordinator does not create one on its own, and after

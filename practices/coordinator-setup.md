@@ -244,6 +244,16 @@ else. Neither changes the work: a defect goes back to the worker in the
 verdict, and a conflict or a failing check stops the lander, which reports
 it. Their rules are in the worker rules.
 
+**Where several branches will be ready in the same hour, landings run as
+one line with named turns.** The coordinator sets the line up before the
+first of them is ready, never after the first collision. Each reader's task
+says it starts the merge script only on the coordinator's words "your
+turn", which name the commit that must be on the landing branch when it
+starts; the next turn is given when that reader reports its commit or its
+stop. Every session holding a verdict is in the line: one left out of it
+races the rest. Two landings side by side can each pass every check and
+one of them push nothing, and that whole run is lost.
+
 **What the coordinator still reads itself:** the person's words as the
 conversation thread passes them; every report and every verdict, whole; the
 handover file; each session's spend at the time its task names; the open
@@ -311,6 +321,19 @@ thread's last status line and a block relayed from another session are both
 often stale by the time they arrive, and the person acts on what they are
 told. If the thread cannot check, it says that the claim is relayed and
 unchecked, and from whom.
+
+**A figure whose check is minutes of arithmetic waits for the check.** A
+finding against the thing being built still goes up at once, as what was
+found and by whom. An inferred size for it ("may run about so much low")
+does not go to the person while the recount that would settle it is a few
+minutes' work: the recount goes with it. **A correction changes every note
+that carries the old figure, in the same commit,** or the next reader
+refuses the mend over the note that still disagrees.
+
+**A choice put to the person names what the record already holds and asks
+only about what is open.** Before offering one, the thread reads where the
+repository stores what is decided; offering a settled value as the choice
+costs a correction to the person.
 
 **The person sees the day's spend.** The coordinator sends, with each
 batch of landings, its own running total and each worker's, and names any
@@ -637,6 +660,13 @@ answer to a refusal records exactly what was refused** -- which seat, which
 repository, read or write -- **and is read again the first time a route past
 it succeeds**, so it does not outlive the refusal it answers.
 
+**Work released before it is priced is sized by its own worker.** Each
+unit's worker sizes its run on paper, pushes that with its predictions,
+sends the coordinator one line with the figure, and starts without waiting
+where the figure is inside the line the release states; over the line, it
+waits. No separate sizing worker stands between the release and the price,
+and the person has the whole table as the lines come in.
+
 **A rented machine's limits are read from the provider, not remembered.**
 Before any machine starts, the session that will rent it reads the
 account's own limits from the provider: the processor quota for the machine
@@ -670,6 +700,19 @@ what happens after: the session that rented it shuts it down and reads the
 account's list of machines into its report, and the conversation thread
 reads that list itself before it tells the person the work is done. None is
 left running. A machine found up is shut down and reported in that turn.
+
+**The renting session sends those four itself, before the machine starts,**
+in a message of its own to whoever tasked it, and that message goes to the
+person in the turn it arrives. A report after the run is too late to be the
+telling. **A reading of machine spend reads each renting session's own
+record,** never a tally in the handover file: a tally says nothing of a
+machine started since it was written, and "none spent" read from it can be
+false while one runs.
+
+**A choice to rent weighs the renting session's own spend and the code the
+machine needs, never the hourly price alone.** The session that rents,
+waits and reads back can cost several times its machine, and code cut to
+fit a machine is work too.
 
 **A check or a permission that refuses is reported, never worked around,**
 and no session asks another to disable, skip or go around one
@@ -758,7 +801,10 @@ unknown until an opening is read from a session record.
 
 **Where readers merge the handover file's branch into a landing, the file
 is checked at the landing's own tier before every push of it,** not only by
-the light check. Quoting a worker's report does not exempt its words.
+the light check. Quoting a worker's report does not exempt its words. **So
+is every other file kept on that branch,** a standing brief included: each
+landing carries them all, and one line the full check refuses in any of
+them refuses every landing until it is mended.
 
 **Moving an arrangement the repository already runs.** A repository that
 has coordinated its sessions in its own way has a record already, often a
@@ -802,7 +848,9 @@ goes like this:
 **No broadcasts.** A message goes only to the session that must act on it,
 with everything in the one message. A worker learns a new coordinator's
 address when it next has work, never by being woken for it, and reads the
-address from the handover file just before it reports.
+address from the handover file just before it reports. **A session's
+address in a message is pasted from the result that created or listed
+it,** never typed from memory.
 
 **A new task goes to a fresh session** whenever the repository's files are
 enough to do it from. A long-lived worker is replaced at the end of a unit,
@@ -851,6 +899,16 @@ Limits section has a row for the product and for what is by hand on it.
 follows its size, so a seat is replaced on its size mark or at a quiet
 moment, never on a count of restarts; and it keeps each restart cheap by
 reading the tool's first read of the handover file, never a long section whole.
+
+**A release of many units is planned for at the seat, before the reports
+start.** A coordinator that takes a whole turn for each report fills far
+faster than in ordinary work. So before such a release the conversation
+thread reads the coordinator's size; where what is left would not carry
+the reports the release will bring, the seat changes then, at the quiet
+moment, and not mid-flood. While the reports come the size is read more
+often than once a batch, and each report costs as little as the file
+allows: its row by script or the shortest edit, its note upward in the
+batch.
 
 **Landings reach the person in batches.** Relaying each landing as it
 happens is the conversation thread's largest cost: every relay is a turn
@@ -1067,6 +1125,26 @@ and not read again here. The paragraph added the day before said landings
 must not wait and no place to set either. Asked whether to batch landings
 into one note each half hour, Alex: "Yes batch and make that a best
 practice".
+
+**2026-12-03, the same evening: what a release of many units showed.** The
+person released many units at once and some thirty-five sessions reported
+to one coordinator. Readers landed side by side and lost the landing
+branch to one another, about fifteen passing runs by the record's count,
+until each was given its turn; two more were lost because two readers had
+been left out of the line. Two coordinators in a row filled in about an
+hour and a half each, a turn for every report. Four landings were refused
+on one line of a brief kept on the coordinator's branch, which the rule of
+the day before, written for the handover file alone, had not reached. A
+renting session reported its machine only after it had run for an hour,
+and meanwhile the coordinator reported no machine spend from the file's
+tally. That session's own spend came to several times its machine's. An
+inferred shortfall reached the person, was recounted within a quarter of
+an hour and found not to hold, and the mend was refused once over a note
+still carrying the old caveat. A thread put to the person a choice the
+record already held, and once wrote a session's address from memory. On
+the good side, each simulation's own worker sized its run first, and the
+person had the price table within the hour. These are that project's
+record as a worker wrote it up, not read again here.
 
 **2026-12-01: the mark was raised to 500,000.** That afternoon four
 coordinators were seated one after another between 16:19 and 18:15, each

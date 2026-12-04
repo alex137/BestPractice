@@ -54,6 +54,12 @@ an attached role or instance profile, with no keys copied onto it, and with
 no clone that carries a token. If the code needs a credential to run at
 all, it does not qualify here and goes back to the person.
 
+**These terms are for outside code, and travel only with that reason.** A
+machine that runs nothing but the repository's own code is not this case.
+A term copied from here into such a task, no role on the machine for one,
+blocks it for no gain: a restriction is written with the reason it applies
+and copied into a new task only where that reason holds.
+
 **Public inputs only** follows [outbound-privacy](outbound-privacy.md): the
 machine is an outside service for this purpose. Code, data and prompts sent
 up are the kind that could be published.
@@ -90,6 +96,11 @@ with that repository's other accumulated changes, by practice-export-loop.
 **2026-12-02: a short delivery.** Output streamed back from a disposable
 machine arrived with part of it missing and nothing in the stream to say
 so.
+
+**2026-12-03: a term in the wrong task.** A renting prompt for a run of a
+project's own code carried the no-role term meant for outside code, and the
+session was blocked before any machine started until the prompt was
+corrected.
 
 ## Install
 Nothing checks it mechanically. The occasion index carries the trigger, so
