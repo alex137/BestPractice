@@ -66,8 +66,10 @@ wait and the page lists them once, under their own heading, each with the words 
 
     python3 tools/coordination_status.py --page OUT.html
 
---page builds one self-contained page from the handover file: what is open for the person with the
-words that answer each, the calls made while they were away with the words that overrule each, what landed
+--page builds one self-contained page from the handover file: what waits on the person's answer, each as
+it stands now with the words that answer it and none of its history; folded under a count, the lines open
+with nothing asked of the person; and, as a count alone, the lines that say answered or landed and were
+never taken off the list, none of which carries answering words (coordination_open_check.standing reads which is which); the calls made while they were away with the words that overrule each, what landed
 since they last wrote, what is running with its ceilings and due time, the day's spend and any ceiling
 passed, and an "as of" time in the person's zone (tools/precedent_time.py). No script, no outside file, no
 network. The page is generated and never edited by hand (practice: generated-artifact-provenance): it carries
@@ -290,13 +292,27 @@ def block(title, items, empty):
     return f"<section><h2>{html.escape(title)} <span class=n>{len(items)}</span></h2>{body}</section>"
 
 
+def folded(title, items):
+    """A list the person does not need open: its count shows, its lines unfold. Nothing when it is empty."""
+    if not items:
+        return ""
+    return (f"<section><details><summary>{html.escape(title)} <span class=n>{len(items)}</span></summary><ul>"
+            + "".join(f"<li>{i}</li>" for i in items) + "</ul></details></section>")
+
+
 def page_body(text, repository, base=None):
     """The page's content, with no clock in it, so the same handover file always builds the same body."""
     plain, inline = globals()["inline"], (lambda t: plain(t, base))
     since = last_wrote(text)
-    waits = [f"{inline(item)}"
-             + (f'<div class=a>Answer with: <q>{html.escape(answer)}</q></div>' if answer != "not said" else "")
-             for item, _since, _link, answer in check.waiting_rows(text)]
+    waits, unasked, closed = [], [], []
+    for item, _since, _link, _answer in check.waiting_rows(text):
+        now, kind, answer = check.standing(item)
+        if kind == "asks":
+            waits.append(f'{inline(now)}<div class=a>Answer with: <q>{html.escape(answer)}</q></div>')
+        else:
+            (closed if kind == "closed" else unasked).append(inline(now))
+    shut = (f"<p class=q>{len(closed)} more line(s) on the coordinator's list say answered, landed, overtaken or "
+            "done. Nothing is asked of you on them, so they are counted here and not shown.</p>") if closed else ""
     away = [f"<span class=s>{html.escape(size or 'size not said')}</span> {inline(what)} "
             f"<span class=q>({html.escape(when or 'undated')})</span>"
             + (f'<div class=a>Overrule with: <q>{html.escape(words)}</q></div>' if words else "")
@@ -316,13 +332,15 @@ def page_body(text, repository, base=None):
         spend.append("Ceilings passed: " + inline(passed))
     return (f"<h1>What needs you in {html.escape(repository)}</h1>"
             f"<p class=q>This repository only. You last wrote: {html.escape(since or 'not recorded')}.</p>"
-            + block("Open for you", waits, "Nothing waits on you.")
+            + block("Waiting on your answer", waits, "Nothing waits on your answer.")
+            + folded("Open, with no answer asked of you", unasked)
             + block("Calls made while you were away", away, "None since you last wrote.")
             + (block("Long-standing rules recorded without your words, to confirm", confirm, "") if confirm
                else "")
             + block("Landed since you last wrote", done, "Nothing has landed since.")
             + block("Running now", running, "Nothing is running.")
-            + block("Spend today", spend, "No figure recorded yet."))
+            + block("Spend today", spend, "No figure recorded yet.")
+            + shut)
 
 
 STYLE = ("<style>:root{--bg:#fff;--fg:#1a1a1a;--dim:#666;--line:#ddd;--mark:#f3f0e8}"
@@ -333,7 +351,8 @@ STYLE = ("<style>:root{--bg:#fff;--fg:#1a1a1a;--dim:#666;--line:#ddd;--mark:#f3f
          "border-top:1px solid var(--line);padding-top:.8rem}.n{color:var(--dim);font-weight:normal}"
          ".q,footer{color:var(--dim)}.a{background:var(--mark);padding:.2rem .5rem;margin:.2rem 0}"
          ".s{font-size:.8rem;text-transform:uppercase;color:var(--dim)}li{margin:.5rem 0}"
-         "a{color:inherit}code{font-size:.9em}</style>")
+         "a{color:inherit}code{font-size:.9em}summary{cursor:pointer;border-top:1px solid var(--line);"
+         "padding-top:.8rem;font-weight:bold}</style>")
 
 
 def build_page(text, repository, as_of, base=None):
@@ -445,11 +464,17 @@ def brief(text, role, days=RECENT_DAYS):
         waits = check.waiting_rows(text)
     except LookupError:
         waits = None
+    stands = [check.standing(w[0]) for w in waits or []]
+    shut = sum(1 for _now, kind, _words in stands if kind == "closed")
     part("Open for the person (section 8)",
-         newest(["- " + w[0] for w in waits or []], NEWEST["open"],
+         newest(["- " + now + (f' Answer with "{words}".' if words and words not in now else "")
+                 for now, kind, words in stands if kind != "closed"], NEWEST["open"],
                 "all of them, with since and answering words: `python3 tools/coordination_open_check.py --waiting`"),
          "the file has no section 8: say so, and ask for a session to mend it" if waits is None
          else "nothing waits on the person")
+    if shut:
+        out.append(f"({shut} more line(s) there say answered, landed, overtaken or done and are not shown: "
+                   "each leaves section 8 for the record of what landed, which is the coordinator's to do)")
     part("Addresses (section 1, first sentence of each)",
          ["- " + first_sentence(e) for e in check.entries(check.section(text, WHO_HEADING))])
     if role == "coordinator":
@@ -560,6 +585,16 @@ def self_test():
     assert code == same and page != again                  # the clock moves the page, never its build code
     assert build_page(text.replace("which of two", "which of three"), "a-repository", "then")[1] != code
     assert "<script" not in page and "http" not in STYLE and PAGE_CODE.search(page).group(1) == code
+    grown = text.replace('- R2: which of two, since', '- R1: LANDED at 10:00; nothing waits on her. Earlier: '
+                         'WAITS ON HER; answer with "run the old one"\n- `b`: not landed; its reader is at '
+                         'work\n- R2: which of two, since')
+    long_page = build_page(grown, "a-repository", "then")[0]
+    assert long_page.count("Answer with:") == 1 and "run the old one" not in long_page   # no words for a closed one
+    assert "Waiting on your answer <span class=n>1<" in long_page and long_page.count("<details>") == 1 and "1 more line(s) on the" in long_page
+    assert "WAITS ON HER" not in long_page                 # a line's history is in the file, never on the page
+    assert "1 more line(s) there say answered" in brief(grown, "thread") and "LANDED at 10:00" not in brief(
+        grown, "thread")
+    assert "<details>" not in page                         # nothing folded when every line asks
     assert "the first" in page and "count rows" in page and "the count" in page and ">old<" not in page
     assert "unknown: one worker not read" in page and "An early call" not in page
     assert inline("a <b> [x](https://example.com/a?b=1&c=2)") == \

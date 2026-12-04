@@ -376,6 +376,36 @@ def waiting_rows(text):
     return rows
 
 
+EARLIER = re.compile(r"\bEarlier:\s*")
+ANSWER_WITH = re.compile(r"answer with\s*[\"\u201c]([^\"\u201d]+)[\"\u201d]", re.I)
+SAYS_CLOSED = re.compile(r"\b(?:answered|landed|overtaken|done)\b|\bnothing(?: more)? waits on\b", re.I)
+SAYS_OPEN = re.compile(r"(?<!nothing )(?<!nothing more )\bwaits on\b|\bstays with\b|\bstill (?:waits|open)\b"
+                       r"|\bnot (?:yet )?(?:landed|answered)\b", re.I)
+
+
+def standing(entry):
+    """(where the line stands now, its kind, the words that answer it or None), for one Open for the Person line.
+
+    A line that has been added to keeps its history after "Earlier:", newest first. Where it stands now is
+    what comes before the first of those. The kind is read from that part alone: "closed" when it says
+    answered, landed, overtaken or done, or that nothing waits on the person, and does not also say that
+    something waits, stays with them or is not landed; otherwise "asks" when answering words are still in
+    force, and "open" when none are. Answering words are in force only when no newer part of the line says
+    the question was answered, so a question already answered never shows its words again. A line that
+    cannot be read as closed is shown: showing one too many costs a glance, hiding one costs an answer."""
+    parts = [p.strip(" ;") for p in EARLIER.split(entry) if p.strip(" ;")] or [entry]
+    now = parts[0]
+    if SAYS_CLOSED.search(now) and not SAYS_OPEN.search(now):
+        return now, "closed", None
+    for part in parts:
+        words = ANSWER_WITH.search(part)
+        if words:                                          # asked in an older part: the question travels with it
+            return (now if part is now else f"{now.rstrip('.')}. As asked: {part}"), "asks", words.group(1)
+        if re.search(r"\banswered\b", part, re.I) and not re.search(r"\bnot (?:yet )?answered\b", part, re.I):
+            break
+    return now, "open", None
+
+
 def waiting_report(name):
     """Print this repository's "Open for the Person" as one table. This repository and no other."""
     try:
@@ -489,6 +519,16 @@ def self_test():
                                       day, "none given", "the first")]
     assert waiting_rows("## Open for the Person\n- see https://example.com/t1, since " + day + "\n")[0][2] == \
         "https://example.com/t1"
+    assert standing('which of two, since d; answer with "the first"') == \
+        ('which of two, since d; answer with "the first"', "asks", "the first")
+    assert standing('LANDED at 10:00; nothing waits on her. Earlier: WAITS ON HER; answer with "yes"') == \
+        ("LANDED at 10:00; nothing waits on her.", "closed", None)        # an answered question shows no words
+    assert standing('LANDED at 10:00; the second question stays with her. Earlier: run it? answer with "run it"') \
+        == ('LANDED at 10:00; the second question stays with her. As asked: run it? answer with "run it"',
+            "asks", "run it")                                             # landed, and still asking: shown
+    assert standing('its landing was refused; not landed. Earlier: ANSWERED yes. Earlier: answer with "yes"')[1:] \
+        == ("open", None)                                                 # open, the old words not offered again
+    assert standing("unlanded branch `b`: waits on a yes")[1] == "open"
     limits = "## 4. Limits\n| Limit | Value |\n|---|---|\n| Current state is at most | 12 words |\n"
     assert declared(limits, r"current state") == 12 and declared(text, r"current state", 120) == 120
     state = "## 11. Current State, as of then\n\nTwo workers run and one branch waits on a yes.\n"

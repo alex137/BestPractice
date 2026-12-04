@@ -405,8 +405,8 @@ arrangement is on, the page is on: setup builds and publishes the first one
 without being asked, and each batch of landings refreshes it. "Stop the page" turns it
 off: nothing more is built, and the address keeps the last page. "Keep a
 page for me" turns it back on. `python3 tools/coordination_status.py --page OUT.html` builds one
-self-contained HTML page from the handover file alone: what is open for the
-person with the answering words; the calls made while they were away with
+self-contained HTML page from the handover file alone: what waits on the
+person's answer, each line as it stands now with the answering words; the calls made while they were away with
 the overruling words; what landed since they last wrote, a line and a link
 each; what is running, with its ceilings and due time; the day's spend and
 any ceiling passed; and an "as of" time in the person's zone. The page is
@@ -420,6 +420,17 @@ in the handover file, and republishes to that same address once for each
 batch of landings.
 The tool says whether anything on the page changed since the last build;
 when it did, the reply opens with the link. **It is one repository's page.**
+
+**The page asks only what is still asked.** A line under "Open for the
+Person" that has been added to keeps its history after the word
+"Earlier:", newest first, and the page shows only what comes before it.
+A line whose present state says answered, landed, overtaken or done is
+counted and not shown, and never carries answering words; a line open with
+nothing asked of the person is folded under a count. A question answered
+in a newer part of its line does not offer its old words again. The same
+reading shortens a new seat's first read. This is the page's guard, not
+the list's upkeep: a closed line still leaves the section, as above, and
+the count on the page says how many have not.
 
 **What the page costs, said plainly.** A refresh is one run of the tool and
 one publish. The tool run is a command. The publish is where the cost is: a
@@ -1256,6 +1267,16 @@ history and months of older rulings went unused. Alex, the same day:
 "Yes, let's work on shortening a new thread reading list." The reading
 list became one command's output, `--brief`, with whole sections on
 request, and the starter's first-turn figure went from 375,000 to 60,000.
+
+**2026-12-04: a page of 124 lines, two of them questions.** A host
+repository's page listed 124 lines as open for the person. Read here that
+day with the reading above, 2 still asked for an answer, 16 were open with
+nothing asked, and 106 said answered, landed, overtaken or done and had
+never left the list. Each line had grown by additions, its history kept
+after "Earlier:", so one line could fill a screen, and the page put
+"Answer with" beside questions the person had answered days before. Alex,
+shown it: "it is long and hard to read". The page now reads where each
+line stands and asks only what is still asked.
 
 ## Install
 The starter files arrive with the practice
