@@ -28,7 +28,9 @@ weakest. **(b)** A source's **qualifiers are part of the figure**:
 *best-case*, *worst-case*, a scenario label, a verify flag, or a fidelity
 grade worse than the house default all travel with the number into every
 document that quotes it. Dropping the label is misquoting, even when the
-digits are copied faithfully.
+digits are copied faithfully. **The basis a figure was computed on is such
+a qualifier** (which configuration, which count, which span), and two
+figures on different bases are never compared or reported as one quantity.
 
 ## Detail
 **(c)** When the source in hand is itself a **summary of a primary
@@ -73,5 +75,12 @@ showed the qualifier failure: a schedule date its source twice labeled
 *best-case* became the central case downstream, and a source's own
 worse-than-default fidelity grade was silently overridden by the quoting
 document's blanket precision claim.
+
+**2026-12-03: one name, two bases.** In one project two notes gave what
+read as the same quantity, computed over different configurations, and a
+third called the thing over its limit on a count the second had already
+replaced, without naming the count. One verdict was withdrawn and the note
+mended to give the figure at each count; the person had by then been told
+the "over" as a finding.
 
 ## Install

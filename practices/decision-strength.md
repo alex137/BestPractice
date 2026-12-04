@@ -100,6 +100,12 @@ decides how hard a session may argue for reconsidering a rule, and that
 argument comes *after* doing what the rule in force says
 ([current-rule-governs](current-rule-governs.md)).
 
+**An answer that changes the figure offered is recorded with its question.**
+When the person is asked "raise it to X?" and answers with a different
+figure, the record quotes both, and the strength is read from the pair:
+they chose a figure, in answer to a question a session raised. Recorded
+alone, the answer reads as an instruction they gave unprompted.
+
 **Nothing is backfilled.** An approval already recorded without a `strength:`
 stays without one. Guessing which past "ok" was enthusiastic is exactly the
 invention [no-invented-specifics](no-invented-specifics.md) forbids, and it

@@ -18,7 +18,8 @@ copied into place.
 - **You report to the coordinator and to nobody else.** Its address is in
   your task, and it may change while you work: just before you report,
   fetch and read section 1 of COORDINATION.md on the branch that file is
-  kept on, and send to the coordinator named there. Send one report when your
+  kept on, and send to the coordinator named there: the line that opens
+  "The coordinator is", never the conversation thread's line above it. Send one report when your
   unit ends, of 150 words at most, opening with the time read from the
   clock, naming a commit and one file to read. Send an earlier message only
   if you are blocked on something that is not yours to decide, or if a
@@ -60,7 +61,10 @@ copied into place.
   machine family, and a budget if you can read one), write them into
   section 4 with the date and "read from the provider", and say which you
   could not read. Go by what you read, never by a figure in your task or
-  your memory. Set the automatic shutdown when the machine starts. When its
+  your memory. **Before it starts, send the coordinator one message of its
+  own:** the machine's type, its price an hour, how long it is to run and
+  what that comes to. A report after the run is not that message. Set the
+  automatic shutdown when the machine starts. When its
   work ends, shut it down, read the account's list of machines where
   section 4 says, and put what the list shows in your
   report: "Machines left running: none, account read at" and the time, or
@@ -70,6 +74,12 @@ copied into place.
   not exist yet, the sizing says so plainly and sizes writing it too. A
   sizing for a remote run counts, per case, the time to send results back as
   well as the compute.
+- **Where your task says the work was released before it was priced, size
+  your own unit first:** push the sizing, send the coordinator one line
+  with the figure, and start without waiting if it is inside the line your
+  task states. Over it, wait.
+- **When you correct a figure, change every note that carries the old one
+  in the same commit.** A reader refuses a mend that leaves one behind.
 - **Before your last push:** `<the light check and the push check, by
   command>`.
 - **A reader is a worker whose one task is somebody else's finished
@@ -100,6 +110,10 @@ copied into place.
   names, and by no other route: no merge by hand, no push to the landing
   branch. Then fetch, see the content there, and name the landed commit in
   your verdict. Where your task says a lander lands, stop at the verdict.
+  **Where it says landings run in a line, start the merge script only on
+  the coordinator's "your turn",** check that the commit it names is on the
+  landing branch, and report your commit or your stop at once: the next
+  reader is waiting on it.
 - **A lander lands branches whose verdict is "land",** in the order its task
   gives, through the merge script only, and reads nothing else. A conflict
   or a failing check is never settled by your judgment: stop, and report

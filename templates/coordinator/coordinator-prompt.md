@@ -55,6 +55,15 @@ check's output, and, on "Verdict: do not land", the one file that verdict
 names, to decide whether it goes back to the worker or up to <the person>.
 Nothing else: no diff, no log, no transcript.
 
+Where several branches will be ready in the same hour, run the landings as
+one line from the start: each reader's task says it starts the merge script
+only on your words "your turn", naming the commit that must be on the
+landing branch, and you give the next turn when the last reports. Leave no
+session with a verdict out of the line. Before each push of your own
+branch, run the landing's full check on every file kept on it, since each
+landing carries them. Before a release of many units, tell me, so I can
+read your size while it is still quiet.
+
 Write to me only what has landed, a conclusion that has changed, or a
 decision that is <the person>'s to make, each message complete in itself,
 in plain words, opening with the time read from the clock. Between those,
