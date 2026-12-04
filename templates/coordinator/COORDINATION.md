@@ -20,7 +20,7 @@ the checks pass over them.
 
 ## 1. Who Talks to Whom
 
-- **The person** is `<name>`, in `<their city or time zone>`.
+- **The person** is `<name>`, in `<their time zone: what tools/precedent_time.py resolves, and New York where it resolves none; told to them at setup, theirs to change>`.
 - **The person last wrote:** `<date and time, as 2026-01-31 21:40>`. The
   coordinator sets this each time the conversation thread passes their words
   down. The digest of calls made while they were away, and the page, are
@@ -117,16 +117,16 @@ open, never in a task.
 | The digest of calls is owed when the person has been away | 4 hours | starter value, 2026-12-01; `<confirm or change>` |
 | Landings are relayed to the person | in one note each 30 minutes, covering every landing since the last: the coordinator sends them to the conversation thread in one message, and the thread makes one check, one size reading and one page rebuild for it. Never held for it, and sent at once: what waits on the person, a finding against the thing being built, a price or a result, a correction, a refusal, a machine started or found running, a seat past its size mark. "A note at each landing" is the person's to choose instead | starter value, 2026-12-03 (Alex: "Yes batch and make that a best practice"); `<confirm or change>` |
 | The page is refreshed | once for each batch of landings, unless the person has stopped it; one refresh cost `<what the first refresh was read to cost, or "not read yet">` | `<who, when>` |
-| Paper workers at one time | 2 | starter value, 2026-11-30; `<confirm or change>` |
+| Paper workers at one time | 2 | starter value, 2026-11-30; the coordinator's call, never put to the person |
 | A worker's report | 150 words at most | starter value, 2026-11-30; `<confirm or change>` |
-| Spend ceiling, a long run | `<amount>` | `<who, when>` |
-| Spend ceiling, a count or a document pass | `<amount>` | `<who, when>` |
+| Spend ceiling, a long run (a simulation or a rented machine) | $1,000 | starter value; applied at setup and told to the person, theirs to change |
+| Spend ceiling, a count or a document pass (a job that only reads, counts or writes) | $25 | starter value; applied at setup and told to the person, theirs to change |
 | Spend is read | at about half the task's hour ceiling | starter value, 2026-11-30; `<confirm or change>` |
 | Spend is read from | `<where this harness shows a session's running total, by command or screen>` | `<who, when>` |
 | The provider's own limit on processors, for the machine family to be rented | `<the figure>`, read from the provider on `<date>`; or "could not be read: `<why>`" | read from the provider by `<which session>`; the provider enforces it, so it binds whatever the rows below say |
 | The account's budget or spending cap | `<the figure>`, read from the provider on `<date>`; or "could not be read: `<why>`" | read from the provider by `<which session>`, or `<the person, when>` where it could not be read |
 | Any other limit the provider enforces on this account | `<each one, read from the provider on its date, or "none found">` | read from the provider by `<which session>` |
-| Rented machines at one time | `<count, or "none may be rented">` | `<the person, when>` |
+| Rented machines at one time | `<count where the rental provider's keys are in the sessions' environment; "none may be rented" where they are not>` | found at setup and told to the person, theirs to change |
 | A rented machine is at most | `<size or type>`, at `<price>` an hour | `<the person, when>` |
 | A rented machine shuts itself down after | `<hours>`, set on the machine when it starts, not left to a session | `<the person, when>` |
 | Before a machine starts the person is told | its type, its price an hour, how long it is to run and what that comes to | starter value, 2026-12-01; `<confirm or change>` |
