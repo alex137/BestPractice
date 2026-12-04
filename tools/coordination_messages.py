@@ -221,6 +221,8 @@ def self_test():
         git("init", "--quiet", "--bare", str(remote))
         git("init", "--quiet", str(clone))
         git("remote", "add", "origin", str(remote), cwd=clone)
+        for key, value in (("user.name", "t"), ("user.email", "t@example.com")):
+            git("config", key, value, cwd=clone)            # a test machine may have no identity of its own
         git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "--quiet", "--allow-empty",
             "-m", "start", cwd=clone)
         before = git("rev-parse", "HEAD", cwd=clone)
@@ -272,6 +274,8 @@ def self_test():
         assert git("ls-remote", "--heads", "origin", BRANCH, cwd=clone).strip()
         other = pathlib.Path(td) / "other"
         git("clone", "--quiet", str(remote), str(other))    # a second person's checkout, writing at once
+        for key, value in (("user.name", "u"), ("user.email", "u@example.com")):
+            git("config", key, value, cwd=other)
         theirs = store(str(other))
         stale = theirs.fetch()
         write(dict(base, at=f"{day} 13:00", status="note"), "From the first checkout.", st)
@@ -341,6 +345,11 @@ def main(argv=None):
     except Refused as err:
         print(f"coordination_messages: not written: {err}", file=sys.stderr)
         return 1
+    except subprocess.CalledProcessError as err:
+        print("coordination_messages: git refused, so nothing was written or read: "
+              f"{(err.stderr or '').strip() or err}. A commit needs a name and an email: set git's user.name "
+              "and user.email in this checkout.", file=sys.stderr)
+        return 2
     except (branch_store.Unreachable, OSError) as err:
         print(f"coordination_messages: could not read or write the messages branch, so nothing here is a "
               f"count of what is there: {err}", file=sys.stderr)
