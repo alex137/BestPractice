@@ -114,6 +114,9 @@ one, and you change any of them whenever you like by saying so:
 - **Machines may be rented if the rental account's keys are already
   available to the sessions,** and not otherwise. You are told which was
   found.
+- **A run or a rented machine costing $25 or less in all starts without
+  waiting for you.** You are told what it is, its hourly price and its
+  total as it starts, and how to stop it. Above $25 you are asked first.
 - **No standing rules to begin with.** A standing rule is something you
   say that should hold for all the work from then on, such as "every
   number needs a source". Each is recorded, in your words, when you say it.
