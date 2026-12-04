@@ -69,7 +69,9 @@ wait and the page lists them once, under their own heading, each with the words 
 --page builds one self-contained page from the handover file: what waits on the person's answer, each as
 it stands now with the words that answer it and none of its history; folded under a count, the lines open
 with nothing asked of the person; and, as a count alone, the lines that say answered or landed and were
-never taken off the list, none of which carries answering words (coordination_open_check.standing reads which is which); the calls made while they were away with the words that overrule each, what landed
+never taken off the list, none of which carries answering words (coordination_open_check.standing reads which is which); with
+--messages, the questions still open for --for NAME on the messages branch and the news written for them
+since they last wrote (tools/coordination_messages.py), a question leaving the page when an answer names it; the calls made while they were away with the words that overrule each, what landed
 since they last wrote, what is running with its ceilings and due time, the day's spend and any ceiling
 passed, and an "as of" time in the person's zone (tools/precedent_time.py). No script, no outside file, no
 network. The page is generated and never edited by hand (practice: generated-artifact-provenance): it carries
@@ -300,11 +302,28 @@ def folded(title, items):
             + "".join(f"<li>{i}</li>" for i in items) + "</ul></details></section>")
 
 
-def page_body(text, repository, base=None):
+def from_messages(found, reader, since):
+    """(the questions still open for `reader`, the news for them since `since`), each a line of page HTML,
+    from the messages branch (tools/coordination_messages.py). A question is open until an answer names it."""
+    import coordination_messages as notes
+    said = lambda m: (f"{inline((m['body'].splitlines() or [''])[0])} <span class=q>({html.escape(m['from'])}, "
+                      f"{html.escape(m['task'])}, {html.escape(m['at'])})</span>")
+    asked = [said(m) + f'<div class=a>Answer with: <q>{html.escape(m["answer_with"])}</q></div>'
+             for m in notes.open_questions(found, reader)]
+    news = [f"<span class=s>{html.escape(m['status'])}</span> " + said(m) for m in found
+            if m["status"] in ("landed", "blocked", "finding") and notes.is_for(m, reader)
+            and (not since or m.get("at", "") > since)]
+    return asked, news
+
+
+def page_body(text, repository, base=None, found=None, reader=None):
     """The page's content, with no clock in it, so the same handover file always builds the same body."""
     plain, inline = globals()["inline"], (lambda t: plain(t, base))
     since = last_wrote(text)
     waits, unasked, closed = [], [], []
+    news = None
+    if found is not None:
+        waits, news = from_messages(found, reader, since)
     for item, _since, _link, _answer in check.waiting_rows(text):
         now, kind, answer = check.standing(item)
         if kind == "asks":
@@ -333,6 +352,7 @@ def page_body(text, repository, base=None):
     return (f"<h1>What needs you in {html.escape(repository)}</h1>"
             f"<p class=q>This repository only. You last wrote: {html.escape(since or 'not recorded')}.</p>"
             + block("Waiting on your answer", waits, "Nothing waits on your answer.")
+            + (block("News since you last wrote", news, "Nothing reported since.") if news is not None else "")
             + folded("Open, with no answer asked of you", unasked)
             + block("Calls made while you were away", away, "None since you last wrote.")
             + (block("Long-standing rules recorded without your words, to confirm", confirm, "") if confirm
@@ -355,9 +375,9 @@ STYLE = ("<style>:root{--bg:#fff;--fg:#1a1a1a;--dim:#666;--line:#ddd;--mark:#f3f
          "padding-top:.8rem;font-weight:bold}</style>")
 
 
-def build_page(text, repository, as_of, base=None):
+def build_page(text, repository, as_of, base=None, found=None, reader=None):
     """(the whole page, its build code). The code is taken from the body alone, never from the clock."""
-    body = page_body(text, repository, base)
+    body = page_body(text, repository, base, found, reader)
     try:
         import typography
         body = typography.smarten_html(body)
@@ -595,6 +615,21 @@ def self_test():
     assert "1 more line(s) there say answered" in brief(grown, "thread") and "LANDED at 10:00" not in brief(
         grown, "thread")
     assert "<details>" not in page                         # nothing folded when every line asks
+    notes = [{"id": "q1", "status": "question", "for": "ana", "from": "s-w", "task": "count", "at": day + " 22:00",
+              "body": "Run the second count?", "answer_with": "Yes, run it"},
+             {"id": "q2", "status": "question", "for": "ben", "from": "s-w", "task": "count", "at": day + " 22:01",
+              "body": "Hers, not Ana's?", "answer_with": "Yes"},
+             {"id": "f1", "status": "finding", "for": "all", "from": "s-w", "task": "count", "at": day + " 22:05",
+              "body": "The count is 12."},
+             {"id": "f0", "status": "landed", "for": "ana", "from": "s-w", "task": "count", "at": day + " 09:00",
+              "body": "An old landing."}]
+    hers = build_page(text, "a-repository", "then", found=notes, reader="ana")[0]
+    assert "Run the second count?" in hers and "Yes, run it" in hers and "Hers, not Ana" not in hers
+    assert "The count is 12." in hers and "An old landing." not in hers     # news since she last wrote, only
+    done = notes + [{"id": "a1", "status": "answer", "answers": "q1", "for": "all", "from": "t", "task": "count",
+                     "at": day + " 23:00", "body": "yes"}]
+    assert "Yes, run it" not in build_page(text, "a-repository", "then", found=done, reader="ana")[0]
+    assert "News since you last wrote" not in page         # without the messages, the page is as it was
     assert "the first" in page and "count rows" in page and "the count" in page and ">old<" not in page
     assert "unknown: one worker not read" in page and "An early call" not in page
     assert inline("a <b> [x](https://example.com/a?b=1&c=2)") == \
@@ -671,6 +706,10 @@ def main(argv=None):
     parser.add_argument("--away", action="store_true", help="the working calls made since the person last wrote")
     parser.add_argument("--since", help='with --away: a moment other than the file\'s, as "YYYY-MM-DD HH:MM"')
     parser.add_argument("--page", metavar="OUT", help="write the one page of what needs the person to OUT")
+    parser.add_argument("--messages", action="store_true",
+                        help="with --page: also read the messages branch, for the open questions and the news")
+    parser.add_argument("--for", dest="reader", metavar="NAME",
+                        help="with --messages: the person whose page this is; everyone's when not given")
     parser.add_argument("--brief", choices=ROLES,
                         help="the first read for a seat: what is in force now, each part from the file")
     parser.add_argument("--days", type=int, default=RECENT_DAYS,
@@ -736,8 +775,17 @@ def main(argv=None):
             base = web_base(check.git("remote", "get-url", "origin"), check.git("rev-parse", "--abbrev-ref", "HEAD").strip())
         except (RuntimeError, OSError):
             base = None
+        found = None
+        if args.messages:
+            import coordination_messages as notes
+            try:
+                found = notes.messages(notes.store(str(ROOT)))
+            except Exception as err:                       # a page that could not read them says so, and is not built
+                print(f"coordination_status: could not read the messages branch, so no page is written: {err}",
+                      file=sys.stderr)
+                return 2
         page, code = build_page(text, ROOT.name, f"{precedent_time.stamp(ROOT)} ({getattr(zone, 'key', zone)})",
-                                base)
+                                base, found, args.reader)
         out = pathlib.Path(args.page)
         before = PAGE_CODE.search(out.read_text(encoding="utf-8")) if out.exists() else None
         out.write_text(page, encoding="utf-8")
