@@ -9,7 +9,7 @@ occasion:    "a person says \"Set up a coordinator\", or plainly asks for one se
 gates:       []
 index_clause: "one thread talks, one coordinator tasks one-task workers; starter files in place"
 checked_by:  null
-ships:       ["tools/coordination_open_check.py", "tools/coordination_status.py", "tools/coordination_messages.py", "templates/coordinator/COORDINATION.md", "templates/coordinator/worker-rules.md", "templates/coordinator/coordinator-prompt.md", "templates/coordinator/successor-prompt.md", "templates/coordinator/thread-successor-prompt.md", "templates/coordinator/INTRODUCTION.md", "templates/coordinator/thread-card.md", "templates/coordinator/setup-prompt.md", "templates/coordinator/agent-products.md"]
+ships:       ["tools/coordination_open_check.py", "tools/coordination_status.py", "tools/coordination_messages.py", "templates/coordinator/COORDINATION.md", "templates/coordinator/worker-rules.md", "templates/coordinator/coordinator-prompt.md", "templates/coordinator/successor-prompt.md", "templates/coordinator/thread-successor-prompt.md", "templates/coordinator/INTRODUCTION.md", "templates/coordinator/thread-card.md", "templates/coordinator/hourly-page-prompt.md", "templates/coordinator/setup-prompt.md", "templates/coordinator/agent-products.md"]
 defines:     ["Set up a coordinator", "Stop the page", "Keep a page for me", "Start a fresh thread", "conversation thread", "coordinator", "paper worker", "reader", "lander"]
 command:     {"Set up a coordinator": "Explain the arrangement, gather the threads already open into one list, put the coordinator's files into this repository and start one session that hands out the work, has it checked and landed, and reports to the thread you talk with.", "Stop the page": "Stop rebuilding the page of what needs your attention, which a coordinator setup keeps from the start; the address stays, with the last page on it.", "Keep a page for me": "Turn that page back on: one private page, for this repository only, rebuilt each time work lands; say what a rebuild costs.", "Start a fresh thread": "Have the thread you talk with write down what it was holding, start a new thread from the repository and give you its link, where a coordinator setup is on; you open the link yourself."}
 status:      active
@@ -71,17 +71,20 @@ figure it starts only on their quoted word. A machine starts only after
 the account's own limits are read from the provider into the handover
 file,** never recalled.
 
-**The conversation thread has a size mark too, and hands itself over
-unasked.** It reads its own size in the same run (`--own-size`), at every
-batch it relays and at least once in an hour of activity. Past the mark,
-in one turn, it lands what only it holds in the handover file, starts a
-successor from the repository, tells the coordinator the new address and
-opens its reply with the link; "Start a fresh thread" asks for the same at
-any time. **The person opens the new thread themselves: no session can
-move their window.** An instruction of theirs that is meant to last is
-written to its proper home in the turn it is given, and asked whether it
-would hold for another team, person or repository, as every session asks
-([rule-scope-ask](rule-scope-ask.md)).
+**The conversation thread stays one thread.** Where the handover file
+declares the size it is compacted at, it is never replaced at a size: the
+product compacts it there, on the person's setting, and the thread keeps
+what only it holds in a short note in the handover file, replaced at each
+quiet point because a compaction gives no warning, and read first after
+one. "Start a fresh thread" still moves the person to a new thread at any
+time: the thread lands its note, starts a successor from the repository,
+tells the coordinator the new address and opens its reply with the link.
+**The person opens the new thread themselves: no session can move their
+window.** A thread whose file still declares a hand-over size hands itself
+over at it, unasked, until the file is moved. An instruction of the
+person's that is meant to last is written to its proper home in the turn
+it is given, and asked whether it would hold for another team, person or
+repository, as every session asks ([rule-scope-ask](rule-scope-ask.md)).
 
 **Nothing waits where the person never looks.** Every worker report ends
 "Question for the person: ..." or "Question for the person: none". The
@@ -110,6 +113,16 @@ result; a correction of something the person was already told; a refusal; a
 machine started or found running; a seat past its size mark. The interval
 is the person's to change, and a note for each landing stays theirs to
 choose.
+
+**Where the handover file says reports are kept as messages, nothing is
+relayed.** A worker writes its report as a message and sends the
+coordinator only its id. The coordinator writes what landed, what it found
+and what it asks as messages for the person. The conversation thread reads
+what is new for the person when they write, and writes their answers as
+messages. A small fresh session rebuilds the page each hour, and between
+the person's turns the thread is written to only for what is never held.
+A blocked worker tells the coordinator; only what needs a person reaches
+that person's thread.
 
 **The person's decisions, quoted and dated, are kept apart from the
 sessions' own calls.** Nothing crosses without the person's words. A
@@ -462,12 +475,57 @@ for one reader after a moment, `open --for NAME` the questions nobody has
 answered, and `spend --day DAY` the day's spend as a sum that says how
 many messages gave no amount. The page reads the same branch with
 `--page OUT.html --messages --for NAME`: the open questions for that
-person, and the news written for them since they last wrote. **This is
-the first part of a change still being built**
-([the plan](https://github.com/alex137/BestPractice/blob/staging/spec/COORDINATION_REPORTS_AND_PINNED_THREAD_PLAN.md)): until
-its remaining steps land, the relays and the handover file's lists above
-stay as they are, and a repository that writes messages writes them as
-well as its handover file's lines, not in their place.
+person, and the news written for them since they last wrote. 
+
+**Reports as messages, in full.** The handover file's Limits say how
+reports are kept. Where they say "as messages":
+
+- **A worker writes its report as a message** when its unit ends, with
+  the status that fits (landed, blocked, finding or question), what it
+  spent and what slowed it down, and sends the coordinator one line: the
+  message's id. A reader's verdict is a message the same way. Nothing is
+  copied into a reports table, and a report still names a commit and one
+  file to read.
+- **A question for the person is a message of status "question",** for
+  that person by name, with the words that answer it. There is no closing
+  "Question for the person" line: a report that asks nothing writes no
+  question. The handover file's "Open for the Person" keeps only branches
+  with work not landed.
+- **The coordinator reads each report where it is written,** rules, and
+  writes what the person should know as messages for them: what landed,
+  a finding, a question. It keeps the handover file to work in hand: the
+  running table, the limits, its state.
+- **The conversation thread reads when the person writes.** Its first
+  step in a turn of theirs is `new --for NAME --since` the moment it last
+  read, which it keeps in "Where We Are". It tells the person what bears
+  on what they asked, and points to the page for the rest. It writes each
+  answer of theirs as a message of status "answer", their words quoted and
+  dated, naming the question, and sends the coordinator the id.
+- **A small fresh session rebuilds the page each hour,** from a scheduled
+  task carrying the starter prompt
+  ([hourly-page-prompt.md](https://github.com/alex137/BestPractice/blob/staging/templates/coordinator/hourly-page-prompt.md)).
+  It builds the page with `--page OUT.html --messages --for NAME`,
+  publishes it to the address in the handover file when the tool says
+  something changed, writes one message naming any running worker past
+  its due time, and stops. It starts empty each hour, so its cost does not
+  grow. The page's builder is a script: where a product has no scheduled
+  sessions, any scheduler that can run a command does this step.
+- **The thread is written to between the person's turns only for what is
+  never held:** something that waits on the person, a finding against the
+  thing being built, a correction of what they were told, a refusal, a
+  run or machine started past the figure, a worker gone quiet. The
+  coordinator sends one line with the message's id. Everything else waits
+  on the page.
+- **A blocked worker writes a message of status "blocked" and tells the
+  coordinator.** The coordinator clears what it can; what needs a person
+  goes on to that person's thread as above.
+- **Several people in one repository each have their own thread and their
+  own page,** and share the one messages branch: a message is for one
+  person by name, or for "all".
+- **A repository that still relays moves by changing the Limits row** and
+  the starter files it copied, in a session whose only job that is. Its
+  earlier reports table and open list stay as the record; nothing is
+  added to them after the move.
 
 **What the page costs, said plainly.** A refresh is one run of the tool and
 one publish. The tool run is a command. The publish is where the cost is: a
@@ -510,8 +568,22 @@ person in that reply: it did work that was a setup session's, read
 sections whole instead of its first read, or read more than its prompt
 names.
 
-**Past its mark it hands itself over in that turn, without being asked.**
-In order:
+**A thread whose file declares the size it is compacted at is not
+replaced.** The product compacts a session's history on its own once the
+person has set it to, and the Limits row records that size. The thread
+cannot start a compaction and gets no warning of one, so it keeps nothing
+only in its history: a lasting instruction goes to its home in the turn it
+is given, and "Where We Are", one paragraph in the file's "For the
+Conversation Thread" section, says what the conversation is in the middle
+of and what the thread has promised. The thread replaces that paragraph at
+each quiet point and before any long turn, and reads it, with its first
+read, in the first turn after a compaction. `--own-size` judges its size
+against the compaction row: past it, the product has not compacted the
+thread, and the thread tells the person so in that reply, with the setting
+to change or the words "Start a fresh thread".
+
+**On "Start a fresh thread", or past a declared hand-over size, it hands
+itself over in that turn.** In order:
 
 1. It writes the handover file's "For the Conversation Thread" section and
    lands the file. That section is the only one it writes.
@@ -1348,6 +1420,19 @@ things done faster." The session read that as covering a long run in the
 container too, and as the reason quiet hours were left out of the
 arrangement.
 
+**2026-12-04: reports become files, and the thread stays pinned.** The
+conversation thread's relays had been its largest cost (the entries
+above), and a thread replaced at a size mark meant the person changing
+windows. Alex, that day: "we have two different AIs reading the same
+content from the worker threads"; "it would be easier to have the convo
+thread stay pinned"; then "Yes on all three plans.", "yes 400,000" for
+the size the thread is compacted at, and "hourly seems good" for the
+page. He asked what quiet hours would add once the page was good, and
+they were left out. The plan is
+[spec/COORDINATION_REPORTS_AND_PINNED_THREAD_PLAN.md](https://github.com/alex137/BestPractice/blob/staging/spec/COORDINATION_REPORTS_AND_PINNED_THREAD_PLAN.md).
+No repository had run a week on messages when this was written, so the
+relay's rules stay beside it for one that has not moved.
+
 ## Install
 The starter files arrive with the practice
 ([practice-carries-its-files](practice-carries-its-files.md)), under
@@ -1360,6 +1445,7 @@ The starter files arrive with the practice
 | [coordinator-prompt.md](https://github.com/alex137/BestPractice/blob/staging/templates/coordinator/coordinator-prompt.md) | the first coordinator's opening message |
 | [successor-prompt.md](https://github.com/alex137/BestPractice/blob/staging/templates/coordinator/successor-prompt.md) | each later coordinator's opening message |
 | [thread-successor-prompt.md](https://github.com/alex137/BestPractice/blob/staging/templates/coordinator/thread-successor-prompt.md) | every conversation thread's opening message, the first one's and each successor's |
+| [hourly-page-prompt.md](https://github.com/alex137/BestPractice/blob/staging/templates/coordinator/hourly-page-prompt.md) | the prompt of the scheduled task that rebuilds the page each hour |
 | [thread-card.md](https://github.com/alex137/BestPractice/blob/staging/templates/coordinator/thread-card.md) | what a conversation thread reads of the arrangement, in place of this file; read from where it is |
 | [setup-prompt.md](https://github.com/alex137/BestPractice/blob/staging/templates/coordinator/setup-prompt.md) | the opening message of the one session that sets up, or moves an existing arrangement |
 | [agent-products.md](https://github.com/alex137/BestPractice/blob/staging/templates/coordinator/agent-products.md) | read at setup on a product other than the one this has run on |

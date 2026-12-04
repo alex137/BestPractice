@@ -108,15 +108,15 @@ open, never in a task.
 |---|---|---|
 | The agent product and model these sessions run on | `<product and model>`; done by hand here: `<which of the eight capabilities in the practice, or "none">` | `<which session, when>`; on a product or model other than the one the starter values below were measured on, each starter value is asked of the person, never kept |
 | Coordinator hands over at | 750,000 tokens of context | starter value, 2026-12-02 (Alex: "750k works."), below where automatic summarizing starts, about 784,000 tokens of a 1,000,000 window, read from session records on 2026-12-02; `<confirm or change>` |
-| Conversation thread hands itself over at | 750,000 tokens of context | starter value, 2026-12-02, the same as the coordinator's; `<confirm or change>` |
+| Conversation thread is compacted at | 400,000 tokens of context, by the product, on the person's setting; the thread is not replaced at a size, and keeps "Where We Are" in section 12 current | starter value; `<confirm or change>` |
 | A conversation thread's first turn is at most | 60,000 tokens of context | starter value, 2026-12-03, replacing 375,000: a host repository's thread that read nine sections whole paid about 128,000; one that reads its card and the tool's first read (`coordination_status.py --brief thread`) loads about 30,000 tokens of the repository's own files, read in Precedent on 2026-12-03, plus the agent product's own prompt, which was not read; lower it to what the first real start is read to cost; `<confirm or change>` |
 | A session's context size is read from | `<where this harness's session record shows it, by tool or screen>`; a record that shows 0 has not been filled yet, which is how it reads until a session's first turn ends, and is written "unknown" | `<who, when>` |
 | A new coordinator's first message is due within | 10 minutes of its start; past that the conversation thread reads the session, and a coordinator the product refused is started again on the next model down | starter value, 2026-12-01; `<confirm or change>` |
 | A coordinator quiet longer than | 60 minutes is replaced, not woken | starter value, 2026-12-01, the harness keeping a session's context ready for about an hour as of that date; `<confirm or change>` |
 | Current state is at most | 120 words, in one paragraph | starter value, 2026-12-01; `<confirm or change>` |
 | The digest of calls is owed when the person has been away | 4 hours | starter value, 2026-12-01; `<confirm or change>` |
-| Landings are relayed to the person | in one note each 30 minutes, covering every landing since the last: the coordinator sends them to the conversation thread in one message, and the thread makes one check, one size reading and one page rebuild for it. Never held for it, and sent at once: what waits on the person, a finding against the thing being built, a price or a result, a correction, a refusal, a machine started or found running, a seat past its size mark. "A note at each landing" is the person's to choose instead | starter value, 2026-12-03 (Alex: "Yes batch and make that a best practice"); `<confirm or change>` |
-| The page is refreshed | once for each batch of landings, unless the person has stopped it; one refresh cost `<what the first refresh was read to cost, or "not read yet">` | `<who, when>` |
+| Reports, questions and answers are kept | as messages, one file each on the branch `coordination-messages` (`python3 tools/coordination_messages.py`); nothing is relayed. Sent to the conversation thread at once, as one line with the message's id: what waits on the person, a finding against the thing being built, a correction, a refusal, a run or machine started past the figure, a worker gone quiet | starter value; `<confirm or change>` |
+| The page is rebuilt | each hour, by a small fresh session started from a scheduled task, unless the person has stopped it; one rebuild cost `<what the first was read to cost, or "not read yet">` | starter value; `<confirm or change>` |
 | Paper workers at one time | 2 | starter value, 2026-11-30; the coordinator's call, never put to the person |
 | A worker's report | 150 words at most | starter value, 2026-11-30; `<confirm or change>` |
 | Spend ceiling, a long run (a simulation or a rented machine) | $1,000 | starter value; applied at setup and told to the person, theirs to change |
@@ -324,6 +324,15 @@ fresh thread can start from the repository alone.
 - **Addresses:** the coordinator's and the page's are in section 1, kept
   true there and read from there.
 - **This section was last landed:** `<date and time>`, at commit `<commit>`.
+
+### Where We Are
+
+One paragraph, replaced at each quiet point and before any long turn, and
+read first after a compaction: what the conversation is in the middle of,
+what the thread has promised the person, and the moment it last read the
+messages.
+
+`<the paragraph>`
 
 ### Standing Instructions With No Other Home Yet
 

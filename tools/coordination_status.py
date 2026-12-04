@@ -104,6 +104,7 @@ LAST_WROTE = re.compile(r"the person last wrote\W*?(\d{4}-\d{2}-\d{2}(?:[ T]\d{2
 MOMENT = re.compile(r"\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2})?")
 SIZES = ("large", "medium", "small")
 OWN_MARK = r"thread hands itself over at"
+COMPACT_MARK = r"thread is compacted at"                   # declared in its place where the thread stays pinned
 FIRST_TURN = r"first turn is at most"
 FIRST_TURN_MOST = 60000                                     # where the Limits table declares none: its starter value
 PAGE_CODE = re.compile(r'data-build="([0-9a-f]+)"')
@@ -119,12 +120,19 @@ def size_line(read, mark):
             + ("hand over now." if over else "carry on."), over)
 
 
-def own_size_line(read, mark):
-    """(the reply's line for the conversation thread's own size, True when it hands itself over)."""
+def own_size_line(read, mark, compacted=False):
+    """(the reply's line for the conversation thread's own size, True when it is past its mark). `compacted`:
+    the file declares the size the thread is compacted at, not one it hands over at, so it is never replaced
+    at a size and a thread past the mark is one the product has not compacted."""
     if read is None:
         return (f"**Thread size:** unknown of {mark:,} tokens; not read, so read it before the next reply.",
                 True)
     over = read >= mark
+    if compacted:
+        return (f"**Thread size:** {read:,} of {mark:,} tokens; "
+                + ('past the size it is compacted at: the product has not compacted this thread, so tell the '
+                   'person in this reply, with the setting to change or the words "Start a fresh thread", '
+                   'and bring "Where We Are" up to date now.' if over else "carry on."), over)
     return (f"**Thread size:** {read:,} of {mark:,} tokens; "
             + ("hand over now: land your section of the handover file, start your successor, tell the "
                "coordinator its address, and open this reply with the line and the link."
@@ -551,6 +559,9 @@ def self_test():
     assert own_size_line(180000, 250000) == ("**Thread size:** 180,000 of 250,000 tokens; carry on.", False)
     assert own_size_line(450000, 250000)[1] and "hand over now: land your" in own_size_line(450000, 250000)[0]
     assert own_size_line(None, 250000)[1] and "unknown of 250,000" in own_size_line(None, 250000)[0]
+    assert own_size_line(180000, 400000, True) == ("**Thread size:** 180,000 of 400,000 tokens; carry on.", False)
+    pinned = own_size_line(450000, 400000, True)             # a pinned thread is never told to hand over
+    assert pinned[1] and "has not compacted this thread" in pinned[0] and "hand over now" not in pinned[0]
     assert count_or_none("212,000") == (True, 212000) and count_or_none("unknown") == (True, None)
     assert count_or_none("about 200k") == (False, None)
     assert count_or_none("0") == (True, None)              # the record before a first turn ends: unread
@@ -737,6 +748,8 @@ def main(argv=None):
         if given is None:
             continue
         mark = check.declared(text, label)
+        if name == "--own-size" and mark is None and check.declared(text, COMPACT_MARK) is not None:
+            mark, line_for = check.declared(text, COMPACT_MARK), (lambda r, m: own_size_line(r, m, True))
         fine, count = count_or_none(given)
         if mark is None or not fine:
             print(f'coordination_status: no "{label}" number in the Limits table (copy the row in from the '
