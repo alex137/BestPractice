@@ -4465,6 +4465,17 @@ def check_gates_filter_by_role():
         repo = pathlib.Path(td)
         subprocess.run(['git', 'init', '-q', str(repo)], capture_output=True, timeout=30)
         shutil.copytree(ROOT / 'practices', repo / 'practices')
+        # The copy starts with no role tags at all, so the one planted below is
+        # the only one. The live catalogue carries its own since 2026-12-03 (11
+        # rules held back from a worker, three-things among them and tagged for
+        # conversation threads alone), and this test read those as its fixture:
+        # its count of 1 and its coordinator control both went false.
+        for other in (repo / 'practices').glob('*.md'):
+            body = other.read_text(encoding='utf-8')
+            head, sep, rest = body.partition('\n---\n')
+            stripped = re.sub(r'(?m)^roles:[^\n]*\n', '', head + '\n')[:-1]
+            if sep and stripped != head:
+                other.write_text(stripped + sep + rest, encoding='utf-8')
         f = repo / 'practices' / 'three-things.md'
         text = f.read_text(encoding='utf-8')
         f.write_text(text.replace('\ngates:', '\nroles:       [conversation, coordinator]\ngates:', 1),
