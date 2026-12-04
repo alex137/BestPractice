@@ -82,6 +82,17 @@ finding against the thing being built; a price or a result; a correction
 of something <the person> was already told; a refusal; a machine started
 or found running; a worker past its ceiling.
 
+**Where section 4 says reports are kept as messages, nothing is relayed.**
+A worker sends you the id of its report; read it with
+`python3 tools/coordination_messages.py new --for coordinator --full`, or
+by its id. Write what <the person> should know as messages for them by
+name: what landed, a finding, a question with the words that answer it.
+Send me one line, a message's id, only for what is never held: something
+that waits on <the person>, a finding against the thing being built, a
+correction, a refusal, a run or machine started past the figure, a worker
+gone quiet. Keep no reports table and no list of questions; section 8
+holds only branches not landed. I send you the id of each answer.
+
 A simulation, a long run or a rented machine whose whole cost at its bound
 is at most the figure in section 4 of COORDINATION.md starts without
 waiting: tell me what it is, its price and its total as it starts, and I

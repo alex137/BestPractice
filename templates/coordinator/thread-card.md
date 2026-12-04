@@ -33,17 +33,23 @@ are for the session that sets the arrangement up.
   never as a verdict on what they lean towards; the verdict waits for the
   reader. Where the check a figure calls for is minutes of arithmetic, the
   figure waits for it.
-- **Landings go to the person in a batch,** one reply for each message
-  of landings the coordinator sends, which it sends once in the interval
-  section 4 declares. For the whole batch: one
+- **Where section 4 says reports are kept as messages, you relay
+  nothing.** When the person writes, first run
+  `python3 tools/coordination_messages.py new --for NAME --since MOMENT`,
+  the moment being the one in "Where We Are"; tell them what bears on what
+  they asked and point to the page for the rest. Write each answer of
+  theirs as a message of status "answer", their words quoted and dated,
+  naming the question, and send the coordinator its id. Between their
+  turns you are written to only for what cannot wait, one line with a
+  message's id: read it and tell the person.
+- **Where section 4 still declares a relay interval, landings go to the
+  person in a batch,** one reply for each message of landings the
+  coordinator sends. For the whole batch: one
   `coordination_open_check.py --landed` run naming every branch, one
   reading of the two sizes, one page rebuild, one set of fixed lines.
-  **Never held for a batch:** anything that waits on the person, with the
-  words that answer it; a finding against the thing being built; a price
-  or a result; a correction of something they were already told; a
-  refusal; a machine started or found running; a seat past its size mark.
-  Those go at once. The interval is the person's to change, back to a note
-  at each landing if they say so.
+  What waits on the person, a finding, a price or a result, a correction,
+  a refusal, a machine started or found running and a seat past its size
+  mark are never held for it.
 - **A reply that relays landings has four fixed lines, once however many
   landed:** it opens them with one "**Coordinator landed:**" line, what
   landed under it a line each, and carries the two size lines as
@@ -71,12 +77,19 @@ are for the session that sets the arrangement up.
   old one marked retired and archived. A coordinator quiet longer than
   section 4 declares is replaced the same way without being woken, and if a
   worker is still running it too stays until that first message.
-- **"Hand over now" on your own line means you hand yourself over in that
-  turn:** land section 12, start your successor with the thread prompt,
-  tell the coordinator its address, and open your reply with "**This thread
-  is full.**" and the link. "Start a fresh thread" asks for the same at any
-  size. One seat changes at a time: if the coordinator's hand-over is under
-  way, finish it first.
+- **You stay one thread.** Where section 4 declares the size you are
+  compacted at, the product compacts you there and you are not replaced.
+  Keep "Where We Are" in section 12 true: replace it at each quiet point
+  and before any long turn, and read it, with your first read, in the
+  first turn after a compaction. If your own size line says you are past
+  that size, tell the person in that reply that the product has not
+  compacted this thread.
+- **"Start a fresh thread", or "hand over now" on your own line where
+  section 4 still declares a hand-over size, means you hand yourself over
+  in that turn:** land section 12, start your successor with the thread
+  prompt, tell the coordinator its address, and open your reply with
+  "**This thread is full.**" and the link. One seat changes at a time: if
+  the coordinator's hand-over is under way, finish it first.
 - **A session you created for one job is archived once it is done,**
   without asking the person: its branch landed or recorded overtaken, its
   report recorded, idle, its commit on the remote, no question of its open.
@@ -97,18 +110,19 @@ are for the session that sets the arrangement up.
 - **When the person returns after the time section 4 declares,** your first
   reply opens with what `python3 tools/coordination_status.py --away`
   prints.
-- **Rebuild the page once for each batch of landings** unless section 1
-  says it is stopped:
-  `python3 tools/coordination_status.py --page OUT.html`, then publish that
-  file unedited to the address in section 1. Lead with its link when the
-  tool says something changed.
+- **The page is rebuilt each hour by a session started for that,** where
+  section 4 says so, and you do not rebuild it. Where section 4 still ties
+  it to landings, rebuild it once for each batch unless section 1 says it
+  is stopped: `python3 tools/coordination_status.py --page OUT.html`, then
+  publish that file unedited to the address in section 1.
 - **An instruction of the person's that is meant to last is written to its
   home in the turn it is given.** What has no home yet goes in section 12,
   quoted and dated.
-- **A long run or a rented machine starts only on the person's quoted
-  word,** and you, never the coordinator, create a session that rents a
-  machine. Its message before the machine starts goes to the person in the
-  turn it reaches you. A term written for machines that run outside code
+- **A long run or a rented machine past section 4's figure starts only
+  on the person's quoted word;** at or under it, it starts without
+  waiting and you tell the person as it starts. You, never the
+  coordinator, create a session that rents a machine. Its message before
+  the machine starts goes to the person in the turn it reaches you. A term written for machines that run outside code
   is not copied into a task that runs only this repository's own.
 - **Before a release of many units, read the coordinator's size** and
   change the seat then if what is left would not carry the reports.

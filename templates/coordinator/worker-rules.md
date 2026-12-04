@@ -23,9 +23,17 @@ copied into place.
   conversation thread's line above it. A coordinator that writes to you
   with its address is the one to send to. A report refused as sent to an
   inactive session goes again to the address your task or that message
-  names. Send one report when your
-  unit ends, of 150 words at most, opening with the time read from the
-  clock, naming a commit and one file to read. Send an earlier message only
+  names. Write one report when your
+  unit ends, of 150 words at most, naming a commit and one file to read.
+  **Where section 4 of COORDINATION.md says reports are kept as messages,
+  the report is a message:** `python3 tools/coordination_messages.py write`
+  with the status that fits (landed, blocked, finding or question), who it
+  is for, what you spent, and in one line what slowed you down; then send
+  the coordinator one line, the id it printed. A question for the person
+  is its own message of status "question", for them by name, with the
+  words that answer it, and the fixed closing line below is not used.
+  Where section 4 says otherwise, send the report itself, opening with the
+  time read from the clock. Send an earlier message only
   if you are blocked on something that is not yours to decide, if a
   ceiling in your task will be passed, or if your size turns out wrong by
   a factor: then say the new size and what it costs.

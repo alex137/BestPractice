@@ -38,12 +38,12 @@ never need to open.
 
 - **Say what you want as you would to one assistant.** There are no special
   words to learn.
-- **You hear back at three moments:** when something is finished, when a
-  conclusion has changed, and when a decision is yours. Between those, quiet
-  means work is going on. Finished work comes in one note each half hour,
-  covering everything finished since the last; a finding, a price, a
-  correction and anything that waits on you come at once. Say so if you
-  would rather have a note each time something finishes, or a longer gap.
+- **You are written to only when something needs you:** a question that
+  is yours, a finding against what is being built, a correction of
+  something you were told, or a refusal. Everything else, finished work
+  included, is on your page, and the thread tells you what bears on your
+  question when you next write. Between those, quiet means work is going
+  on.
 - **Every question comes with the exact words that answer it,** what each
   answer costs and how long it takes. You can reply with those words and
   nothing more.
@@ -60,21 +60,19 @@ never need to open.
 - **When you come back after some hours away, the first reply lists what was
   decided without you:** one line for each call the sessions made to keep
   moving, the biggest first, each with the words that undo it.
-- **You get one page of what needs your attention.** From setup onward the
-  thread keeps a single private page at one address: what
-  waits on you with the words that answer it, what was decided while you
-  were away, what was finished since you last wrote, what is running and
-  when it is due, and the day's spending. It is rebuilt each time work is
-  finished, and a reply opens with its link when something on it has
-  changed. It covers this project only, and each rebuild costs a little;
-  the thread tells you what the first one cost. Say **"Stop the page"** to
-  turn it off, and **"Keep a page for me"** to turn it back on.
-- **The thread you talk with is replaced too, once it has grown long.**
-  Every reply is charged for the thread's whole history, so past a set size
-  it writes down what it was holding, starts a fresh thread and gives you
-  one line with a link. You open that link yourself, because no session can
-  move your window; the new thread greets you with what is waiting on you,
-  and you can ask for the move at any time with **"Start a fresh thread"**.
+- **You get one page of what needs your attention.** From setup onward
+  there is a single private page at one address: the questions waiting on
+  you with the words that answer each, the news since you last wrote, what
+  is running and when it is due, and the day's spending. A small session
+  rebuilds it each hour. It covers this project only. Say **"Stop the
+  page"** to turn it off, and **"Keep a page for me"** to turn it back on.
+- **The thread you talk with stays the same thread,** so you can keep it
+  pinned. Every reply is charged for the thread's whole history, so at a
+  set size the assistant shortens that history to a summary; the thread
+  keeps a short note of what the two of you were in the middle of, so
+  nothing is lost when that happens. You can still ask for a new thread at
+  any time with **"Start a fresh thread"**: it gives you one line with a
+  link, which you open yourself, because no session can move your window.
 - **Before the thread tells you something is stuck or unfinished, it checks
   for itself.** What another session last said about its own work is often
   out of date.

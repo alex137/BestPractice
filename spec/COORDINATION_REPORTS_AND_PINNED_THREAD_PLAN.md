@@ -7,7 +7,7 @@ closed:        null
 superseded_by: null
 supersedes:    []
 audience:      contributor
-summary:       "Three changes to the coordinator arrangement, decided together on 2026-12-04: workers and the coordinator write their reports as files in the repository instead of relaying them through the conversation thread; the conversation thread stays one pinned thread that compacts in place and keeps a short note; the page of what needs the person shows only questions still asked. The page and the message tool are done; the rest is under Steps."
+summary:       "Three changes to the coordinator arrangement, decided together on 2026-12-04: workers and the coordinator write their reports as files in the repository instead of relaying them through the conversation thread; the conversation thread stays one pinned thread that compacts in place and keeps a short note; the page of what needs the person shows only questions still asked. The page, the message tool and the rules are done; the trial runs are under Steps."
 ---
 
 # Coordination reports as files, a pinned conversation thread, and a page that asks only what is asked
@@ -97,14 +97,20 @@ with who set it and when
   "yes 400,000". Decided.
 - **The page is rebuilt each hour.** Alex, 2026-12-04: "hourly seems
   good." Assented.
-- **Quiet hours: not decided.** Alex asked, 2026-12-04, what they add once
-  the page is good. The session's answer was that they add almost nothing,
-  since the thread is written to only when the person writes or something
-  needs them, and its pick is to leave them out.
-- **Which repository runs it first: not decided.** Alex asked, 2026-12-04,
-  why not this one. The session's pick is this repository for a few days,
-  to find faults where the tools live, then a repository that runs a
-  coordinator today, for the week that measures the saving.
+- **No quiet hours.** Alex asked, 2026-12-04, what they add once the page
+  is good; the session's answer was almost nothing, and its pick was to
+  leave them out. His next message: "Let's design for getting things done
+  faster." A working call of the session's on that direction, open to
+  overruling with "keep quiet hours".
+- **A small run or a rented machine starts without the person.** Alex,
+  2026-12-04: "yes, rented machine should start without me." Decided. The
+  figure, $25 a run, was the session's proposal in the question he
+  answered.
+- **This repository runs it first, then one that runs a coordinator
+  today.** Alex asked, 2026-12-04, why not this one. A working call of the
+  session's on the same direction, open to overruling with "two_am first":
+  a few days here to find faults where the tools live, then a week there
+  to measure the saving.
 
 ## Steps
 
@@ -121,19 +127,19 @@ Done:
   and cannot show answering words for an answered question (2026-12-04).
 - [x] The day's spend summed from the messages by a tool, saying how many
   gave no amount (2026-12-04).
+- [x] The practice and the starter files rewritten so that messages take
+  the place of the relays for a pinned conversation thread: the note, the
+  size it is compacted at, reading on the person's turn, the blocked route
+  through the coordinator, and the hourly page session's prompt
+  (2026-12-04). The relay's rules stay beside it for a repository that has
+  not moved.
 
 Waiting, each on what it names:
 
-- [ ] The practice and the starter files rewritten so that messages take
-  the place of the relays and of the handover file's hand-kept lists, for
-  a pinned conversation thread: the note, the compaction mark, reading on
-  the person's turn, the blocked route through the coordinator, and the
-  hourly page session's prompt with its list of workers gone quiet
-  (needs: decision -- Alex says whether quiet hours are kept or left out, the session's pick; the mark is set)
 - [ ] A weekly read of the "what slowed this down" lines, as a prompt in
   the starter files
   (needs: test -- there are no such lines to read until a repository has run on the format for a week)
 - [ ] One repository runs the new arrangement for a week, with the
   thread's spend recorded beside the earlier figures, before a second
   repository moves
-  (needs: decision -- Alex picks the repository; external -- a week of its use)
+  (needs: external -- "Set up a coordinator" said in this repository by Alex, then a week of its use)
