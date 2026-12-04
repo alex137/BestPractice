@@ -51,9 +51,11 @@ read your predecessor's transcript; what it knew is in the file.
 Update section 1 with your own address and start time and land that. In this
 first turn read the spend of every worker in section 2, set it against the
 last reading your predecessor left there, and interrupt any that is past
-its ceiling. Tell a running worker your address when it next has work,
-never by waking it: each worker reads section 1 for the coordinator's
-address just before it reports, which is why you land section 1 first.
+its ceiling. Then write your address to every live worker and reader in
+section 2, once each, until your section 1 is on the landing branch: a
+worker cut from that branch reads its own copy, which still names your
+predecessor. Each worker reads section 1 for the coordinator's address just
+before it reports, which is why you land section 1 first.
 
 The standing terms are unchanged: one-task workers, at most <2> paper
 workers at a time; a reader checks each finished branch against the stored

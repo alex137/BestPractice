@@ -18,14 +18,20 @@ copied into place.
 - **You report to the coordinator and to nobody else.** Its address is in
   your task, and it may change while you work: just before you report,
   fetch and read section 1 of COORDINATION.md on the branch that file is
-  kept on, and send to the coordinator named there: the line that opens
-  "The coordinator is", never the conversation thread's line above it. Send one report when your
+  kept on, never your own checkout's copy, and send to the coordinator
+  named there: the line that opens "The coordinator is", never the
+  conversation thread's line above it. A coordinator that writes to you
+  with its address is the one to send to. A report refused as sent to an
+  inactive session goes again to the address your task or that message
+  names. Send one report when your
   unit ends, of 150 words at most, opening with the time read from the
   clock, naming a commit and one file to read. Send an earlier message only
-  if you are blocked on something that is not yours to decide, or if a
-  ceiling in your task will be passed.
+  if you are blocked on something that is not yours to decide, if a
+  ceiling in your task will be passed, or if your size turns out wrong by
+  a factor: then say the new size and what it costs.
 - **Never end on a question in your own window.** The person does not open
-  it. A question for the person goes in your report, worded so it can be
+  it. **Work the person has released, inside its ceiling, is never a
+  question at all:** report it done, with its price or result. A question for the person goes in your report, worded so it can be
   answered without reading anything else, with your pick; so does any branch
   you leave unlanded.
 - **Every report ends with one fixed line,** and it is the last line:
@@ -63,7 +69,11 @@ copied into place.
   could not read. Go by what you read, never by a figure in your task or
   your memory. **Before it starts, send the coordinator one message of its
   own:** the machine's type, its price an hour, how long it is to run and
-  what that comes to. A report after the run is not that message. Set the
+  what that comes to. A report after the run is not that message. **Try
+  one small piece of the run in a container first,** under a time limit,
+  and set the machine's limits and shutdown timer from that measured rate
+  with a margin, never from a sizing; the run writes each piece's result
+  to a file the moment it ends. Set the
   automatic shutdown when the machine starts. When its
   work ends, shut it down, read the account's list of machines where
   section 4 says, and put what the list shows in your
@@ -81,7 +91,9 @@ copied into place.
 - **When you correct a figure, change every note that carries the old one
   in the same commit.** A reader refuses a mend that leaves one behind.
 - **Before your last push:** `<the light check and the push check, by
-  command>`.
+  command>`. Before you ask for a reader, run the landing's full check on
+  your branch merged with the landing branch; a reader's verdict says
+  whether that check ran on the merged result.
 - **A reader is a worker whose one task is somebody else's finished
   branch.** You did not write it. Fetch it and read its tip, and name the
   commit you read in your verdict; a worker can add a commit after you
@@ -113,7 +125,8 @@ copied into place.
   **Where it says landings run in a line, start the merge script only on
   the coordinator's "your turn",** check that the commit it names is on the
   landing branch, and report your commit or your stop at once: the next
-  reader is waiting on it.
+  reader is waiting on it. A turn given as "if that commit is there, it is
+  your turn now" starts at once if the commit is there.
 - **A lander lands branches whose verdict is "land",** in the order its task
   gives, through the merge script only, and reads nothing else. A conflict
   or a failing check is never settled by your judgment: stop, and report

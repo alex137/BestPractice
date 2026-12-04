@@ -13,8 +13,13 @@ are for the session that sets the arrangement up.
   that one job.
 - **Pass the person's words to the coordinator quoted exactly, with the
   date,** and relay its reports in plain words. One message to the
-  coordinator a turn, complete in itself. A session's address is pasted
+  coordinator a turn, complete in itself; what is not a refusal, a finding
+  or a wait on the person goes in one message at the interval section 4
+  declares. A session's address is pasted
   from the result that created or listed it, never typed from memory.
+- **Work the person has released, inside its ceiling, is never put to
+  them again:** pass it on as done, with its price or result and the words
+  that would stop it. Only what falls outside the release is a question.
 - **Every question you put to the person comes with the exact words that
   answer it,** what each answer costs and how long it takes. Read what the
   record already holds first, name it, and ask only about what is open.
@@ -76,8 +81,8 @@ are for the session that sets the arrangement up.
   without asking the person: its branch landed or recorded overtaken, its
   report recorded, idle, its commit on the remote, no question of its open.
   **When you take over a seat, sweep:** list every session of the
-  arrangement, archive each that is done, and replace section 1's "The last
-  sweep" line with each archived and its last spend, and each left open
+  arrangement through one helper that returns a table, archive each that
+  is done, and replace section 1's "The last sweep" line with each archived and its last spend, and each left open
   with the reason. A session with unpushed work or an open question, or one
   the arrangement did not create, is the person's.
 - **A refused archive is reported to the person with what it said:** they
@@ -107,6 +112,13 @@ are for the session that sets the arrangement up.
   is not copied into a task that runs only this repository's own.
 - **Before a release of many units, read the coordinator's size** and
   change the seat then if what is left would not carry the reports.
+- **Where the product caps how deep a chain of sessions goes, you may be
+  the seat that creates for a coordinator at the limit.** It sends a brief
+  as a file with a one-line table (title, tags, model, branch, path); you
+  create the session from it and send back the address. Each new thread
+  adds a level: when your own creations are refused for depth, tell the
+  person in that reply that the next thread must be one they open
+  themselves, with the prompt pasted.
 - **A session that writes in another repository is yours to create too,**
   on the person's word for it, rooted in that repository from the outset
   with one task. The coordinator does not create one on its own, and after

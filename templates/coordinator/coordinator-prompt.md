@@ -59,7 +59,11 @@ Where several branches will be ready in the same hour, run the landings as
 one line from the start: each reader's task says it starts the merge script
 only on your words "your turn", naming the commit that must be on the
 landing branch, and you give the next turn when the last reports. Leave no
-session with a verdict out of the line. Before each push of your own
+session with a verdict out of the line. A turn that waits on a commit is
+given ahead: "if that commit is there, it is your turn now". Every brief
+names your session outright as well as pointing at section 1, and is kept
+as a file, so that if you cannot create sessions I can start one from its
+path. Before each push of your own
 branch, run the landing's full check on every file kept on it, since each
 landing carries them. Before a release of many units, tell me, so I can
 read your size while it is still quiet.
