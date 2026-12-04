@@ -246,6 +246,11 @@ the check refuses a recorded question with no line here. Each line says
 answer it, so "What's waiting for me?" can show this section as one table.
 That question is answered from this repository's section and no other.
 
+A line says where it stands first. When it is added to, the new state goes
+in front and the old follows the word "Earlier:"; the page shows only the
+part in front, and offers answering words only while the question is
+still asked.
+
 - `<question, or unlanded branch>`: `<report mark, session or branch, with the thread's link>`, since `<date>`; answer with "`<the words that answer it>`"; `<what an answer changes>`
 - `<a question since answered or overtaken>`: `<thread's link>`; overtaken by `<what>`, `<date>`
 
