@@ -64,9 +64,12 @@ model the product refuses means the next one down, said to the person in
 the same reply,** so no seat is empty. **A coordinator's first message is
 due within the declared minutes,** and the session that started it looks
 when it is not. **A new model, or a hand-over, means the table is read
-again** and the changed rows proposed to the person. **A long run or a rented machine starts only on
-the person's quoted word, and a machine only after the account's own limits
-are read from the provider into the handover file,** never recalled.
+again** and the changed rows proposed to the person. **A long run or a rented machine whose
+whole cost stays inside the declared figure starts without waiting for the
+person, who is told what it is and what it costs as it starts; past the
+figure it starts only on their quoted word. A machine starts only after
+the account's own limits are read from the provider into the handover
+file,** never recalled.
 
 **The conversation thread has a size mark too, and hands itself over
 unasked.** It reads its own size in the same run (`--own-size`), at every
@@ -714,10 +717,18 @@ and that is correct:** a permission check that weighs who asked sees a
 peer's request, not the person's word. The seat that holds the person's own
 words, or the done test above, is the one that archives.
 
-**What only the person's own word starts.** A simulation or any other long
-run, and a rented machine, start only on the person's words, quoted with
-their date in the handover file's standing rules; a release names one run and
-releases no other. A session that will rent a machine is created by the
+**What starts without the person, and what only their word starts.** A
+simulation or any other long run, and a rented machine, start without
+waiting when the whole cost at its bound (the hourly price times the
+hours after which the machine shuts itself down, with its session's
+ceiling) is at most the figure the handover file's Limits declare, $25 in
+the starter file, and machines may be rented at all. The person is told as
+it starts: what it is, the price an hour, how long, what that comes to,
+and the words that stop it. Nothing is asked. Past the figure, the same
+work starts only on the person's words, quoted with their date in the
+handover file's standing rules; such a release names one run and releases
+no other. The figure is the person's, and they raise or lower it by
+saying so. A session that will rent a machine is created by the
 conversation thread, the session the word came to, never by the coordinator.
 **So is a session that writes in another repository:** the conversation
 thread creates it on the person's word for it, rooted in that repository
@@ -1326,6 +1337,16 @@ short-job ceiling is said with what it caps, and the worker count is the
 coordinator's. The $25 for a short job is the session's proposal, from
 the $8 to $25 such sessions were given in a host repository, as read from
 its page that day; it is his to change.
+
+**2026-12-04: small runs stop waiting for the person.** In a host
+repository each rented run had waited for the person's quoted word, some
+of them costing well under a dollar, and each wait held work for as long
+as the person was away. Asked whether a rented machine should start
+without asking when it fits under a figure, with $25 a run proposed, Alex:
+"yes, rented machine should start without me. Let's design for getting
+things done faster." The session read that as covering a long run in the
+container too, and as the reason quiet hours were left out of the
+arrangement.
 
 ## Install
 The starter files arrive with the practice

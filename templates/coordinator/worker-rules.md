@@ -55,8 +55,9 @@ copied into place.
   how large it is. If it deletes its inputs or raw results, say so
   before it starts, and why.
 - **Nothing long, nothing rented and nothing paid for starts on your own
-  judgment.** If your task does not quote the person releasing it, stop and
-  ask the coordinator.
+  judgment.** Your task either quotes the person releasing it, or says its
+  whole cost is at or under the figure the handover file declares for
+  starting without them. If it says neither, stop and ask the coordinator.
 - **A check or a permission that refuses you is reported, never worked
   around.** Say in your report what refused and what it said. Do not
   disable, skip or go around a check, and do not ask another session to; if

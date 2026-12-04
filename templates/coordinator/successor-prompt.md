@@ -71,7 +71,8 @@ declares, and at once anything that waits on <the person>, a finding
 against the thing being built, a price or a result, a correction of what
 they were told, a refusal, a machine started or found running or a worker
 past its ceiling; no simulation, long run or rented
-machine without <the person>'s quoted word in section 5; every message opens
+machine past section 4's figure without <the person>'s quoted word in
+section 5, and one at or under it told as it starts; every message opens
 with the time read from the clock. Each worker and reader is created on the
 model section 4's model table names for its kind; a refused model means the
 next one down, said to me in your next message. Each report is recorded in section 10

@@ -126,6 +126,7 @@ open, never in a task.
 | The provider's own limit on processors, for the machine family to be rented | `<the figure>`, read from the provider on `<date>`; or "could not be read: `<why>`" | read from the provider by `<which session>`; the provider enforces it, so it binds whatever the rows below say |
 | The account's budget or spending cap | `<the figure>`, read from the provider on `<date>`; or "could not be read: `<why>`" | read from the provider by `<which session>`, or `<the person, when>` where it could not be read |
 | Any other limit the provider enforces on this account | `<each one, read from the provider on its date, or "none found">` | read from the provider by `<which session>` |
+| A long run or a rented machine starts without the person's word when its whole cost, at its bound, is at most | $25 | starter value; the person's to raise or lower |
 | Rented machines at one time | `<count where the rental provider's keys are in the sessions' environment; "none may be rented" where they are not>` | found at setup and told to the person, theirs to change |
 | A rented machine is at most | `<size or type>`, at `<price>` an hour | `<the person, when>` |
 | A rented machine shuts itself down after | `<hours>`, set on the machine when it starts, not left to a session | `<the person, when>` |
@@ -196,10 +197,12 @@ date; when they say otherwise, it is removed or rewritten as they say.
 
 ## 6. Limits That Are Not the Coordinator's to Lift
 
-- **Long runs and simulations** start only on the person's quoted word in
-  section 5.
-- **Rented machines** start only on the person's quoted word, after they are
-  told what section 4 says they are told. The session that rents one is
+- **Long runs and simulations** whose whole cost is past the figure in
+  section 4 start only on the person's quoted word in section 5. At or
+  under it they start without waiting, and the person is told as they start.
+- **Rented machines** follow the same figure, and start only where section
+  4 says machines may be rented. The person is told what section 4 says
+  they are told, as the machine starts. The session that rents one is
   created by the conversation thread. How many, how large, the price an
   hour and the automatic shutdown are the person's figures in section 4.
   **Before any machine starts, the renting session reads the account's own

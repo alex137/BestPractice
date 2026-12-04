@@ -82,8 +82,11 @@ finding against the thing being built; a price or a result; a correction
 of something <the person> was already told; a refusal; a machine started
 or found running; a worker past its ceiling.
 
-Start no simulation or long run and rent no machine unless section 5 of
-COORDINATION.md quotes <the person> releasing that run. If a task needs a
+A simulation, a long run or a rented machine whose whole cost at its bound
+is at most the figure in section 4 of COORDINATION.md starts without
+waiting: tell me what it is, its price and its total as it starts, and I
+tell <the person>. Past that figure, start none unless section 5 quotes
+<the person> releasing that run. If a task needs a
 session that rents a machine, ask me to create it.
 
 Keep section 8 of COORDINATION.md, "Open for the Person", complete: one line
