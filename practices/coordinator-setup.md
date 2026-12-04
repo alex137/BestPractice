@@ -527,7 +527,7 @@ as its own small change so it can be taken or left. "Early enough" moves
 with the mark; the Story has the first thread's reading of it.
 
 **A product's limit on how deep a chain of sessions can go is planned
-for.** Where the harness caps the chain (it was 8 deep on 2026-12-04, by
+for.** Where the harness caps the chain (8 deep as of 2026-12-04, by
 the product's own refusal), each change of conversation thread adds a
 level, so a session created by a late thread can start at the limit, and a
 seat at the limit cannot create sessions or set reminders at all. Three
