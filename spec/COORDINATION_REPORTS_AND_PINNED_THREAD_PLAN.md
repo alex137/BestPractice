@@ -7,7 +7,7 @@ closed:        null
 superseded_by: null
 supersedes:    []
 audience:      contributor
-summary:       "Three changes to the coordinator arrangement, decided together on 2026-12-04: workers and the coordinator write their reports as files in the repository instead of relaying them through the conversation thread; the conversation thread stays one pinned thread that compacts in place and keeps a short note; the page of what needs the person shows only questions still asked. Step 1, the page, is done; the rest is the checklist below."
+summary:       "Three changes to the coordinator arrangement, decided together on 2026-12-04: workers and the coordinator write their reports as files in the repository instead of relaying them through the conversation thread; the conversation thread stays one pinned thread that compacts in place and keeps a short note; the page of what needs the person shows only questions still asked. The page is done; the rest is under Steps."
 ---
 
 # Coordination reports as files, a pinned conversation thread, and a page that asks only what is asked
@@ -92,20 +92,20 @@ with who set it and when
 
 ## Steps
 
+Done:
+
 - [x] The page shows only what is still asked, with a test, the practice
   text and its Story (2026-12-04).
-- [ ] The message file's format, a tool that writes one and a tool that
-  lists what is new for a named reader since a given moment, with tests
-  (blocked on: the page change landing first; then built in the session that wrote this plan)
-- [ ] The person's answers written as message files by the conversation
-  thread, quoted and dated
-  (blocked on: the message file's format, the step above)
-- [ ] The page built from the messages directory, the handover file's
-  hand-kept list retired, and a check that refuses a page whose top
-  section holds a closed line or answering words for an answered question
-  (blocked on: the message file's format and the person's answers as files)
-- [ ] The day's spend summed from the messages by a tool
-  (blocked on: the step that builds the message file's format landing first; nothing to sum or read until it does)
+
+In hand, in this order, in the session that wrote this plan; each is ticked off here as it lands:
+
+1. The message file's format, a tool that writes one and a tool that lists what is new for a named reader since a given moment, with tests.
+2. The person's answers written as message files by the conversation thread, quoted and dated.
+3. The page built from the messages directory, the handover file's hand-kept list retired, and a check that refuses a page whose top section holds a closed line or answering words for an answered question.
+4. The day's spend summed from the messages by a tool.
+
+Waiting, each on what it names:
+
 - [ ] The practice and the starter files rewritten for a pinned
   conversation thread: the note, the compaction mark, reading on the
   person's turn, the blocked route through the coordinator, quiet hours
