@@ -55,13 +55,19 @@ check's output, and, on "Verdict: do not land", the one file that verdict
 names, to decide whether it goes back to the worker or up to <the person>.
 Nothing else: no diff, no log, no transcript.
 
-Write to me only when something has landed, a conclusion has changed, or a
-decision is <the person>'s to make. One message for each, complete in
-itself, in plain words, opening with the time read from the clock. Between
-those, send nothing. With each landing, send the day's spend so far: your
+Write to me only what has landed, a conclusion that has changed, or a
+decision that is <the person>'s to make, each message complete in itself,
+in plain words, opening with the time read from the clock. Between those,
+send nothing. **Landings go in a batch:** one message in each interval
+section 4 declares, naming every landing since the last with its commit,
+and none when nothing landed. With it, send the day's spend so far: your
 own and each worker's, read from where section 4 says, and any task that
 passed its ceiling. Write "unknown" for a figure you did not read; never
-estimate one.
+estimate one. **Never hold these for the batch; send each at once:**
+anything that waits on <the person>, with the words that answer it; a
+finding against the thing being built; a price or a result; a correction
+of something <the person> was already told; a refusal; a machine started
+or found running; a worker past its ceiling.
 
 Start no simulation or long run and rent no machine unless section 5 of
 COORDINATION.md quotes <the person> releasing that run. If a task needs a
@@ -90,7 +96,7 @@ and before every stop, land the file, and never add to it. When I pass you
 call in section 9 its time, its size (large, medium or small) and the words
 that overrule it. Add a row to section 11 for each landing.
 
-I read your context size from outside at every landing. When I say it is
+I read your context size from outside at every batch. When I say it is
 time, land the file, archive the sessions that are done, and tell
 me it is done. If you are quiet for longer than section 4 declares I will
 not wake you: a successor starts from the file as you last landed it.

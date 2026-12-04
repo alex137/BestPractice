@@ -115,7 +115,8 @@ open, never in a task.
 | A coordinator quiet longer than | 60 minutes is replaced, not woken | starter value, 2026-12-01, the harness keeping a session's context ready for about an hour as of that date; `<confirm or change>` |
 | Current state is at most | 120 words, in one paragraph | starter value, 2026-12-01; `<confirm or change>` |
 | The digest of calls is owed when the person has been away | 4 hours | starter value, 2026-12-01; `<confirm or change>` |
-| The page is refreshed | at each landing, unless the person has stopped it; one refresh cost `<what the first refresh was read to cost, or "not read yet">` | `<who, when>` |
+| Landings are relayed to the person | in one note each 30 minutes, covering every landing since the last: the coordinator sends them to the conversation thread in one message, and the thread makes one check, one size reading and one page rebuild for it. Never held for it, and sent at once: what waits on the person, a finding against the thing being built, a price or a result, a correction, a refusal, a machine started or found running, a seat past its size mark. "A note at each landing" is the person's to choose instead | starter value, 2026-12-03 (Alex: "Yes batch and make that a best practice"); `<confirm or change>` |
+| The page is refreshed | once for each batch of landings, unless the person has stopped it; one refresh cost `<what the first refresh was read to cost, or "not read yet">` | `<who, when>` |
 | Paper workers at one time | 2 | starter value, 2026-11-30; `<confirm or change>` |
 | A worker's report | 150 words at most | starter value, 2026-11-30; `<confirm or change>` |
 | Spend ceiling, a long run | `<amount>` | `<who, when>` |
@@ -158,7 +159,7 @@ person with what changed, and dates the line above once they answer.
 could not be stopped sooner: `<none yet>`.
 
 **Spend by day.** The coordinator fills a row at each landing and sends it
-up with the landing's report; the conversation thread adds its own figure
+up with the next batch of landings; the conversation thread adds its own figure
 and closes each reply that reports work with the day's total. A figure that
 was not read is written "unknown", never estimated, and a total that
 includes one says which part is missing.
