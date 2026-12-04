@@ -7,7 +7,7 @@ closed:        null
 superseded_by: null
 supersedes:    []
 audience:      contributor
-summary:       "Three changes to the coordinator arrangement, decided together on 2026-12-04: workers and the coordinator write their reports as files in the repository instead of relaying them through the conversation thread; the conversation thread stays one pinned thread that compacts in place and keeps a short note; the page of what needs the person shows only questions still asked. The page is done; the rest is under Steps."
+summary:       "Three changes to the coordinator arrangement, decided together on 2026-12-04: workers and the coordinator write their reports as files in the repository instead of relaying them through the conversation thread; the conversation thread stays one pinned thread that compacts in place and keeps a short note; the page of what needs the person shows only questions still asked. The page and the message tool are done; the rest is under Steps."
 ---
 
 # Coordination reports as files, a pinned conversation thread, and a page that asks only what is asked
@@ -96,23 +96,26 @@ Done:
 
 - [x] The page shows only what is still asked, with a test, the practice
   text and its Story (2026-12-04).
-
-In hand, in this order, in the session that wrote this plan; each is ticked off here as it lands:
-
-1. The message file's format, a tool that writes one and a tool that lists what is new for a named reader since a given moment, with tests.
-2. The person's answers written as message files by the conversation thread, quoted and dated.
-3. The page built from the messages directory, the handover file's hand-kept list retired, and a check that refuses a page whose top section holds a closed line or answering words for an answered question.
-4. The day's spend summed from the messages by a tool.
+- [x] The message file's format, a tool that writes one and a tool that
+  lists what is new for a named reader since a given moment, with tests
+  (2026-12-04, [tools/coordination_messages.py](../tools/coordination_messages.py)).
+- [x] The person's answers as message files, quoted and dated, closing
+  the question they name (2026-12-04, the same tool).
+- [x] The page reads the open questions and the news from the messages,
+  and cannot show answering words for an answered question (2026-12-04).
+- [x] The day's spend summed from the messages by a tool, saying how many
+  gave no amount (2026-12-04).
 
 Waiting, each on what it names:
 
-- [ ] The practice and the starter files rewritten for a pinned
-  conversation thread: the note, the compaction mark, reading on the
-  person's turn, the blocked route through the coordinator, quiet hours
-  (needs: decision -- Alex sets the compaction mark and the quiet hours; and the steps above land first, since the text describes their tools)
+- [ ] The practice and the starter files rewritten so that messages take
+  the place of the relays and of the handover file's hand-kept lists, for
+  a pinned conversation thread: the note, the compaction mark, reading on
+  the person's turn, the blocked route through the coordinator, quiet hours
+  (needs: decision -- Alex sets the compaction mark and the quiet hours)
 - [ ] The hourly page session, as a prompt in the starter files, with the
   quiet-worker list
-  (needs: decision -- Alex sets the interval; and the page built from the messages directory lands first)
+  (needs: decision -- Alex sets the interval)
 - [ ] A weekly read of the "what slowed this down" lines, as a prompt in
   the starter files
   (needs: test -- there are no such lines to read until a repository has run on the format for a week)

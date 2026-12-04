@@ -261,6 +261,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [tools/commit_checks_common.py](tools/commit_checks_common.py) | What the two commit-identity checks share: the identity module, the grandfather list, the log reader, the Rule text |
 | [tools/consumer_budget_effect.py](tools/consumer_budget_effect.py) | Warns when the change on this branch would take a repository that uses Precedent past a budget its person approved -- for each such repository this session can read; one it cannot read is named as not checked, never counted as fine |
 | [tools/content_record.py](tools/content_record.py) | Hash a set of inputs now and say later whether they still hold and which moved, under frozen schemes: the hashing shared by the fact ledger and any drift check |
+| [tools/coordination_messages.py](tools/coordination_messages.py) | Reports, questions and answers as one file each on a branch of their own, and what is new for a reader |
 | [tools/coordination_open_check.py](tools/coordination_open_check.py) | Contract: reads the handover file and git's list of remote branches, writes nothing; exits 1 naming each |
 | [tools/coordination_status.py](tools/coordination_status.py) | Contract: reads one repository's handover file, and with --page that repository's remote address and branch |
 | [tools/declared_base_branch.py](tools/declared_base_branch.py) | The branch a repository declares its work is measured against: precedent.json's base_branch |

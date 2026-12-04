@@ -9,7 +9,7 @@ occasion:    "a person says \"Set up a coordinator\", or plainly asks for one se
 gates:       []
 index_clause: "one thread talks, one coordinator tasks one-task workers; starter files in place"
 checked_by:  null
-ships:       ["tools/coordination_open_check.py", "tools/coordination_status.py", "templates/coordinator/COORDINATION.md", "templates/coordinator/worker-rules.md", "templates/coordinator/coordinator-prompt.md", "templates/coordinator/successor-prompt.md", "templates/coordinator/thread-successor-prompt.md", "templates/coordinator/INTRODUCTION.md", "templates/coordinator/thread-card.md", "templates/coordinator/setup-prompt.md", "templates/coordinator/agent-products.md"]
+ships:       ["tools/coordination_open_check.py", "tools/coordination_status.py", "tools/coordination_messages.py", "templates/coordinator/COORDINATION.md", "templates/coordinator/worker-rules.md", "templates/coordinator/coordinator-prompt.md", "templates/coordinator/successor-prompt.md", "templates/coordinator/thread-successor-prompt.md", "templates/coordinator/INTRODUCTION.md", "templates/coordinator/thread-card.md", "templates/coordinator/setup-prompt.md", "templates/coordinator/agent-products.md"]
 defines:     ["Set up a coordinator", "Stop the page", "Keep a page for me", "Start a fresh thread", "conversation thread", "coordinator", "paper worker", "reader", "lander"]
 command:     {"Set up a coordinator": "Explain the arrangement, gather the threads already open into one list, put the coordinator's files into this repository and start one session that hands out the work, has it checked and landed, and reports to the thread you talk with.", "Stop the page": "Stop rebuilding the page of what needs your attention, which a coordinator setup keeps from the start; the address stays, with the last page on it.", "Keep a page for me": "Turn that page back on: one private page, for this repository only, rebuilt each time work lands; say what a rebuild costs.", "Start a fresh thread": "Have the thread you talk with write down what it was holding, start a new thread from the repository and give you its link, where a coordinator setup is on; you open the link yourself."}
 status:      active
@@ -431,6 +431,29 @@ in a newer part of its line does not offer its old words again. The same
 reading shortens a new seat's first read. This is the page's guard, not
 the list's upkeep: a closed line still leaves the section, as above, and
 the count on the page says how many have not.
+
+**A report, a question and an answer can each be one file.**
+`python3 tools/coordination_messages.py write` puts one message on a
+branch of its own, `coordination-messages`, as a new file that nothing
+edits afterwards, so the sessions of several people write at once without
+meeting in a merge
+([shared-index-is-a-directory](shared-index-is-a-directory.md)). Each
+message says who wrote it, for whom, on which task, a status (landed,
+blocked, finding, question, answer or note), what it spent, and in one
+line what slowed the work down. A question carries the words that answer
+it. The person's answer is a message too, their words quoted and dated by
+the thread that heard them, naming the question; from then on the question
+is no longer open. `new --for NAME --since MOMENT` lists what was written
+for one reader after a moment, `open --for NAME` the questions nobody has
+answered, and `spend --day DAY` the day's spend as a sum that says how
+many messages gave no amount. The page reads the same branch with
+`--page OUT.html --messages --for NAME`: the open questions for that
+person, and the news written for them since they last wrote. **This is
+the first part of a change still being built**
+([the plan](https://github.com/alex137/BestPractice/blob/staging/spec/COORDINATION_REPORTS_AND_PINNED_THREAD_PLAN.md)): until
+its remaining steps land, the relays and the handover file's lists above
+stay as they are, and a repository that writes messages writes them as
+well as its handover file's lines, not in their place.
 
 **What the page costs, said plainly.** A refresh is one run of the tool and
 one publish. The tool run is a command. The publish is where the cost is: a
