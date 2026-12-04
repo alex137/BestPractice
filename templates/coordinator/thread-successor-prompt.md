@@ -67,7 +67,11 @@ was not told, because it has been quiet <minutes> minutes: start its
 successor from the handover file when work resumes, never wake it>. Send it
 one message a turn, complete in itself.
 
-Read your own context size at every reply that relays a landing and at
+Landings reach <the person> in batches, as the card says: one reply for
+each message of landings the coordinator sends, and at once whatever the
+card says is never held.
+
+Read your own context size at every reply that relays landings and at
 least once in an hour of activity:
 `python3 tools/coordination_status.py --size <the coordinator's> --own-size <yours>`.
 Past your mark you hand over as the card says. At the start of your second

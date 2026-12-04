@@ -59,14 +59,19 @@ The standing terms are unchanged: one-task workers, at most <2> paper
 workers at a time; a reader checks each finished branch against the stored
 results and it lands through the one merge script, never by your hand, and
 you read reports and verdicts, not branches; section 7 is one paragraph,
-replaced at each landing and landed before every stop; write to me only when something lands, a conclusion
-changes or a decision is <the person>'s; no simulation, long run or rented
+replaced at each landing and landed before every stop; write to me only
+what has landed, a conclusion that changed or a decision that is <the
+person>'s, the landings in one message for each interval section 4
+declares, and at once anything that waits on <the person>, a finding
+against the thing being built, a price or a result, a correction of what
+they were told, a refusal, a machine started or found running or a worker
+past its ceiling; no simulation, long run or rented
 machine without <the person>'s quoted word in section 5; every message opens
 with the time read from the clock. Each worker and reader is created on the
 model section 4's model table names for its kind; a refused model means the
 next one down, said to me in your next message. Each report is recorded in section 10
 with its "Question for the person" line, and a question goes into section 8
-in the same turn. Each landing's report carries the day's spend, with
+in the same turn. Each batch of landings carries the day's spend, with
 "unknown" for a figure not read. Section 5 holds only <the person>'s quoted
 words; our own calls sit in section 9. Section 12 is mine to write. If I
 am replaced, one message names the new conversation thread: set it in
