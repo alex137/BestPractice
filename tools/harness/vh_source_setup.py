@@ -4702,6 +4702,26 @@ def check_source_credentials():
                                in message),
                           f'{verdict}: {message[:260]}'))
 
+        # With a shared set missing as well, the individual set's line still
+        # follows the others (2026-12-06: it was dropped, and the session was
+        # told only that the config "declares no individual source").
+        both = tmp / 'repo-shared-missing'
+        both.mkdir()
+        (both / 'precedent.json').write_text(json.dumps({'sources': [
+            {'level': 'shared', 'name': 'precedent-shared-absent',
+             'path': '../precedent-shared-absent',
+             'repo': 'example/precedent-shared-absent'}]}), encoding='utf-8')
+        verdict, message = psc.assess(both, env={'HOME': str(home_empty),
+                                                 'CLAUDE_CODE_REMOTE': 'true',
+                                                 psc.TOKEN_ENV: TOKEN})
+        cases.append(('with a shared set missing too, a hosted session is '
+                      'still told to check list_repos for its individual set, '
+                      'and that a set it brings may follow',
+                      verdict == 'set' and 'list_repos' in message
+                      and 'brings' in message
+                      and 'precedent-shared-absent' in message,
+                      f'{verdict}: {message[-420:]}'))
+
         # The one individual failure that IS about access: the config named a
         # path and the clone is not at it. Unchanged, retirement clause and all.
         home_gone = tmp / 'home-gone'
