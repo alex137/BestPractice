@@ -208,7 +208,12 @@ iframe.anim { width:100%; height:380px; border:1px solid #ccd; }
              text-transform:uppercase; letter-spacing:.12em; color:var(--muted); }
 /* the page does its own pinch-zoom (see ZOOM_JS): two fingers never reach
    the browser's, which a viewer's frame often switches off anyway */
-html { touch-action:pan-x pan-y; }
+html { touch-action:pan-x pan-y;
+  /* iPhones enlarge small text on a narrow screen held upright, which
+     re-wraps every slide and pushes it past its edges (Morgan, 2026-12-06,
+     slide 7 cut off top and bottom). A slide is a fixed-size picture:
+     its text stays the size it was set. */
+  -webkit-text-size-adjust:100%; text-size-adjust:100%; }
 body.present { background:#000; }
 body.present .notes, body.present .grouphead { display:none; }
 body.present .slide { display:none; margin:0 auto; }
@@ -286,7 +291,8 @@ JS = """
    a table gains one per row (Morgan, 2026-12-06: the logo covered the last
    point of a ten-point list, then the bottom of a six-row table). The
    build's own check (check_fit.js) still asks for a line to spare, so on
-   most screens nothing here moves. */
+   most screens nothing here moves. Content pushed past the top edge
+   (a centered slide overflows both ways) shrinks the same way. */
 (function(){
   if (window.__deckNoFitGuard) return;
   function lowest(s){
@@ -299,20 +305,30 @@ JS = """
       if(e.closest('.foot') || (e.parentElement && e.parentElement.closest('svg'))) return;
       var r=e.getBoundingClientRect(); if(r.height && r.bottom>low) low=r.bottom; });
     return low; }
+  function highest(s){
+    var hi=Infinity, tw=document.createTreeWalker(s, NodeFilter.SHOW_TEXT), t, rg, rs, i;
+    while((t=tw.nextNode())){
+      if(!t.textContent.trim() || t.parentElement.closest('.foot')) continue;
+      rg=document.createRange(); rg.selectNodeContents(t); rs=rg.getClientRects();
+      for(i=0;i<rs.length;i++) if(rs[i].height && rs[i].top<hi) hi=rs[i].top; }
+    return hi===Infinity ? 1e9 : hi; }
   function guard(s){
     var pb=parseFloat(getComputedStyle(s).paddingBottom); if(!pb) return;
     var kids=[].filter.call(s.children, function(c){ return !c.classList.contains('foot'); }), k=1, n;
     kids.forEach(function(c){ c.style.zoom=''; });
     for(n=0;n<12;n++){
       var r=s.getBoundingClientRect(), sc=r.height/s.offsetHeight,
-          room=(r.bottom - pb*sc - 4*sc) - lowest(s);
-      if(room>=0) return;
+          pt=parseFloat(getComputedStyle(s).paddingTop),
+          room=(r.bottom - pb*sc - 4*sc) - lowest(s),
+          head=highest(s) - (r.top + Math.min(pt, 24)*sc);
+      if(room>=0 && head>=0) return;
       k=Math.max(0.6, k*0.97);
       kids.forEach(function(c){ c.style.zoom=String(k); }); } }
   function all(){ [].forEach.call(document.querySelectorAll('.slide'), guard); }
   all();
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(all);
   addEventListener('load', all);
+  addEventListener('orientationchange', function(){ setTimeout(all, 300); });
 })();
 """
 
