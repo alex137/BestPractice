@@ -570,8 +570,16 @@ BROUGHT_BUDGET_KEY = 'brought_sets_tokens'
 # held to that, not to each repository's ceiling. 2026-10-20, a voice
 # repository: ~1,176 of ~1,510 tokens were the individual set, against a
 # 400-token ceiling, and every session start there failed for it.
-# Undeclared, the share stays charged to the repository, as before.
+#
+# UNDECLARED, IT IS INDIVIDUAL_BUDGET_DEFAULT (Alex, 2026-12-06, strength:
+# decided: "Why not have Personal sets without a size allowance be unlimited
+# or perhaps a very large size e.g. 10000 if that is simpler?"). Until then
+# an undeclared share stayed charged to the repository, so the 2026-10-20
+# fix reached only a person who had heard of the key: a dependent repository
+# still failed its session check on 2026-12-06 over a personal set of about
+# 48 tokens. The number is the person's choice, quoted above.
 INDIVIDUAL_BUDGET_KEY = 'individual_set_tokens'
+INDIVIDUAL_BUDGET_DEFAULT = 10_000
 
 
 def brought_budget(repo=None, key=BROUGHT_BUDGET_KEY):
@@ -589,9 +597,11 @@ def brought_budget(repo=None, key=BROUGHT_BUDGET_KEY):
         man = json.loads((pathlib.Path(ind['path']) / pr.SOURCE_MANIFEST)
                          .read_text(encoding='utf-8'))
     except (OSError, ValueError):
-        return None, ind['path']
+        man = None
     v = man.get(key) if isinstance(man, dict) else None
-    return (v if isinstance(v, int) else None), ind['path']
+    if not isinstance(v, int) or isinstance(v, bool):
+        v = INDIVIDUAL_BUDGET_DEFAULT if key == INDIVIDUAL_BUDGET_KEY else None
+    return v, ind['path']
 
 
 def _brought_renders(repo):
@@ -714,8 +724,8 @@ def charged_to_repo(repo, n):
 
 def individual_charge(repo):
     """-> (the individual set's share of this file, its declared budget or
-    None). The share is measured only when a budget is declared: (0, None)
-    otherwise, and the share stays the repository's to pay."""
+    INDIVIDUAL_BUDGET_DEFAULT when it declares none). (0, None) only where
+    no individual set is in force."""
     try:
         ind_budget = brought_budget(repo, INDIVIDUAL_BUDGET_KEY)[0]
     except Exception:                                        # noqa: BLE001
