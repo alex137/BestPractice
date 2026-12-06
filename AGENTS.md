@@ -149,8 +149,8 @@ When about four or more end-user content files sit scattered around a repo:
   organize-scattered-content — name a directory and its files, ask, move nothing until yes; recheck later
 When about to download, install or run code from outside the repository, or to rent a machine:
   outside-code-needs-a-word — well-known open-source tool, official source: go; anything else, ask first
-When adding to, or merging, a file many threads append to (index, registry, log):
-  shared-index-is-a-directory — one file per entry; generate the view; rebuild it on conflict
+When about to run less-trusted outside code, in a sandbox or on a rented machine:
+  sandbox-less-trusted-code — holds nothing; public inputs up, data back; shuts itself down; cost first
 When an environment or tooling trap costs real time:
   environment-gotchas — one file per trap under gotchas/, with the story, not just the fix
 When an unattended job hits something blocking its normal work, or something optional it cannot reach:
@@ -177,6 +177,9 @@ When computing, quoting or tabulating figures:
   scripts-assert-properties — a script a document cites asserts its own properties and cited anchors
   tabular-shared-renderer — a sortable multi-column table ships from the one shared renderer
   verify-decomposition — check the parts, not the total; never assert an impossibility
+When creating, adding to, or merging a file several threads add entries to (index, registry, log, build graph, cache):
+  entry-store-ships-with-the-engine — true on any branch: the result cache; merges with the work: split, same layout
+  shared-index-is-a-directory — one file per entry; generate the view; rebuild it on conflict
 When creating, renaming or retagging a session:
   session-spend-follows-the-task — name the model for the job at creation; refused, the next one down, said
   session-tags — tag at creation: subject, repo, role, wants; never retrofitted
@@ -234,6 +237,8 @@ When writing a rule that depends on the outside world:
   volatile-rules-carry-dates — it carries its date, inline
 When writing content that ships into another repo:
   private-repo-scrub — name a private repo only in general terms
+When writing or changing a script that pushes to a remote:
+  push-source-never-empty — compute the push source once, refuse it empty, quote it; never inline it
 When writing or changing an automatic repair:
   repair-cannot-discard-work — it must never discard work; reporting is not repairing
 When writing or revising a brief, report or write-up for people to read:
@@ -241,6 +246,7 @@ When writing or revising a brief, report or write-up for people to read:
 When writing or running a step that reads the same file, folder, page, view or channel every time:
   pin-fixed-targets — pin it by ID in one place; search only for what is new, then fix the pin
 When writing, running or reviewing a gate, audit, cache or heavy solve:
+  check-says-what-it-could-not-read — could not count is an answer; say what it skipped; no pass over unread rows
   checks-read-only-the-work — read this change and its branch; never the whole history or other branches
   gates-fail-fast — cheap checks first; the first failure stops everything else
   review-against-a-contract — skip/cache/hold/refuse code: one-line contract; a finding counts once reproduced

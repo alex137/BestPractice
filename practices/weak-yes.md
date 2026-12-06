@@ -13,6 +13,7 @@ defines:     ["Weak yes"]
 command:     {"Weak yes": "Go ahead with it, and record that you were not convinced. Nobody will ask you why."}
 status:      active
 in_force_at: null
+roles:       [conversation, coordinator]
 supersedes:  []
 overrides:   null
 added:       "2026-09-09"

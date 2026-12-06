@@ -60,8 +60,9 @@ EXIT STATUS IS 0 IN EVERY CASE, including no network, no manifest and a
 malformed one. A session start that a network hiccup can block is worse than
 the staleness it was guarding against (practice: fail-gracefully). What that
 practice requires instead is that the outcomes never render alike: a row is
-`current`, `BEHIND`, or `NOT VERIFIED`, and unknown is never printed as
-current. `--quiet` prints the BEHIND rows and, when any source could not be
+`current`, `BEHIND`, `NOT VERIFIED`, or `ON TRIAL` (an engine taken on
+purpose from a commit its branch lacks, as its manifest records), and
+unknown is never printed as current. `--quiet` prints the BEHIND rows and, when any source could not be
 verified, ONE line saying how many and that the full run names them -- so a
 repo whose every source is current says nothing, and one whose sources are
 unreachable says so rather than reading as current. That line was missing
@@ -469,7 +470,12 @@ def collect_targets(root='.'):
         if url and branch and recorded:
             rows.append({'label': 'vendored engine (tools/)', 'kind': 'engine',
                          'url': url, 'branch': branch, 'recorded': recorded,
-                         'manifest': manifest})
+                         'manifest': manifest}
+                        # Where the engine was taken from when that was not
+                        # the branch it follows: a refresh --from-ref of a
+                        # commit the branch lacks, or a seed --off-main.
+                        | ({'trial': str(manifest['seeded_from_branch'])}
+                           if manifest.get('seeded_from_branch') else {}))
         else:
             rows.append({'label': 'vendored engine (tools/)', 'kind': 'engine',
                          'problem': 'the manifest does not record source_repo, '
@@ -845,11 +851,55 @@ def _engine_detail(root, row, tip, out):
               f'the superseded shape.', file=out)
 
 
+# How far back on main's first-parent line the newest passed commit is
+# looked for: Update Vendors' own window (precedent_update.GREEN_WINDOW).
+_GREEN_WINDOW = 10
+
+
+def newest_passed(root, url, branch, tip):
+    """-> the newest commit on `branch`'s first-parent line from `tip` whose
+    tree main's GitHub test marked as passed, when that is not `tip` itself;
+    None when `tip` passed, when `branch` is not main, or when no clone of
+    `url` beside this repository can say.
+
+    WHY (2026-12-02, two consumers). Update Vendors takes the newest main
+    commit whose test passed (precedent_update.source_commit). Main's tip
+    had failed its test, so the update took the commit before it and said
+    DONE, and session start went on printing ENGINE BEHIND UPSTREAM against
+    the tip: a notice no run could clear. Markers only (one ls-remote, no
+    API call): a commit whose marker is missing counts as not passed, so
+    the answer can only err toward BEHIND, never toward current."""
+    import precedent_branches as pb
+    if branch != pb.MAIN or not tip:
+        return None
+    clone = _source_clone(root, None, url)
+    if clone is None:
+        return None
+    try:
+        passed = pb.passed_markers(clone)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if not passed:
+        return None
+    rc, out = _git('rev-list', '--first-parent', f'--max-count={_GREEN_WINDOW}',
+                   '--format=%T', tip, cwd=clone)
+    if rc != 0 or not out:
+        return None
+    lines = [l.strip() for l in out.splitlines() if l.strip()]
+    pairs = [(lines[i].split()[-1], lines[i + 1])
+             for i in range(0, len(lines) - 1, 2) if lines[i].startswith('commit ')]
+    for n, (sha, tree) in enumerate(pairs):
+        if tree in passed:
+            return sha if n else None
+    return None
+
+
 def report(root='.', with_files=False, quiet=False, out=sys.stdout):
     """One row per way a declared source is reached. Returns 0 always."""
     rows = collect_targets(root)
     tips, held = {}, {}           # held: the vendored rows behind, by move
-    behind = unverified = current = engine_behind = at_update = 0
+    behind = unverified = current = engine_behind = at_update = trial = 0
+    trials = {}                   # (url, branch, recorded) -> where from
     unverified_sources = 0        # what --quiet reports: no engine row there
     for row in rows:              # to verify is not a source left unverified
         if row['kind'] == 'deleted':
@@ -919,6 +969,15 @@ def report(root='.', with_files=False, quiet=False, out=sys.stdout):
                 print(f"freshness: current -- {row['label']} matches "
                       f"{row['branch']} at {row['recorded'][:12]}", file=out)
             continue
+        if row['kind'] in ('engine', 'vendored') and \
+                newest_passed(root, row['url'], row['branch'], tip) == row['recorded']:
+            current += 1
+            if not quiet:
+                print(f"freshness: current as Update Vendors takes it -- "
+                      f"{row['label']} has {row['recorded'][:12]}, the newest "
+                      f"{row['branch']} commit whose GitHub test passed; "
+                      f"{tip[:12]} after it has not passed", file=out)
+            continue
         if row.get('hold'):
             current += 1
             if not quiet:
@@ -926,6 +985,27 @@ def report(root='.', with_files=False, quiet=False, out=sys.stdout):
                       f"{row['recorded'][:12]}; {row['branch']} is at "
                       f"{tip[:12]}. This repository holds it: {row['hold']}",
                       file=out)
+            continue
+        # A TRIAL IS NOT STALE (2026-12-02, a dry-run update). An engine
+        # taken with --from-ref from a commit the followed branch lacks was
+        # reported ENGINE BEHIND UPSTREAM against that branch's tip, which
+        # reads as "nobody has updated this" when someone had just put it
+        # there on purpose. The manifest already says where it came from
+        # (seeded_from_branch), so the row says that instead, and with
+        # --quiet too: a trial that printed nothing would read as current.
+        # The catalogue copy taken in the same update sits at the same
+        # commit and is the same trial.
+        mark = (row['url'], row['branch'], row['recorded'])
+        if row['kind'] == 'engine' and row.get('trial'):
+            trials[mark] = row['trial']
+        if mark in trials and row['kind'] in ('engine', 'vendored'):
+            trial += 1
+            print(f"freshness: ON TRIAL, not stale -- {row['label']} has "
+                  f"{row['recorded'][:12]}, taken on purpose from outside "
+                  f"{row['branch']} ({trials[mark]}), so it is not compared "
+                  f"with {row['branch']}, now at {tip[:12]}. It stays as it "
+                  f"is until an Update Vendors without --from-ref takes "
+                  f"{row['branch']}.", file=out)
             continue
         behind += 1
         engine_behind += row['kind'] == 'engine'
@@ -981,7 +1061,8 @@ def report(root='.', with_files=False, quiet=False, out=sys.stdout):
               f'row(s) -- {current} current, '
               f'{behind} behind, {unverified} not verified (not verified is '
               f'not current)'
-              + (f', {at_update} checked at Update Vendors' if at_update else ''),
+              + (f', {at_update} checked at Update Vendors' if at_update else '')
+              + (f', {trial} on trial' if trial else ''),
               file=out)
     return 0
 

@@ -12166,6 +12166,37 @@ def _docs_name_no_removed_path(ctx):
 DECOMMISSIONED_PATHS_REGISTRY = 'process/decommissioned_paths.json'
 
 
+
+def _mirrored_ships():
+    """-> {repo-relative path} of each file a catalogue mirror carries
+    because a practice in that mirror ships it (checkin._shipped_by_practices).
+
+    WHY (2026-12-01, a consumer). It had decommissioned process/upstream/tools
+    when its engine moved to its own tools/; the mirror then began carrying
+    the three tools/ files two catalogue practices ship, at the same place,
+    and this check read them as the old engine copy come back. They are a
+    different mechanism, delivered by declaration, and the sync needs them
+    beside the practice that names them."""
+    try:
+        import checkin
+    except ImportError:
+        return set()
+    out = set()
+    for mf in sorted((ROOT / 'process').glob('manifest*.json')):
+        try:
+            up = json.loads(mf.read_text(encoding='utf-8')).get('upstream')
+        except (OSError, ValueError, AttributeError):
+            continue
+        if not isinstance(up, dict):
+            continue
+        where = str(up.get('vendored_at') or
+                    ('process/upstream' if mf.name == 'manifest.json' else '')).strip('/')
+        if not where or '..' in pathlib.PurePosixPath(where).parts:
+            continue
+        out |= {f'{where}/{rel}' for rel in checkin._shipped_by_practices(ROOT / where)}
+    return out
+
+
 @check('decommission-deletes-files', 'tree',
        'every path this repo declared decommissioned is still absent, and '
        'every decommissioning carries the reason it happened',
@@ -12204,7 +12235,7 @@ def _decommission_deletes_files(ctx):
     if not entries:
         raise NotApplicable(f'{DECOMMISSIONED_PATHS_REGISTRY} declares no '
                             f'decommissioning -- nothing to hold')
-    tracked = set(_git('ls-files').stdout.split())
+    tracked = set(_git('ls-files').stdout.split()) - _mirrored_ships()
     out = []
     for i, e in enumerate(entries):
         if not isinstance(e, dict) or not e.get('path'):
@@ -12686,7 +12717,8 @@ _MANDATORY_SECTIONS = ('rule', 'why', 'story', 'install')   # 'detail' is option
        'number and every [slug](slug.md) link names a real practice; it '
        'links no GitHub repository but this one; its ## Rule is non-empty '
        'and does not end on a lead-in; and an on-demand practice has a '
-       'written, complete index_clause within the length limit; and it '
+       'written, complete index_clause within the length limit; a roles: '
+       'field names only known roles; and it '
        'carries ## Rule, ## Why, ## Story and ## Install',
        'whether the Rule is good, or the index line apt -- only the shape a '
        'script can see. A source set or consumer is not held to it here: '
@@ -12739,6 +12771,17 @@ def _practice_file_shape(ctx):
             out.append(Finding(rel(f), f'slug {slug!r} is also used by '
                                        + ', '.join(rel(o) for o in by_slug[slug]
                                                    if o != f)))
+        # A role a session can never declare would hide the practice from
+        # nobody and mislead every reader (spec/ROLE_PACKAGES_PROPOSAL.md).
+        try:
+            import precedent_role as _pr
+            bad = _pr.unknown(fm.get('roles'))
+        except ImportError:
+            bad = []
+        if bad:
+            out.append(Finding(rel(f), f'roles: names {", ".join(bad)}, which is '
+                                       f'no known role -- the roles are '
+                                       f'{", ".join(_pr.ROLES)}'))
         target = (fm.get('checked_by') or 'null').strip().strip('"')
         if target not in ('null', '') and not (ctx.root / target).exists():
             out.append(Finding(rel(f), f'checked_by names {target!r}, which does '

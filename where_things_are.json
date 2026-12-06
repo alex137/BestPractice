@@ -607,6 +607,10 @@
       "go_to": "[practices/coordinator-setup.md](practices/coordinator-setup.md) — say \"Set up a coordinator\"; starter files and the plain-language introduction ([INTRODUCTION.md](templates/coordinator/INTRODUCTION.md)) in [templates/coordinator/](templates/coordinator/); the check that no unlanded branch goes unlisted is [tools/coordination_open_check.py](tools/coordination_open_check.py); the size reading at each landing (the coordinator's and the conversation thread's own, which hands itself over past its mark or on \"Start a fresh thread\", with [thread-successor-prompt.md](templates/coordinator/thread-successor-prompt.md)), the digest of calls made while the person was away and the one page of what needs them are [tools/coordination_status.py](tools/coordination_status.py), the page kept from setup until \"Stop the page\""
     },
     {
+      "looking_for": "Reports, questions and answers between sessions kept as one file each, what is new for a reader, and the plan they belong to",
+      "go_to": "[tools/coordination_messages.py](tools/coordination_messages.py) — `write`, `new`, `open`, `spend`; the plan is [spec/COORDINATION_REPORTS_AND_PINNED_THREAD_PLAN.md](spec/COORDINATION_REPORTS_AND_PINNED_THREAD_PLAN.md)"
+    },
+    {
       "looking_for": "The sections and fields a registry of design choices must have, and the check for one",
       "go_to": "[spec/REGISTRY_SHAPE.md](spec/REGISTRY_SHAPE.md) — starter at [templates/registry/registry.json](templates/registry/registry.json), `python3 tools/registry_shape.py FILE`"
     }

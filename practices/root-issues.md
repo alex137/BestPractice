@@ -14,6 +14,7 @@ defines:     ["Root issues", "Root fixes"]
 command:     {"Root issues": "Look back over everything this session has done so far -- every bug, issue or warning it ran into, and every fix or band-aid it applied -- and hand you each one that should also be fixed in Precedent, a precedent-* repo, the template that generates the file, or another related repo, all in one paste-ready Prompt Please for a single session rooted in every repo they touch, with those repos named first -- including ones you may already have passed on from another session.", "Root fixes": "The same as **Root issues**."}
 status:      active
 in_force_at: null
+roles:       [conversation]
 supersedes:  []
 overrides:   null
 added:       "2026-10-01"

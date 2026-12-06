@@ -5,7 +5,7 @@ domain:            content
 severity:          notable
 status:            open
 disposition:       ask
-remind_on:         "2026-12-01"
+remind_on:         "2026-12-16"
 blocked_on:        null
 batch:             null
 decision:          null

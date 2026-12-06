@@ -38,9 +38,12 @@ never need to open.
 
 - **Say what you want as you would to one assistant.** There are no special
   words to learn.
-- **You hear back at three moments:** when something is finished, when a
-  conclusion has changed, and when a decision is yours. Between those, quiet
-  means work is going on.
+- **You are written to only when something needs you:** a question that
+  is yours, a finding against what is being built, a correction of
+  something you were told, or a refusal. Everything else, finished work
+  included, is on your page, and the thread tells you what bears on your
+  question when you next write. Between those, quiet means work is going
+  on.
 - **Every question comes with the exact words that answer it,** what each
   answer costs and how long it takes. You can reply with those words and
   nothing more.
@@ -57,21 +60,19 @@ never need to open.
 - **When you come back after some hours away, the first reply lists what was
   decided without you:** one line for each call the sessions made to keep
   moving, the biggest first, each with the words that undo it.
-- **You get one page of what needs your attention.** From setup onward the
-  thread keeps a single private page at one address: what
-  waits on you with the words that answer it, what was decided while you
-  were away, what was finished since you last wrote, what is running and
-  when it is due, and the day's spending. It is rebuilt each time work is
-  finished, and a reply opens with its link when something on it has
-  changed. It covers this project only, and each rebuild costs a little;
-  the thread tells you what the first one cost. Say **"Stop the page"** to
-  turn it off, and **"Keep a page for me"** to turn it back on.
-- **The thread you talk with is replaced too, once it has grown long.**
-  Every reply is charged for the thread's whole history, so past a set size
-  it writes down what it was holding, starts a fresh thread and gives you
-  one line with a link. You open that link yourself, because no session can
-  move your window; the new thread greets you with what is waiting on you,
-  and you can ask for the move at any time with **"Start a fresh thread"**.
+- **You get one page of what needs your attention.** From setup onward
+  there is a single private page at one address: the questions waiting on
+  you with the words that answer each, the news since you last wrote, what
+  is running and when it is due, and the day's spending. A small session
+  rebuilds it each hour. It covers this project only. Say **"Stop the
+  page"** to turn it off, and **"Keep a page for me"** to turn it back on.
+- **The thread you talk with stays the same thread,** so you can keep it
+  pinned. Every reply is charged for the thread's whole history, so at a
+  set size the assistant shortens that history to a summary; the thread
+  keeps a short note of what the two of you were in the middle of, so
+  nothing is lost when that happens. You can still ask for a new thread at
+  any time with **"Start a fresh thread"**: it gives you one line with a
+  link, which you open yourself, because no session can move your window.
 - **Before the thread tells you something is stuck or unfinished, it checks
   for itself.** What another session last said about its own work is often
   out of date.
@@ -98,24 +99,32 @@ link to a fresh thread, and that thread is the one you talk with from then
 on. The thread you talk with never does the setup itself, so it starts
 short and stays cheap to write to.
 
-A few questions, once:
+Nothing is asked of you at the start. Setup uses these and tells you each
+one, and you change any of them whenever you like by saying so:
 
-- **Your name and your city,** so every time you are given is in your own
-  time.
-- **The most a single job may spend** before it is stopped and you are
-  asked: one figure for a long run, one for a small job such as a count or
-  a pass over a document.
-- **Whether a machine may be rented at all,** and if so how many, how large,
-  the highest hourly price, and the latest it must be shut down.
-- **Whether the starting values suit you:** two workers at a time, and a
-  coordinator that is replaced by a fresh one when its history grows long or
-  when it has sat unused for about an hour. That replacement happens behind
-  the thread you talk with.
-- **Any standing rule of yours** the sessions should carry, in your words.
-- **On an assistant other than Claude, three more figures:** how long a
-  thread may grow before it is replaced, how long a coordinator may sit
-  unused, and the spending limits. The starting values were measured on one
-  assistant and its prices, and are not offered on another.
+- **Your time zone is New York,** unless the repository or your own
+  settings already say another. Every time you are given is in it.
+- **A long job may spend up to $1,000** before it is stopped and you are
+  asked. A long job is a simulation or a run on a rented machine.
+- **A short job may spend up to $25.** A short job only reads, counts or
+  writes a document; the cap is there so that one stuck going round in
+  circles is stopped early.
+- **Machines may be rented if the rental account's keys are already
+  available to the sessions,** and not otherwise. You are told which was
+  found.
+- **A run or a rented machine costing $25 or less in all starts without
+  waiting for you.** You are told what it is, its hourly price and its
+  total as it starts, and how to stop it. Above $25 you are asked first.
+- **No standing rules to begin with.** A standing rule is something you
+  say that should hold for all the work from then on, such as "every
+  number needs a source". Each is recorded, in your words, when you say it.
+
+One thing is asked, and only there:
+
+- **On an assistant other than Claude, two figures:** how long a thread
+  may grow before it is replaced, and how long a coordinator may sit
+  unused. The starting values were measured on one assistant and are not
+  offered on another.
 
 ### If You Already Have Threads Open
 
@@ -133,7 +142,11 @@ each thread to see what it wants.
    still waiting on you, the work not yet added to the project, the
    questions that something has since answered or overtaken (and what did),
    and the threads that are finished and ready to archive.
-5. You answer from that list. A thread is archived only when you say so.
+5. You answer from that list. A thread found this way is archived only when
+   you say so. Sessions the arrangement starts later are archived by the
+   session that started them once their work is done, and swept each time
+   a coordinator or conversation thread is replaced; what is left for you
+   is a session with unsaved work or an open question, or one refused.
 
 ### On Another Company's Assistant
 

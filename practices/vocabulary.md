@@ -14,6 +14,7 @@ defines:     ["Vocabulary"]
 command:     {"Vocabulary": "List every standing phrase this project recognizes and what each one does, then the words worth knowing to follow a conversation about it."}
 status:      active
 in_force_at: null
+roles:       [conversation]
 supersedes:  []
 overrides:   null
 added:       "2026-09-13"

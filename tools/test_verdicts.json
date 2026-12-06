@@ -67,7 +67,7 @@
       "why": "The move directions and the approval for removing a shared set's practice that the lands test does not run; live tool, the team lead is fixture text. Cheapened 2026-10-31: the starting sets come from _move_fixture_sets; same cases. 10.1 s before, 6.0 s after.",
       "date": "2026-10-31",
       "by": "agent",
-      "seconds": 6.0,
+      "seconds": 12.4,
       "leads": [
         "names the word 'team (as a level)' (retired 2026-09-18)"
       ]
@@ -5314,6 +5314,15 @@
       "leads": [],
       "importance": "medium"
     },
+    "check_gates_filter_by_role": {
+      "verdict": "keep",
+      "why": "A worker is printed only its role's rules and told what was held back; no role, an unknown role, a conversation thread and a typed-into session keep every rule.",
+      "date": "2026-12-03",
+      "by": "agent",
+      "seconds": 12.4,
+      "leads": [],
+      "importance": "high"
+    },
     "check_cloud_setup_script_writes_each_hook_once": {
       "verdict": "keep",
       "why": "The CLOUD_SETUP.md script writes the user-level gates once; it added duplicates on every run.",
@@ -5959,6 +5968,15 @@
       "date": "2026-10-31",
       "by": "agent",
       "seconds": 0.0,
+      "leads": [],
+      "importance": "high"
+    },
+    "check_freshness_compares_with_the_commit_update_vendors_takes": {
+      "verdict": "keep",
+      "why": "Session start compares a vendored engine with the commit Update Vendors would take, so a failed tip on main is not a BEHIND notice no run can clear.",
+      "date": "2026-12-02",
+      "by": "agent",
+      "seconds": 0.3,
       "leads": [],
       "importance": "high"
     },
@@ -6832,6 +6850,15 @@
       "date": "2026-10-31",
       "by": "agent",
       "seconds": 0.0,
+      "leads": [],
+      "importance": "high"
+    },
+    "check_catalogue_copy_carries_what_its_practices_ship": {
+      "verdict": "keep",
+      "why": "A consumer keeping its own engine still receives the tools/ files a catalogue practice ships; without it Update Vendors fails on them as not delivered.",
+      "date": "2026-12-02",
+      "by": "agent",
+      "seconds": 0.1,
       "leads": [],
       "importance": "high"
     },

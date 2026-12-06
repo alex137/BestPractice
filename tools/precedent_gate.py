@@ -62,6 +62,13 @@ Run:
   python3 tools/precedent_gate.py --repo DIR merge
       # the Rules for that moment, from DIR's practices/ instead of this
       # repo's own
+  python3 tools/precedent_gate.py reply --role full
+      # every rule, whatever role this session declared
+
+BY ROLE (spec/ROLE_PACKAGES_PROPOSAL.md). A session that declared a role
+(tools/precedent_role.py) is printed only the practices whose `roles:` name
+it, and the last line counts and names the rest. No role, an unknown one, a
+conversation thread and a session a person typed into get every practice.
 """
 import json, os, pathlib, subprocess, sys
 
@@ -1411,6 +1418,13 @@ def main():
         argv = argv[:i] + argv[i + 2:]
     root = pathlib.Path(repo).resolve() if repo else ROOT
     practices_dir = root / 'practices'
+    role_given = None
+    if '--role' in argv:
+        i = argv.index('--role')
+        if i + 1 >= len(argv):
+            sys.exit("precedent gate FAIL: --role needs a value (a role, or full).")
+        role_given = argv[i + 1].strip().lower()
+        argv = argv[:i] + argv[i + 2:]
 
     args = [a for a in argv if not a.startswith('--')]
     flags = {a for a in argv if a.startswith('--')}
@@ -1420,7 +1434,7 @@ def main():
     unknown = flags - {'--list', '--brief'}
     if unknown:
         sys.exit(f"precedent gate FAIL: unknown option(s) {', '.join(sorted(unknown))} "
-                 f"-- the options are --list and --brief.")
+                 f"-- the options are --list, --brief, --role ROLE and --repo DIR.")
     if '--list' in flags:
         if args:
             sys.exit(f"precedent gate FAIL: --list takes no arguments, got "
@@ -1470,6 +1484,23 @@ def main():
         sys.exit(f"precedent gate FAIL: gate {gate!r} ({vocab[gate]}) has no "
                  f"practices registered to it. An empty gate is a step that "
                  f"loads nothing and looks like it worked.")
+    # THE SESSION'S ROLE (spec/ROLE_PACKAGES_PROPOSAL.md, step 3). A practice
+    # whose `roles:` leaves this session's role out is held back, and the
+    # gate's last line counts and names every one, with the command that
+    # prints them. No role, an unknown one, a conversation thread, or a
+    # session a person typed into: every practice, exactly as before. Only
+    # what is printed changes; no check reads this list.
+    role, held = _session_role(root, role_given), []
+    if role != 'full':
+        kept = []
+        for slug in slugs:
+            try:
+                fm_r = sp._read_practice_file(registered[slug][2])[0]
+            except Exception:                                # noqa: BLE001
+                kept.append(slug)      # unreadable: shown, never dropped
+                continue
+            (kept if _role_applies(fm_r, role) else held).append(slug)
+        slugs = kept
     manifest = ps._materialize_manifest(root)
     if gate == 'reply' and '--brief' in flags:
         # First, before any notice: see CORE_MAX_BYTES.
@@ -1488,6 +1519,9 @@ def main():
             line = psc.remind(root, prefix='precedent gate')
             if line:
                 names = ', '.join(n for _, n, _ in psc.unresolved_private_sources(root))
+                # The individual-only line already carries its own one step.
+                if psc.assess(root)[0] == 'individual-absent':
+                    names = ''
                 remedy = (f"STILL NOT FIXED: attach {names} now (add_repo, read access) "
                           f"if this session has that tool; if it is refused, tell the "
                           f"person in one line that their own rules are not loaded "
@@ -1773,9 +1807,44 @@ def main():
                   f"so in one line and recommend a Reduction pass. Never "
                   f"raise the target or the ceiling without the person's own "
                   f"words for it (practice: session-load-budget).")
+    if held:
+        print(f"\n{held_back_line(gate, role, held)}")
     if '--brief' in flags:
         print(f"\nFull text: `python3 tools/precedent_gate.py {gate}`.")
     return 0
+
+
+def _session_role(root, given=None):
+    """-> the role whose package this gate prints, or 'full'. `given` is
+    --role; otherwise tools/precedent_role.py resolves it. Any failure is
+    the full set (practice: fail-gracefully -- in doubt, everything)."""
+    try:
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+        import precedent_role as pr
+    except ImportError:
+        return 'full'
+    if given is not None:
+        return given if given in pr.ROLES and given not in pr.PERSON_FACING else 'full'
+    try:
+        role = pr.resolve(root)[0]
+    except Exception:                                        # noqa: BLE001
+        return 'full'
+    return 'full' if role in pr.PERSON_FACING else role
+
+
+def _role_applies(fm, role):
+    try:
+        import precedent_role as pr
+        return pr.applies(fm.get('roles'), role)
+    except Exception:                                        # noqa: BLE001
+        return True
+
+
+def held_back_line(gate, role, held):
+    """The one line that keeps a held-back rule from being dropped silently."""
+    return (f"{len(held)} rule(s) not loaded for role {role}: {', '.join(held)}. "
+            f"They still bind you where your work reaches them; "
+            f"`python3 tools/precedent_gate.py {gate} --role full` prints them all.")
 
 
 if __name__ == '__main__':

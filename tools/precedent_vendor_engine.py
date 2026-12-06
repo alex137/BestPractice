@@ -597,6 +597,10 @@ ENGINE_FILES = [
     # (2026-10-05). Beside precedent_identity.py, which it reads, and in
     # every kind of repo, since each channel that filters runs in all of them.
     'precedent_audience.py',
+    # The session's declared role, which the gates filter by and the practice
+    # check validates (spec/ROLE_PACKAGES_PROPOSAL.md, 2026-12-03). Every kind
+    # of repo, beside precedent_audience.py: the gates run in all of them.
+    'precedent_role.py',
     # The remote branches a code owner can delete across the session's
     # repositories, for the ladder set's stale-branch-cleanup (2026-10-05).
     'precedent_stale_branches.py',
@@ -7295,6 +7299,15 @@ def _raw_kept_entry(dest_root, item):
     return e if isinstance(e, dict) else {}
 
 
+def _send_upstream_holds(dest_root, detail, item):
+    """doc_lint.handoff_reference_holds, or a URL where doc_lint is absent."""
+    try:
+        import doc_lint
+    except ImportError:
+        return bool(_URL_IN_DETAIL_RE.search(detail))
+    return doc_lint.handoff_reference_holds(dest_root, detail, names=(str(item),))
+
+
 def block_problems(dest_root, item, lacks, local_text):
     """-> [(id, title, problem)] for each lacked block whose verdict is
     missing or does not hold. `lacks` is the block titles; `local_text` is
@@ -7318,9 +7331,12 @@ def block_problems(dest_root, item, lacks, local_text):
             elif q not in have:
                 out.append((bid, title, 'covered, but its "quote" is not in the local text any more'))
         elif kind == 'send-upstream':
-            if not _URL_IN_DETAIL_RE.search(str(v.get('detail') or '')):
+            if not _send_upstream_holds(dest_root, str(v.get('detail') or ''), item):
                 out.append((bid, title, 'send-upstream needs "detail": the link to the '
-                            'pull request or issue that carries it to BestPractice'))
+                            'pull request or issue that carries it to BestPractice, '
+                            'or the path of an open todo/ item naming it with a '
+                            '`## Prompt Please` block -- the route that needs read '
+                            'access only'))
         elif kind == 'local-add-on':
             p = str(v.get('practice') or '')
             if not p or not (dest_root / p).is_file():

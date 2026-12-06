@@ -15,6 +15,7 @@ defines:     ["subject:", "repo:", "role:", "wants:"]
 command:     null
 status:      active
 in_force_at: null
+roles:       [conversation, coordinator]
 supersedes:  ["session-title-names-the-difference"]
 overrides:   null
 added:       "2026-09-14"
@@ -29,7 +30,7 @@ many as apply:
 |---|---|---|
 | `subject:` | a practice slug, an open-item anchor, a pull-request number | **What is this about?** |
 | `repo:` | the short repository name | **Where can it write?** |
-| `role:` | `coordinator`, `worker`, `watch` | **What kind of session is this?** |
+| `role:` | `conversation`, `coordinator`, `worker`, `reader`, `lander`, `helper`, `watch` | **What kind of session is this?** |
 | `wants:` | `merge`, `decision`, `review`, `nothing` | **What does it need from the person?** |
 
 **`subject:` is the one that earns its keep, and it is the one that cannot be
@@ -72,7 +73,16 @@ coordinator that has handed over keeps the tag and is told apart by not
 running. Its `subject:` carries the shift, so the newest is findable by
 tag alone. `role:cos` is an older spelling of the same role and is read
 the same way. The conversation session, the one the person opened and
-talks in, carries no role: it is the session with no creator.
+talks in, carries no role: it is the session with no creator. A
+conversation thread started from the coordinator's starter prompt carries
+`role:conversation`.
+
+**The tag is for people and listings; the prompt's first line is for the
+tools.** A hook cannot read a session's own tags, so a session declares its
+role to the tools with a first prompt line `Role: <role>`, written from the
+same template as the tag so the two agree
+([`tools/precedent_role.py`](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_role.py)). `watch` has no
+such line: it is a tag only.
 
 **Retagging an existing session is allowed** and is how a fleet opened before
 this rule gets covered: `set_session_tags` works on any session by identifier,

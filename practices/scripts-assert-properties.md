@@ -56,6 +56,16 @@ basis is a step of its own, with its factor sourced like any other number
 
 ## Detail
 
+**The audit holds a moved anchor to the person's word.**
+[model_audit.py](https://github.com/alex137/BestPractice/blob/staging/tools/model_audit.py)
+compares each instrumented script's `ANCHORS` with the merge base and
+refuses a recited band that changed, or an anchor that was removed, unless a
+commit on the branch carries a line `Anchor-moved-by: <Name>, <date>:
+"<their words>"`. A figure a script can compute is better generated into the
+document than anchored there (`doc_sync.py`), so no hand-kept copy is left to
+refit; an anchor is for a figure recited from somewhere a script cannot
+write.
+
 ## Why
 The obvious diagnosis for a wrong computed number is a stale copy, and the
 obvious fix is a shared constants module.
@@ -116,6 +126,17 @@ could have refused the division. A property check on the output would not
 have caught it either: the defect was in what the inputs meant, which is
 why the basis is declared with the figure and checked where two figures
 meet.
+
+**2026-12-02: a refit that happened to be right.** A session carrying
+practice changes up from a dependent repository moved a paragraph into a
+practice's Detail, which raised a count two anchors recited. The audit failed,
+and the session changed the recited figure and the document together in one
+commit, citing an earlier move of the same kind. The new figure was correct,
+but the audit had said the call was a person's, and the same edit would have
+hidden a script gone wrong. The person asked whether it could have been
+prevented. That evening the audit learned to refuse an anchor move without
+their quoted word, and the last two anchors in the repository's own stats
+script were replaced by generated blocks.
 
 ## Install
 Add `tools/model_audit.py`; list the scripts to instrument in its

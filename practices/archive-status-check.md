@@ -14,6 +14,7 @@ defines:     ["Archive", "Archive?"]
 command:     {"Archive": "Check whether anything from this session is still outstanding -- a merge, something the assistant is waiting on, a recommendation -- and either archive it right then or tell you exactly what's left.", "Archive?": "Check whether anything from this session is still outstanding -- a merge, something the assistant is waiting on, a recommendation -- and either archive it right then or tell you exactly what's left."}
 status:      active
 in_force_at: null
+roles:       [conversation]
 supersedes:  ["archive-command"]
 overrides:   null
 added:       "2026-09-18"
@@ -194,6 +195,12 @@ main, and the archive goes ahead, per [the-boildown](the-boildown.md)),
 something the assistant is waiting on, a recommendation worth hearing
 before the person moves on to something else. Leave the decision
 with the person; this phrase asks a question, it does not answer itself.
+
+**This is the person's word to a session, not the only way one is
+archived.** Under [coordinator-setup](coordinator-setup.md), a one-task
+session is archived by whoever tasked it once its work is done, and each
+change of seat sweeps for the rest, with no "Archive" from the person;
+what that practice leaves to the person comes back here.
 
 ## Why
 The bare word `"Archive"` already means act now, no recap -- that is

@@ -105,7 +105,7 @@
     "session_load_tokens": {"max": 10000, "strength": "decided", "approved_by": "Morgan, 2026-10-28 (strength: decided): \"okay, yes, let's do it, 10k approved\", for one session-load total in every repository, on spec/SESSION_LOAD_ONE_TOTAL_PLAN.md (\"Go, one number everywhere\", the same day)"},
     "resident_block_tokens": {"max": 1750, "strength": "decided", "approved_by": "Morgan, 2026-10-02, on the plan whose D15 this is (spec/LADDER_OPT_IN_PLAN.md): \"Go, and yes Chief of Staff moves. Let's do it, Act on the plan!\" -- 250 carved off for the set that provides the five-stage ladder, whose resident rule left universal; was 2,000 since phase 2"},
     "occasion_index": {"max": 3600, "strength": "baseline", "approved_by": "baseline 2026-09-30: occasion_index_tokens, recorded above as Morgan's choice on 2026-09-14 (option D)"},
-    "occasion_share_tokens": {"max": 2500, "strength": "assented", "approved_by": "Morgan, 2026-10-05, \"Act\" on a plan that named raising it, for the repository-maintenance set's rules moving into universal: measured about 2,260 with them, set at that plus about 10%; was 2,250 (Morgan, 2026-10-02, strength: decided)"},
+    "occasion_share_tokens": {"max": 3000, "strength": "decided", "approved_by": "Alex, 2026-12-02, in the session carrying practices up from a dependent repository: \"3000 tokens\", after \"Raise the index allowance to 2,600\" the same evening; Morgan normally decides this allowance. Was 2,500: Morgan, 2026-10-05, \"Act\" on a plan that named raising it, for the repository-maintenance set's rules moving into universal: measured about 2,260 with them, set at that plus about 10%; was 2,250 (Morgan, 2026-10-02, strength: decided)"},
     "surfaces/AGENTS.md": {"max": 6950, "strength": "decided", "approved_by": "Morgan, 2026-10-02, on the plan whose D15 this is (spec/LADDER_OPT_IN_PLAN.md): \"Go, and yes Chief of Staff moves. Let's do it, Act on the plan!\" -- 700 carved off for the ladder set's own AGENTS.md; was 7,650, set 2026-09-28 after the preamble cut Morgan asked for"},
     "surfaces/CLAUDE.md": {"max": 200, "strength": "baseline", "approved_by": "baseline 2026-09-30"},
     "surfaces/.precedent/SESSION_PRACTICES.md": {"max": 4000, "strength": "baseline", "approved_by": "baseline 2026-09-30"}
@@ -128,6 +128,8 @@
     "drift-notice": "Session start is a moment, not a file, and no gate fires at it.",
     "install": "Installing touches a repository with no Precedent files yet, so no path inside it names the moment."
   },
+  "_role_packages_comment": "What the reply gate prints each role before its first reply, measured by tools/role_package_measure.py on 2026-12-03 after step 4 of spec/ROLE_PACKAGES_PROPOSAL.md (tokens, words x 1.3; AGENTS.md and the session practices file are not filtered and are not included). Recorded, not a ceiling. The proposal projected 5,083 for a worker by assuming the closing-section requirements would give way to the report form (step 5), which was not chosen, so the rules the end-of-reply check enforces on every session stay for every role.",
+  "role_package_reply_gate_tokens": {"full": 16318, "conversation": 16318, "coordinator": 13861, "worker": 12687, "reader": 12687, "lander": 12687, "helper": 12687},
   "surfaces": {
     "AGENTS.md": {
       "ceiling": 6950,

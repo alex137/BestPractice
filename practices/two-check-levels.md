@@ -98,6 +98,16 @@ so a test that only works in its home layout fails before it ships. A test
 that plants a fixture file stages it with `git add -f`, never a plain
 `git add`.
 
+**A run that only reads pushes no receipt.** A reader, a dry run or a
+session working in a scratch copy sets `PRECEDENT_NO_SHARED_PASS=1` before
+the deep check, because the receipt is a write to origin that the session
+was never given. Whether the default should turn round is an open item
+([todo-2026-12-02-read-only-runs-push-no-receipt](https://github.com/alex137/BestPractice/blob/staging/todo/todo-2026-12-02-read-only-runs-push-no-receipt.md)).
+
+**A branch that adds many files runs the landing's full check itself**,
+before its reader does, rather than leaving the first full run to the
+landing.
+
 ## Why
 Without named levels, "run the checks" is ambiguous between two
 very different costs, and the drift goes one of two ways: sessions run the
@@ -183,6 +193,14 @@ source, where nothing ignores `vendor/`, and failed for days in a consuming
 repository whose dependency manager's `vendor/` was ignored — each session
 there calling it pre-existing and moving on, since the test was not theirs
 and nothing said whose it was.
+
+**2026-12-02: two read-only runs wrote anyway.** A reader running the deep
+check, and later a worker told to touch no branch but its own, each found
+that the check had pushed a pass receipt to the receipt branch.
+
+**2026-12-02: the full check ran first at the landing.** A branch adding
+many files went to its reader after the light check only; the landing's
+full check was the first to run, and it refused.
 
 ## Install
 **In a repository on the Precedent loader the two levels are fixed**

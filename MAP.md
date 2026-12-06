@@ -10,7 +10,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 
 ## The practice catalogue
 
-`practices/` holds 197 practice files (6 resident, 191 on-demand). One file per practice. See [spec/PRACTICE_FORMAT.md](spec/PRACTICE_FORMAT.md) for the format and [PRACTICE_ENGINE_PLAN.md](spec/PRACTICE_ENGINE_PLAN.md) for the design.
+`practices/` holds 201 practice files (6 resident, 195 on-demand). One file per practice. See [spec/PRACTICE_FORMAT.md](spec/PRACTICE_FORMAT.md) for the format and [PRACTICE_ENGINE_PLAN.md](spec/PRACTICE_ENGINE_PLAN.md) for the design.
 
 | Practice | Tier | Occasion / scope |
 |---|---|---|
@@ -33,6 +33,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [catalogue-carries-stories](practices/catalogue-carries-stories.md) | on-demand | landing practices in bulk -- a migration, an import, or a move between sources |
 | [change-updates-its-docs](practices/change-updates-its-docs.md) | on-demand | changing a mechanism some document describes, or finding a document that no longer matches what is true |
 | [cheap-test-earns-trust](practices/cheap-test-earns-trust.md) | on-demand | using a faster, smaller or partial test to stand in for a slower one |
+| [check-says-what-it-could-not-read](practices/check-says-what-it-could-not-read.md) | on-demand | writing, running or reviewing a gate, audit, cache or heavy solve |
 | [check-source-architecture](practices/check-source-architecture.md) | on-demand | comparing an option against a baseline |
 | [checkable-gets-checked](practices/checkable-gets-checked.md) | on-demand | writing a new convention or rule |
 | [checks-carry-a-declared-decline](practices/checks-carry-a-declared-decline.md) | on-demand | writing or changing a check that can report a deliberate state |
@@ -72,6 +73,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [edit-or-redo](practices/edit-or-redo.md) | on-demand | a person asks for a new version, another pass, a v2 or a redo of something already made together |
 | [enforcement-lives-with-its-practice](practices/enforcement-lives-with-its-practice.md) | on-demand | writing or moving a practice's check, tool or hook, or engine code that enforces one set's rule |
 | [engine-plus-host-shims](practices/engine-plus-host-shims.md) | on-demand | exporting a tool across a repo boundary, or a second implementation of the same mechanism turns up |
+| [entry-store-ships-with-the-engine](practices/entry-store-ships-with-the-engine.md) | on-demand | creating, adding to, or merging a file several threads add entries to (index, registry, log, build graph, cache) |
 | [environment-gotchas](practices/environment-gotchas.md) | on-demand | an environment or tooling trap costs real time |
 | [fail-gracefully](practices/fail-gracefully.md) | on-demand | writing code that depends on something outside its own control, handling a part that could not run, or deciding how loudly to report one |
 | [fence-block-for-paste](practices/fence-block-for-paste.md) | on-demand | a reply hands over text meant to be pasted somewhere else -- a prompt, a commit message, a PR description, a config snippet, a comment for another tool |
@@ -139,6 +141,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [private-repo-scrub](practices/private-repo-scrub.md) | on-demand | writing content that ships into another repo |
 | [prompt-please](practices/prompt-please.md) | on-demand | a person says "Prompt Please", work needs a repo not held here, or a prompt goes to another session |
 | [push-back](practices/push-back.md) | on-demand | drafting or reviewing prose meant to persuade or be judged |
+| [push-source-never-empty](practices/push-source-never-empty.md) | on-demand | writing or changing a script that pushes to a remote |
 | [quick-index](practices/quick-index.md) | on-demand | looking for where something lives, before searching |
 | [quick-tier-is-closed](practices/quick-tier-is-closed.md) | on-demand | adding a test or a check, or wiring one to run before a push |
 | [quote-discipline](practices/quote-discipline.md) | on-demand | computing, quoting or tabulating figures |
@@ -160,6 +163,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [routing-audit](practices/routing-audit.md) | on-demand | checking whether practices that should have fired for recent work did |
 | [rule-level-by-reach](practices/rule-level-by-reach.md) | on-demand | deciding which practice set a new rule belongs in -- repo-local, shared, individual or universal |
 | [rule-scope-ask](practices/rule-scope-ask.md) | on-demand | a person gives a standing instruction, or proposes a new rule |
+| [sandbox-less-trusted-code](practices/sandbox-less-trusted-code.md) | on-demand | about to run less-trusted outside code, in a sandbox or on a rented machine |
 | [score-the-incumbent-first](practices/score-the-incumbent-first.md) | on-demand | setting a pass mark, margin or threshold that a design will be judged against |
 | [scripts-assert-properties](practices/scripts-assert-properties.md) | on-demand | computing, quoting or tabulating figures |
 | [scrub-gate](practices/scrub-gate.md) | on-demand | committing anything that touches the vendored/public tree |
@@ -170,7 +174,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [session-tags](practices/session-tags.md) | on-demand | creating, renaming or retagging a session |
 | [session-trailer](practices/session-trailer.md) | on-demand | committing anything |
 | [settings-are-carried-out](practices/settings-are-carried-out.md) | on-demand | adding a setting, variant or option to code that produces results |
-| [shared-index-is-a-directory](practices/shared-index-is-a-directory.md) | on-demand | adding to, or merging, a file many threads append to (index, registry, log) |
+| [shared-index-is-a-directory](practices/shared-index-is-a-directory.md) | on-demand | creating, adding to, or merging a file several threads add entries to (index, registry, log, build graph, cache) |
 | [shared-result-cache](practices/shared-result-cache.md) | on-demand | writing, running or reviewing a gate, audit, cache or heavy solve |
 | [show-what-you-point-at](practices/show-what-you-point-at.md) | on-demand | ** |
 | [slow-steps-report-and-cache](practices/slow-steps-report-and-cache.md) | on-demand | writing, running or reviewing a gate, audit, cache or heavy solve |
@@ -255,7 +259,9 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [tools/checkin.py](tools/checkin.py) | Drives the periodic check-in (INSTALL.md §4) mechanically |
 | [tools/ci_fleet_audit.py](tools/ci_fleet_audit.py) | Every GitHub Actions workflow on every branch of every reachable repo, asked of GitHub: approval, triggers, schedules, 30 days of runs |
 | [tools/commit_checks_common.py](tools/commit_checks_common.py) | What the two commit-identity checks share: the identity module, the grandfather list, the log reader, the Rule text |
+| [tools/consumer_budget_effect.py](tools/consumer_budget_effect.py) | Warns when the change on this branch would take a repository that uses Precedent past a budget its person approved -- for each such repository this session can read; one it cannot read is named as not checked, never counted as fine |
 | [tools/content_record.py](tools/content_record.py) | Hash a set of inputs now and say later whether they still hold and which moved, under frozen schemes: the hashing shared by the fact ledger and any drift check |
+| [tools/coordination_messages.py](tools/coordination_messages.py) | Reports, questions and answers as one file each on a branch of their own, and what is new for a reader |
 | [tools/coordination_open_check.py](tools/coordination_open_check.py) | Contract: reads the handover file and git's list of remote branches, writes nothing; exits 1 naming each |
 | [tools/coordination_status.py](tools/coordination_status.py) | Contract: reads one repository's handover file, and with --page that repository's remote address and branch |
 | [tools/declared_base_branch.py](tools/declared_base_branch.py) | The branch a repository declares its work is measured against: precedent.json's base_branch |
@@ -338,6 +344,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [tools/precedent_resolve_merge.py](tools/precedent_resolve_merge.py) | Finishes a merge that stopped only on generated files: rebuilds them from the merged sources and stages them, the way a landing does |
 | [tools/precedent_retire.py](tools/precedent_retire.py) | Stage 6 (phase 5) — the periodic removal report; proposes, never acts |
 | [tools/precedent_review_page.py](tools/precedent_review_page.py) | The very deep check's session-only page: branches to delete, with a link each, and every active practice by source |
+| [tools/precedent_role.py](tools/precedent_role.py) | Contract: reads the environment, .precedent/ROLE and this session's transcript in one checkout; prints |
 | [tools/precedent_run_repo_hooks.py](tools/precedent_run_repo_hooks.py) | Runs the hooks of the repo an action is about, for a session opened in the folder above the repos |
 | [tools/precedent_run_session_hooks.py](tools/precedent_run_session_hooks.py) | Runs each repo's own SessionStart hooks for a session opened in the folder above them |
 | [tools/precedent_session_check.py](tools/precedent_session_check.py) | Reports whether this session's SessionStart guarantees are actually in effect -- practices file, commit identity, backstop, packages, refspec, freshness, and the branch it started on -- and `--apply` runs the hooks by hand when the harness never did |
@@ -367,6 +374,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [tools/reply_refusals.py](tools/reply_refusals.py) | How often the reply gate refuses a turn, per session and per requirement -- read from the ledger the stop hook keeps |
 | [tools/repo_attach_gate.py](tools/repo_attach_gate.py) | Refuses a sweep of repository attaches the person did not ask for |
 | [tools/result_cache.py](tools/result_cache.py) | The shared result cache -- code-keyed memos on one snapshot branch, a leased cold solve that peers wait for |
+| [tools/role_package_measure.py](tools/role_package_measure.py) | Contract: reads AGENTS.md, .precedent/SESSION_PRACTICES.md and what `precedent_gate.py reply` prints in |
 | [tools/routing_audit.py](tools/routing_audit.py) | The routing audit — mechanical coverage check plus a rotating deep-read slice |
 | [tools/routing_eval.py](tools/routing_eval.py) | Measures whether trigger-based loading actually beats carrying the whole catalogue |
 | [tools/routing_eval_synthetic.py](tools/routing_eval_synthetic.py) | Stress-tests the occasion-index channel alone, on hand-written synthetic tasks rather than real commits |

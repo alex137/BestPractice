@@ -43,7 +43,14 @@ value: measured or simulated, counted from a published source, a stand-in,
 or not known. **A figure computed from others carries the weakest standing
 among its inputs.** The script works that out, never the writer, and prints
 it with the figure. **A document's lead never rests on a stand-in without
-saying so in the same sentence** ("Standing, in full").
+saying so in the same sentence** ("Standing, in full"). **The basis a
+figure was computed on travels with it** (which configuration, which count,
+which span), and two figures on different bases are never compared or
+reported as one quantity. **A cause is given as shown or as inferred, never
+bare:** an inferred one carries that word and the one measurement that
+would settle it, in the note, the plan's row and every message that passes
+it on, until that measurement is stored. A cause the person will be told
+explains a loss is checked before it goes.
 
 **The document says so under its contents**, in the paragraph on where its
 numbers come from ([abstract-first](abstract-first.md)).
@@ -111,6 +118,22 @@ stand-ins were replaced. Every number behind it obeyed the three kinds
 above, and nothing on the page said which to hold loosely. Alex asked a
 session what else that work should change here, and this is one of five
 lessons it brought; the wording is the session's.
+
+**2026-12-03: one name, two bases.** In one project two notes gave what
+read as the same quantity, computed over different configurations, and a
+third called the thing over its limit on a count the second had already
+replaced, without naming the count. One verdict was withdrawn and the note
+mended to give the figure at each count; the person had by then been told
+the "over" as a finding. This was first written into
+[quote-discipline](quote-discipline.md), whose text is held to its
+inherited source by a check, so it lives here.
+
+**2026-12-04: a cause passed on as fact.** In the same project a worker's
+note gave why a circuit failed as settled; its reader held the figures but
+marked the cause "inferred, not shown", since the run had stored no trace
+that would show it. Another loss had been put down to parts that "could
+not write", and the reader was told to check that one claim before the
+person heard it. Each cost a refused landing and a mend.
 
 ## Install
 No mechanical check: whether a figure has a source cannot be read off the

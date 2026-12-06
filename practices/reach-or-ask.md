@@ -15,7 +15,7 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-10-08"
-approved_by: "Alex, 2026-10-08: \"Why not adopt a practice of asking if you need access rather than simply passively announcing you can't\" (strength: decided); a credential never shown and asked for by the harness's secure means, a default of the universal set: Alex, 2026-12-01: \"All of these except, perhaps, New York time should be BestPractice defaults. Timezone should be repo specific.\" (strength: decided); amended 2026-10-14, Morgan -- ask for push access by name before trying, and stop at a safety-check refusal -- from a handoff he confirmed as his (\"you said that you're stopped from doing something that shouldn't be stopped. So include this issue and your suggested fixes\"; strength: assented); the repository limit on clause 1 added on Morgan F's words of 2026-10-17, set at three (Story); clause 1 loosened for named repositories and groups, and its sweep gated, on Morgan's words of 2026-10-29 (Story); check-before-asking added 2026-11-24 on Alex's words (Story); every refusal reported and no session asked to go around a check, added 2026-12-01 in a task Alex released (Story; strength: assented)"
+approved_by: "Alex, 2026-10-08: \"Why not adopt a practice of asking if you need access rather than simply passively announcing you can't\" (strength: decided); a credential never shown and asked for by the harness's secure means, a default of the universal set: Alex, 2026-12-01: \"All of these except, perhaps, New York time should be BestPractice defaults. Timezone should be repo specific.\" (strength: decided); amended 2026-10-14, Morgan -- ask for push access by name before trying, and stop at a safety-check refusal -- from a handoff he confirmed as his (\"you said that you're stopped from doing something that shouldn't be stopped. So include this issue and your suggested fixes\"; strength: assented); the repository limit on clause 1 added on Morgan F's words of 2026-10-17, set at three (Story); clause 1 loosened for named repositories and groups, and its sweep gated, on Morgan's words of 2026-10-29 (Story); check-before-asking added 2026-11-24 on Alex's words (Story); the three-way public check added 2026-12-03 on Alex's words (Story; strength: decided); every refusal reported and no session asked to go around a check, added 2026-12-01 in a task Alex released (Story; strength: assented)"
 ---
 ## Rule
 **A reply never stops at "could not reach it."** When a check, a tool or
@@ -53,7 +53,12 @@ session asks another to disable, skip or go around a check.**
 yours.** Look up where the thing really lives: the address the repository's
 own files give for it, and the [gotchas](https://github.com/alex137/BestPractice/blob/staging/gotchas/INDEX.md) for the
 refusal you got. Then try the plain public read. A refusal at a guessed
-address says nothing about the right one.
+address says nothing about the right one. **Before telling a person a
+repository cannot be seen, say which of three it is:** private and not
+attached, public but owned by another account (git reads it; it is only
+missing from this account's list), or not found. Its declared visibility
+and a plain git read decide it. A missing individual set is "not attached"
+or "not made yet", never an access failure.
 
 "Not verified", "unknown this session" and "could not reach" are findings
 to act on, never a final answer.
@@ -208,6 +213,18 @@ Asked which of those belonged to him alone, he answered: "All of these
 except, perhaps, New York time should be BestPractice defaults." The
 paragraph on credentials is that preference, written where every session
 reads it.
+
+**2026-12-03, a public set reported as out of reach.** An Update Vendors
+run in a consumer told the person a shared set "may have been renamed or be
+out of this account's reach". The set declared itself public, git had read
+it in the same run, and it was missing from the session's repository list
+only because another account owns it. Alex: "a practice where you check
+public visibility before complaining about not being able to see a repo."
+The same run printed a long credential message every turn for an
+individual set that existed and was simply not attached. The names check
+now reports a public set git reads as in reach, the credential message is
+one line naming which of "not attached" and "not made yet" it is, and this
+rule names the three answers.
 
 ## Install
 Clause 1's sweep has a gate: [`tools/repo_attach_gate.py`](https://github.com/alex137/BestPractice/blob/staging/tools/repo_attach_gate.py), run at

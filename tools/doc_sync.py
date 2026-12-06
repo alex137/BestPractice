@@ -85,6 +85,9 @@ ROOT = find_root(__file__)
 PAIRS = [
     ("spec/LOADER.md", "catalogue", "tools/catalogue_stats.py"),
     ("spec/ENFORCEMENT.md", "enforcement", "tools/catalogue_stats.py"),
+    ("spec/PRACTICE_FORMAT.md", "phase3", "tools/catalogue_stats.py"),
+    ("spec/PRACTICE_ENGINE_PLAN.md", "resident-cap", "tools/catalogue_stats.py"),
+    ("spec/PRACTICE_ENGINE_PLAN.md", "plan-phase3", "tools/catalogue_stats.py"),
     ("documentation/DAILY_HABITS.md", "vocabulary",
      "tools/precedent_vocabulary.py"),
     ("documentation/OUR_LANGUAGE.md", "words", "tools/our_language.py"),

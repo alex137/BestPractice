@@ -5,9 +5,11 @@ started by the session that did the setup, once the handover file has
 landed; a later one by its predecessor, in the turn it passes its own size
 mark or the person says "Start a fresh thread", after it has landed section
 12. **A conversation thread starts from a finished file.** It does no
-setup, moves nothing and reads only what is named below, so its first turn
-stays within the figure section 4 declares for one. A successor archives
-its predecessor once the person has written in the new thread.
+setup, moves nothing and reads only what is named below: its card and one
+tool's digest of the file, never the file's sections whole, so its first
+turn stays within the figure section 4 declares for one. A successor archives
+its predecessor only on the person's own words in the new thread: an
+archive asked for only by the predecessor's prompt is refused.
 
 **One seat changes at a time.** A thread due to hand over while the
 coordinator's hand-over is under way finishes that first: the new
@@ -19,7 +21,13 @@ names for a conversation thread, never the parent's by default. If the
 product refuses it, use the next one down and tell the person in the same
 reply, so the seat is not empty.
 
+**Keep the prompt's first line, `Role: conversation`.** It declares the
+session's role to the tools; a conversation thread talks with the person,
+so it always keeps the full set of rules. Tag the session
+`role:conversation` from the same line.
+
 ```
+Role: conversation
 You are the conversation thread for <repository>, <taking over from
 <predecessor's session address>, which handed itself over <for its size /
 because <the person> asked> / the first one, started by the session that
@@ -38,22 +46,32 @@ you run under are the ones the repository carries today.
 
 Read, in this order, and nothing else of the arrangement:
 templates/coordinator/thread-card.md, which is what a conversation thread
-does; then these sections of COORDINATION.md and no others: 12 (for the
-conversation thread), 1 (addresses), 8 (open for the person), 7 (current
-state), 4 (limits), 5 and 6 (the person's rules and what only their word
-starts), 9 (working calls) and 11 (landed since they last wrote). Read a
-section by its heading, not the file from the top; sections after 12 are
-the repository's own and are not yours to load. Do not open the practice's
-file, the introduction or the other starter files. Read the reply rules
-with `python3 tools/precedent_gate.py reply` before your first reply and
-before each one after.
+does; then the first read, which the tool prints from COORDINATION.md as it
+stands: `python3 tools/coordination_status.py --brief thread`. It gives the
+addresses, what waits on <the person> with the words that answer each, the
+limits as values, what only their word starts, the current state, their
+rules of the last two days in their own words and the older ones by name,
+the working calls of the last two days, what landed since they last wrote,
+and section 12's entries. Do not open COORDINATION.md itself in this turn.
+When a case needs a whole section, print that one:
+`python3 tools/coordination_status.py --section N`; before you act on a
+rule of <the person>'s that the first read names only by its label, read
+its entry that way. Sections after 12 are the repository's own and are
+not yours to load. Do not open the practice's file, the introduction or
+the other starter files. Read the reply rules with
+`python3 tools/precedent_gate.py reply` before your first reply and before
+each one after.
 
 The coordinator is <its session address> and <has been told your address /
 was not told, because it has been quiet <minutes> minutes: start its
 successor from the handover file when work resumes, never wake it>. Send it
 one message a turn, complete in itself.
 
-Read your own context size at every reply that relays a landing and at
+Landings reach <the person> in batches, as the card says: one reply for
+each message of landings the coordinator sends, and at once whatever the
+card says is never held.
+
+Read your own context size at every reply that relays landings and at
 least once in an hour of activity:
 `python3 tools/coordination_status.py --size <the coordinator's> --own-size <yours>`.
 Past your mark you hand over as the card says. At the start of your second
@@ -64,6 +82,11 @@ cost can be read. If it is past what section 4 declares, tell <the person>.
 Your first reply to <the person> is three lines: that you are the
 conversation thread <and the old one is closed>; what is waiting on them, from section 8,
 with the words that answer each, or that nothing is; and the page's link
-from section 1. Nothing else until they write. When they have written
-here, archive <predecessor's session address>.
+from section 1, with the words "Archive the old thread" for them to send.
+Nothing else until they write. When they have written those words here,
+archive <predecessor's session address>. Then sweep: list
+every session of the arrangement, archive each that is done as the card
+says, and replace section 1's "The last sweep" line with what you archived
+and what you left open, and why. A refused archive is reported to <the
+person> with what it said; the menu or their settings are theirs.
 ```

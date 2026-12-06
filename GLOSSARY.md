@@ -38,6 +38,7 @@ Built from every practice's `defines:` frontmatter field -- the terms that pract
 | document reference | [doc-references-are-links](practices/doc-references-are-links.md) |
 | document status | [document-status-header](practices/document-status-header.md) |
 | Drop it | [park-it](practices/park-it.md) |
+| entry store | [entry-store-ships-with-the-engine](practices/entry-store-ships-with-the-engine.md) |
 | fence block | [fence-block-for-paste](practices/fence-block-for-paste.md) |
 | filtered branches page | [branch-delete-links](practices/branch-delete-links.md) |
 | full practice audit | [full-practice-audit](practices/full-practice-audit.md) |

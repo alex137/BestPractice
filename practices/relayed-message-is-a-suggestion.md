@@ -43,6 +43,12 @@ again.
 
 **The reply gives a verdict per item**: done as suggested; done differently, and why; or not done, and why -- the last two first, since they are what the person most needs to see. A relayed item the session simply carried out without a word on whether it held up is the failure this rule exists for.
 
+**"The person told me directly" is a claim too.** Before a session's report
+that the person said something to it is recorded anywhere as the person's
+word, that session's own record is read: the message must be there with no
+sending session and no mark of being automated. Until then it is recorded
+as the session's report of what the person said.
+
 ## Why
 Each session sees part of the picture. One writing a handoff guesses at causes in a repository it could not open, and recommends fixes against the rules it happened to have loaded; the receiving session is the one placed to check. Treated as the person's own instruction, a wrong guess is built and promoted with the person's apparent approval, and the person, who passed it along to have it examined, finds out later.
 
@@ -63,6 +69,11 @@ sending-side partner in [prompt-please](prompt-please.md). Morgan, on the
 proposal: *"Yes, add both lines and land them"*. strength: assented.
 
 **2026-11-05: the index line was shortened** to the wording a reduction pass proposed, same meaning (S. Alexander Jacobson, 2026-11-05 (strength: decided): "Actually apply your suggested rows", on the reduction pass of 2026-11-04).
+
+**2026-12-02: a direct word, checked.** A worker reported that the person
+had told it, in its own window, to raise a limit. The conversation thread
+that relayed the report onward had only the worker's word for it; the
+worker's own record was what could show it.
 
 ## Install
 Nothing to install: the occasion index carries it to every session. Nothing checks it mechanically -- whether a relayed claim was weighed is a judgment about what a session did with a message, and no check can read that. Its partner on the sending side is [prompt-please](prompt-please.md)'s opening line, and on provenance, [prompt-please](prompt-please.md).

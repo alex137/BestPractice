@@ -29,6 +29,13 @@ Every recorded approval says **how firmly it was given**.
 **An unmarked approval means unknown, never `decided`.** A session citing one
 says *"this is recorded from `<date>`"*, never *"you decided this"*.
 
+**A rule is called the person's only where their words are quoted beside
+it.** A figure, a default or a paraphrase a session supplied stays that
+session's working call, however long it has stood, and no note, ruling or
+question calls it "their rule" or asks them to protect it. When the person
+says a rule was never theirs, every place that says so is found and
+reworded, and where it entered is traced.
+
 ## Detail
 **Where it is written.** A `strength:` key in the frontmatter of a practice
 file or a decision record, holding one of the two words and nothing else —
@@ -92,6 +99,12 @@ explicitly a thing they have not committed to. **Enthusiasm is the tell for
 decides how hard a session may argue for reconsidering a rule, and that
 argument comes *after* doing what the rule in force says
 ([current-rule-governs](current-rule-governs.md)).
+
+**An answer that changes the figure offered is recorded with its question.**
+When the person is asked "raise it to X?" and answers with a different
+figure, the record quotes both, and the strength is read from the pair:
+they chose a figure, in answer to a question a session raised. Recorded
+alone, the answer reads as an instruction they gave unprompted.
 
 **Nothing is backfilled.** An approval already recorded without a `strength:`
 stays without one. Guessing which past "ok" was enthusiastic is exactly the
@@ -160,6 +173,15 @@ laundry list of stuff and I approve it, that should be 'Assented' not
 `decided` from 2026-10-01; the record traced back to one yes over a batch
 of items ("do both Tier 2 items"), and he did not remember making that
 call at all.
+
+**2026-12-02, a consuming project: a working choice had become "his
+rule".** A design figure a session had chosen early was listed among the
+person's rules without his words. When the list was split into his rules
+and the sessions' calls it moved to the calls, but later rulings, and the
+record of a run he released, still called it his rule and said it was left
+unchanged. Alex said he had no such rule: *"That is something that came
+from you."* A worker then found a couple of dozen places that said so. The check on the list tests each entry for quoted words; nothing
+tested prose elsewhere that leaned on the entry.
 
 ## Install
 The word the person can say to mark an approval weak at the moment they give

@@ -10,13 +10,17 @@ other.** The rule behind it is the practice
 
 Replace every `<...>` and delete this paragraph. A coordinator keeps each
 section true as it works, and a successor is pointed at sections by number,
-so the twelve numbers and headings stay as they are. A repository may keep
+so the twelve numbers and headings stay as they are. A new seat reads
+this file through `python3 tools/coordination_status.py --brief thread` or
+`--brief coordinator`, which lifts each section's parts by its heading, its
+bullets and its tables; a section kept to that shape is read whole by
+neither, and need not be. A repository may keep
 sections of its own after section 12, and subsections inside a fixed one;
 the checks pass over them.
 
 ## 1. Who Talks to Whom
 
-- **The person** is `<name>`, in `<their city or time zone>`.
+- **The person** is `<name>`, in `<their time zone: what tools/precedent_time.py resolves, and New York where it resolves none; told to them at setup, theirs to change>`.
 - **The person last wrote:** `<date and time, as 2026-01-31 21:40>`. The
   coordinator sets this each time the conversation thread passes their words
   down. The digest of calls made while they were away, and the page, are
@@ -55,6 +59,11 @@ the checks pass over them.
   reports and spend, until that first message, and the check refuses a
   retirement recorded before it while a row stands in section 2. One seat
   changes at a time, the conversation thread's or the coordinator's.
+- **The last sweep** was at `<date and time, or "none yet">`, by `<the
+  incoming coordinator or conversation thread>`: archived `<each session,
+  with its last spend reading>`; left open `<each session, with the reason:
+  unpushed work, a question open, not created by the arrangement, or the
+  refusal's own words>`. Replaced at each change of seat, never added to.
 - **The worker rules** are at `<coordination/worker-rules.md, or the path
   this repository's scripts already cite>`.
 - **Workers and readers report to the coordinator,** never to the
@@ -63,7 +72,9 @@ the checks pass over them.
 ## 2. Workers Running Now
 
 One row for each live worker, reader and lander. A row leaves when the
-session's work has landed and the session is archived.
+session is done (its branch landed or recorded overtaken, its report in
+section 10, idle, nothing unpushed, no question open) and whoever tasked it
+has archived it, which needs no word from the person.
 
 | Session | Branch | Task, in a line | Hour ceiling | Spend ceiling | Spend last read | Spend next read at | Started | Due |
 |---|---|---|---|---|---|---|---|---|
@@ -96,25 +107,27 @@ open, never in a task.
 | Limit | Value | Set by, and when |
 |---|---|---|
 | The agent product and model these sessions run on | `<product and model>`; done by hand here: `<which of the eight capabilities in the practice, or "none">` | `<which session, when>`; on a product or model other than the one the starter values below were measured on, each starter value is asked of the person, never kept |
-| Coordinator hands over at | 250,000 tokens of context | starter value, 2026-11-30; `<confirm or change>` |
-| Conversation thread hands itself over at | 250,000 tokens of context | starter value, 2026-12-01, the same as the coordinator's; `<confirm or change>` |
-| A conversation thread's first turn is at most | 125,000 tokens of context | starter value, 2026-12-01, half the thread's mark; a thread starts from this file as finished and reads named sections only, so lower it to what the first real start is read to cost; `<confirm or change>` |
+| Coordinator hands over at | 750,000 tokens of context | starter value, 2026-12-02 (Alex: "750k works."), below where automatic summarizing starts, about 784,000 tokens of a 1,000,000 window, read from session records on 2026-12-02; `<confirm or change>` |
+| Conversation thread is compacted at | 400,000 tokens of context, by the product, on the person's setting; the thread is not replaced at a size, and keeps "Where We Are" in section 12 current | starter value; `<confirm or change>` |
+| A conversation thread's first turn is at most | 60,000 tokens of context | starter value, 2026-12-03, replacing 375,000: a host repository's thread that read nine sections whole paid about 128,000; one that reads its card and the tool's first read (`coordination_status.py --brief thread`) loads about 30,000 tokens of the repository's own files, read in Precedent on 2026-12-03, plus the agent product's own prompt, which was not read; lower it to what the first real start is read to cost; `<confirm or change>` |
 | A session's context size is read from | `<where this harness's session record shows it, by tool or screen>`; a record that shows 0 has not been filled yet, which is how it reads until a session's first turn ends, and is written "unknown" | `<who, when>` |
 | A new coordinator's first message is due within | 10 minutes of its start; past that the conversation thread reads the session, and a coordinator the product refused is started again on the next model down | starter value, 2026-12-01; `<confirm or change>` |
 | A coordinator quiet longer than | 60 minutes is replaced, not woken | starter value, 2026-12-01, the harness keeping a session's context ready for about an hour as of that date; `<confirm or change>` |
 | Current state is at most | 120 words, in one paragraph | starter value, 2026-12-01; `<confirm or change>` |
 | The digest of calls is owed when the person has been away | 4 hours | starter value, 2026-12-01; `<confirm or change>` |
-| The page is refreshed | at each landing, unless the person has stopped it; one refresh cost `<what the first refresh was read to cost, or "not read yet">` | `<who, when>` |
-| Paper workers at one time | 2 | starter value, 2026-11-30; `<confirm or change>` |
+| Reports, questions and answers are kept | as messages, one file each on the branch `coordination-messages` (`python3 tools/coordination_messages.py`); nothing is relayed. Sent to the conversation thread at once, as one line with the message's id: what waits on the person, a finding against the thing being built, a correction, a refusal, a run or machine started past the figure, a worker gone quiet | starter value; `<confirm or change>` |
+| The page is rebuilt | each hour, by a small fresh session started from a scheduled task, unless the person has stopped it; one rebuild cost `<what the first was read to cost, or "not read yet">` | starter value; `<confirm or change>` |
+| Paper workers at one time | 2 | starter value, 2026-11-30; the coordinator's call, never put to the person |
 | A worker's report | 150 words at most | starter value, 2026-11-30; `<confirm or change>` |
-| Spend ceiling, a long run | `<amount>` | `<who, when>` |
-| Spend ceiling, a count or a document pass | `<amount>` | `<who, when>` |
+| Spend ceiling, a long run (a simulation or a rented machine) | $1,000 | starter value; applied at setup and told to the person, theirs to change |
+| Spend ceiling, a count or a document pass (a job that only reads, counts or writes) | $25 | starter value; applied at setup and told to the person, theirs to change |
 | Spend is read | at about half the task's hour ceiling | starter value, 2026-11-30; `<confirm or change>` |
 | Spend is read from | `<where this harness shows a session's running total, by command or screen>` | `<who, when>` |
 | The provider's own limit on processors, for the machine family to be rented | `<the figure>`, read from the provider on `<date>`; or "could not be read: `<why>`" | read from the provider by `<which session>`; the provider enforces it, so it binds whatever the rows below say |
 | The account's budget or spending cap | `<the figure>`, read from the provider on `<date>`; or "could not be read: `<why>`" | read from the provider by `<which session>`, or `<the person, when>` where it could not be read |
 | Any other limit the provider enforces on this account | `<each one, read from the provider on its date, or "none found">` | read from the provider by `<which session>` |
-| Rented machines at one time | `<count, or "none may be rented">` | `<the person, when>` |
+| A long run or a rented machine starts without the person's word when its whole cost, at its bound, is at most | $25 | starter value; the person's to raise or lower |
+| Rented machines at one time | `<count where the rental provider's keys are in the sessions' environment; "none may be rented" where they are not>` | found at setup and told to the person, theirs to change |
 | A rented machine is at most | `<size or type>`, at `<price>` an hour | `<the person, when>` |
 | A rented machine shuts itself down after | `<hours>`, set on the machine when it starts, not left to a session | `<the person, when>` |
 | Before a machine starts the person is told | its type, its price an hour, how long it is to run and what that comes to | starter value, 2026-12-01; `<confirm or change>` |
@@ -147,7 +160,7 @@ person with what changed, and dates the line above once they answer.
 could not be stopped sooner: `<none yet>`.
 
 **Spend by day.** The coordinator fills a row at each landing and sends it
-up with the landing's report; the conversation thread adds its own figure
+up with the next batch of landings; the conversation thread adds its own figure
 and closes each reply that reports work with the day's total. A figure that
 was not read is written "unknown", never estimated, and a total that
 includes one says which part is missing.
@@ -184,16 +197,21 @@ date; when they say otherwise, it is removed or rewritten as they say.
 
 ## 6. Limits That Are Not the Coordinator's to Lift
 
-- **Long runs and simulations** start only on the person's quoted word in
-  section 5.
-- **Rented machines** start only on the person's quoted word, after they are
-  told what section 4 says they are told. The session that rents one is
+- **Long runs and simulations** whose whole cost is past the figure in
+  section 4 start only on the person's quoted word in section 5. At or
+  under it they start without waiting, and the person is told as they start.
+- **Rented machines** follow the same figure, and start only where section
+  4 says machines may be rented. The person is told what section 4 says
+  they are told, as the machine starts. The session that rents one is
   created by the conversation thread. How many, how large, the price an
   hour and the automatic shutdown are the person's figures in section 4.
   **Before any machine starts, the renting session reads the account's own
   limits from the provider** and writes them into section 4 with the date
   and "read from the provider", naming any it could not read. A limit the
-  provider enforces binds over a figure anyone remembers.
+  provider enforces binds over a figure anyone remembers. **The renting
+  session sends what section 4 says the person is told in a message of its
+  own before the machine starts,** and machine spend is read from each
+  renting session's own record, never from a tally here.
   **Checking after is a step, not a courtesy:** the renting session shuts
   the machine down and reports the account's list of machines; the
   conversation thread reads that list itself before it says the work is
@@ -231,14 +249,21 @@ the check refuses a recorded question with no line here. Each line says
 answer it, so "What's waiting for me?" can show this section as one table.
 That question is answered from this repository's section and no other.
 
+A line says where it stands first. When it is added to, the new state goes
+in front and the old follows the word "Earlier:"; the page shows only the
+part in front, and offers answering words only while the question is
+still asked.
+
 - `<question, or unlanded branch>`: `<report mark, session or branch, with the thread's link>`, since `<date>`; answer with "`<the words that answer it>`"; `<what an answer changes>`
 - `<a question since answered or overtaken>`: `<thread's link>`; overtaken by `<what>`, `<date>`
 
-**Ready to archive, on the person's word.** Threads whose work has landed
-and whose questions are answered, found when the open threads were gathered
-at setup or since:
+**Ready to archive, on the person's word.** Sessions finished but not the
+arrangement's to archive: threads gathered at setup, which it did not
+create, and any whose archive a permission or a check refused. A session
+the arrangement created and that is done is archived without being listed
+here.
 
-- `<thread's title and link>`: `<what it did, and where that landed>`
+- `<thread's title and link>`: `<what it did, and where that landed>`; `<why it is the person's: not created by the arrangement, or the refusal's words>`
 
 ## 9. Working Calls, Open to Overruling
 
@@ -299,6 +324,15 @@ fresh thread can start from the repository alone.
 - **Addresses:** the coordinator's and the page's are in section 1, kept
   true there and read from there.
 - **This section was last landed:** `<date and time>`, at commit `<commit>`.
+
+### Where We Are
+
+One paragraph, replaced at each quiet point and before any long turn, and
+read first after a compaction: what the conversation is in the middle of,
+what the thread has promised the person, and the moment it last read the
+messages.
+
+`<the paragraph>`
 
 ### Standing Instructions With No Other Home Yet
 

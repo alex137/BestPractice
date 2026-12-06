@@ -77,11 +77,15 @@ THE STEPS, with no question in between:
      (a withdrawn one's pointer is a call left for you; a bare mention of
      one, and a reworded one's citation, are listed to read)
   4a. a missing staging made on origin, from main
+  4b. each budget in force held against the number the person approved
+     for it: one above its approval is left for you, with what it was
+     before this update and after it (budget_approval_step)
   5. the repo's own check at its landing branch's tier -- into staging,
      the quick checks on what changed; the full check waits for Debut or Produce
      (--skip-check to leave it out) -- run against a temporary commit of
-     the staged update, undone right after, so it judges the tree the way
-     the push will
+     the staged update, authored as the person and written into no git
+     setting, undone right after, so it judges the tree the way the push
+     will
 
 THE REPORT, and the exit code a session acts on:
   0  DONE -- nothing is left. Commit on a branch of its own (DONE prints
@@ -1389,7 +1393,21 @@ def copies_to_attach(repo):
     ind = pr.person_individual_path()
     out = []
     for e in cfg.get('sources') or []:
-        if not pr.freshness_at_update_vendors(repo, e):
+        # Every PRIVATE copy, whenever its freshness is asked (2026-12-03).
+        # This read only copies checked at Update Vendors, so a private copy
+        # whose entry says "freshness": "session-start" was skipped, the
+        # list said "nothing to attach first", and the freshness step then
+        # asked for the attach mid-run -- a second prompt the person had
+        # been promised away. The run reads every private copy either way.
+        # "Copied in" is what the freshness check reads, not the
+        # "vendored" flag alone: an entry with no flag whose copy is recorded
+        # in process/manifest_<name>.json is asked about by its upstream all
+        # the same (a consumer's patent-system, 2026-12-03, still read
+        # "nothing to attach" after the fix above).
+        copied = pr.is_vendored(e) or (
+            repo / 'process' / f"manifest_{e.get('name')}.json").is_file()
+        if not (pr.freshness_at_update_vendors(repo, e)
+                or (copied and pr.copy_is_private(repo, e))):
             continue
         url = _copy_repo_url(repo, e)
         clone = pr.clone_elsewhere(
@@ -1400,6 +1418,26 @@ def copies_to_attach(repo):
             continue
         out.append((e.get('name'), _owner_name(url)))
     return out
+
+
+def individual_to_attach(env=None):
+    """-> (owner/name or '', state) for the person's individual set when
+    this run will want it and it has no clone: state 'listed' (the session
+    recorded that list_repos carries it -- attach it), 'unknown' (never
+    recorded -- check list_repos first), or '' (nothing to attach: it is on
+    disk, recorded as not made, or there is no sign the person has one)."""
+    try:
+        import precedent_source_credentials as psc
+    except ImportError:
+        return '', ''
+    env = os.environ if env is None else env
+    if not any(lvl == 'individual'
+               for lvl, _, _ in psc.unresolved_private_sources(env=env)):
+        return '', ''
+    listed = psc.individual_listed(env)
+    if listed is False:
+        return '', ''
+    return psc.individual_repo_slug(env), ('listed' if listed else 'unknown')
 
 
 def _clone_copy_source(repo, url):
@@ -4018,7 +4056,7 @@ def source_step_findings(repo, user_config=None, canonical=()):
                                canonical=list(canonical)):
             if row['verdict'] == 'UNVERIFIED':
                 unverified.append(row)
-            elif row['verdict'] != 'OK':
+            elif row['verdict'] not in ('OK', 'PUBLIC'):
                 findings.append(f"8. {row['verdict']} {row['level']}/"
                                 f"{row['declared']} -- {row['detail']}")
             if row.get('declared_drift'):
@@ -4307,6 +4345,7 @@ class Report:
         self.commit_note = None  # a --take-anyway: said in the commit message
         self.code_warning = None  # the code this run ran may be older than its data
         self.allow_list = None  # (what it does, sentence): offered, not taken
+        self.budgets_before = None  # the budgets in force before anything wrote
 
     def step(self, name, outcome):
         self.steps.append((name, outcome))
@@ -4383,6 +4422,9 @@ class Report:
                     print(f"  {line}")
 
     def _commit_note(self):
+        author = commit_author_line(self.repo or self.pin_repo)
+        if author:
+            print(f"\n{author}")
         if self.commit_note:
             print(f"\nCOMMIT MESSAGE: say this in it, in these words: "
                   f"{self.commit_note}")
@@ -6525,6 +6567,91 @@ def _raise_on_sigterm(signum, _frame):
     raise _Terminated(128 + signum)
 
 
+def _agent_account(email):
+    try:
+        import precedent_commit_owners as _pco
+        bots = _pco.BOT_EMAILS
+    except Exception:                                          # noqa: BLE001
+        bots = {'noreply@anthropic.com'}
+    return (email or '').strip().lower() in bots
+
+
+def _git_author(repo, env=None):
+    """-> (name, email) git would author a commit in `repo` with, or two
+    empty strings where it has none."""
+    r = subprocess.run(['git', '-C', str(repo), 'var', 'GIT_AUTHOR_IDENT'],
+                       capture_output=True, text=True, env=env)
+    m = re.match(r'(.*?) <([^>]*)>', r.stdout.strip()) if r.returncode == 0 else None
+    return (m.group(1).strip(), m.group(2).strip()) if m else ('', '')
+
+
+def _a_person(name, email):
+    return bool(name and email) and not _agent_account(email)
+
+
+def commit_author(repo):
+    """-> (env, name, email, source) for the commit this update makes in
+    `repo`: the person as its author, stated on the command and written
+    nowhere. `source` is None when no person resolves; then `env` carries
+    the commit hook's own one-commit override, because the stand-in is
+    undone and its author is nobody's.
+
+    WHY (2026-12-02, a dry-run update in a fresh copy). No session had
+    started in that copy, so git still named the container's agent account
+    there. The first run staged the whole update, the commit hook refused
+    its stand-in commit as authored by that account, the person's identity
+    was then written into the copy's git config, and the update was run
+    again. Every other commit the engine makes states its author
+    (precedent_identity.commit_env); this one took whatever git held.
+
+    In order: the declared person, or the saved copy of their own set
+    (commit_env); an author this repository's git already resolves, when
+    it is a person; the author configured in the clone this update runs
+    from, where a session has started. Raises
+    precedent_identity.IdentityRequired where the repository is somebody's
+    individual set and nobody resolves."""
+    import precedent_identity as _pi
+    env = _pi.commit_env(repo)
+    name, email = _git_author(repo, env)
+    if _a_person(name, email):
+        declared = env.get('GIT_AUTHOR_EMAIL') and (
+            env.get('GIT_AUTHOR_EMAIL') != os.environ.get('GIT_AUTHOR_EMAIL'))
+        return env, name, email, ('the identity declared for this repository'
+                                  if declared else "this repository's git settings")
+    def _cfg(key):
+        return subprocess.run(['git', '-C', str(SOURCE), 'config', key],
+                              capture_output=True, text=True).stdout.strip()
+    name, email = _cfg('user.name'), _cfg('user.email')
+    if _a_person(name, email):
+        env['GIT_AUTHOR_NAME'], env['GIT_AUTHOR_EMAIL'] = name, email
+        return env, name, email, f'the git settings of {CLONE}, where this update runs from'
+    env['PRECEDENT_ALLOW_ANY_AUTHOR'] = '1'
+    return env, '', '', None
+
+
+def commit_author_line(repo):
+    """-> what the report says about who commits the update, or None when
+    a plain `git commit` in `repo` is already authored by that person."""
+    if repo is None:
+        return None
+    try:
+        _env, name, email, source = commit_author(repo)
+    except Exception:                                          # noqa: BLE001
+        return None
+    if source is None:
+        return ('COMMIT AUTHOR: no person could be resolved as the author here, '
+                'and git names the container\'s agent account. The temporary '
+                'commit the check judged was made and undone regardless. Commit '
+                'the update as the person it is for: git commit '
+                '--author="Their Name <their address>"')
+    if (name, email) == _git_author(repo):
+        return None
+    return (f'COMMIT AUTHOR: commit this as {name} <{email}>, from {source}. '
+            f'Git on its own names someone else here, or the container\'s agent '
+            f'account, and nothing was written to change that: git commit '
+            f'--author="{name} <{email}>"')
+
+
 def judged_as_committed(repo, argv):
     """-> (rc, output) of `argv`, run against the tree the commit will hold.
 
@@ -6542,7 +6669,8 @@ def judged_as_committed(repo, argv):
     undone with `git reset --soft`, which moves only HEAD: the index and the
     working tree are left exactly as the check found them, staged work and
     unstaged edits alike. The commit goes through the repository's own
-    hooks, the way the real one will, and carries the person's zone.
+    hooks, the way the real one will, and carries the person's zone and
+    the person as its author (commit_author).
 
     Nothing staged: nothing to commit, and the check runs as it is. A commit
     the hooks refuse is the answer the real commit would get, so it is
@@ -6555,7 +6683,14 @@ def judged_as_committed(repo, argv):
     if rc != 0:
         return run(argv, repo)
     before = before.strip()
-    env = {**os.environ}
+    # The person as the author, stated on the command (commit_author).
+    try:
+        env = commit_author(repo)[0]
+    except ImportError:
+        env = {**os.environ}
+    except Exception as exc:                                   # noqa: BLE001
+        return 1, (f'the staged update could not be committed, so the real '
+                   f'commit would be refused the same way:\n{exc}')
     try:
         import precedent_time
         when = precedent_time.stamp_iso(repo)
@@ -6927,6 +7062,9 @@ def update(repo, skip_check=False, ref=None, move=False, take=None, code=None,
     rep.before = before
     # Read before anything writes: the commands it listed (moved_commands_step).
     rep.old_agents = _git_show(repo, 'HEAD:AGENTS.md')
+    # Likewise: what each budget was before this update moved anything
+    # (budget_approval_step).
+    rep.budgets_before = budgets_in_force(repo)
     rep.earlier = earlier_runs_output(repo, before, wrote)
     engine_tool = repo / 'tools' / 'precedent_vendor_engine.py'
     if not (repo / 'tools' / pve.MANIFEST_NAME).is_file() or not engine_tool.is_file():
@@ -7837,6 +7975,97 @@ def session_load_total_step(repo, rep):
             f'the total instead (practice: session-load-budget).')
 
 
+def budgets_in_force(repo):
+    """-> {key: tokens or None} for every budget in force in `repo`, read
+    through build_views.effective_budgets against the repository's own
+    registry, or None where it has no registry or they cannot be computed."""
+    path = repo / 'tools' / 'session_load_budgets.json'
+    if not path.is_file():
+        return None
+    try:
+        import build_views as _bv
+        return _bv.effective_budgets(repo, registry=path)
+    except Exception:                                        # noqa: BLE001
+        return None
+
+
+def _tokens(value):
+    return 'uncapped' if value is None else f'{value:,}'
+
+
+def budget_approval_step(repo, rep):
+    """Leave for the person every budget in force in `repo` that is above
+    the number they approved, with what it was before this update.
+
+    CONTRACT (Alex, 2026-12-02, strength: decided -- "Your picks"): the
+    update never reports DONE while any budget in force in the repository
+    it updated is above the number that repository's person approved; it
+    stops as left for you, naming the budget, its value before the update,
+    its value after, and the approved number, and asks.
+
+    code-cites-practice: session-load-budget
+
+    WHY (2026-12-02, a dry-run update). The update's basic check passed and
+    it reported DONE; the repository's full check then failed
+    budget-within-approval, because the practices the update carried in
+    took the occasion index past the budget its person had approved. The
+    quick tier selects that check only on the files that declare a budget,
+    and an update moves the number without touching one: a source's
+    allowance arrives in its own manifest. Read here through the same
+    function the check reads, against the same approvals, so the two
+    cannot disagree.
+
+    A budget with no approval recorded at all is approval_gap's to raise,
+    not this step's. Left for the person, never failed: nothing is broken,
+    and only they can raise a budget (practice: session-load-budget)."""
+    path = repo / 'tools' / 'session_load_budgets.json'
+    try:
+        approved = json.loads(path.read_text(encoding='utf-8')).get('approved_budgets')
+    except (OSError, ValueError, AttributeError):
+        return
+    now = budgets_in_force(repo)
+    if not isinstance(approved, dict) or now is None:
+        return
+    before = rep.budgets_before or {}
+    over = []
+    for key, value in sorted(now.items()):
+        entry = approved.get(key)
+        if not isinstance(entry, dict) or not isinstance(entry.get('max'), int) \
+                or isinstance(entry.get('max'), bool):
+            continue
+        if value is not None and value <= entry['max']:
+            continue
+        over.append(key)
+        if key in before and before[key] == value:
+            moved = (f'it was already {_tokens(value)} before this update, '
+                     f'which did not move it')
+        elif key in before:
+            moved = (f'{_tokens(before[key])} before this update, '
+                     f'{_tokens(value)} after it')
+        else:
+            moved = f'not in force before this update, {_tokens(value)} after it'
+        rep.leave(
+            f'budget {key}',
+            f'{moved}; the approved number is {entry["max"]:,} '
+            f'({entry.get("approved_by")}). This repository\'s full check '
+            f'refuses a budget above its approval, so the update is not done '
+            f'until one of two things happens. Ask the person, showing them '
+            f'both numbers: with their own words for this raise, set '
+            f'approved_budgets["{key}"] in tools/session_load_budgets.json to '
+            f'the new number with "approved_by" quoting them and "strength": '
+            f'"decided" (or "source-added", with "source", "share" and '
+            f'"previous_max", when the rise is a practice set they asked '
+            f'for). Or bring the budget back under {entry["max"]:,} with a '
+            f'reduction pass. Then run this again '
+            f'(practice: session-load-budget).')
+    if over:
+        rep.step('budgets against their approvals', f'OVER: {", ".join(over)} -- '
+                 f'left for you below, with the number before and after')
+    else:
+        rep.step('budgets against their approvals',
+                 f'all {len(now)} in force are at or under the approved number')
+
+
 def stale_exemption_warnings(repo):
     """One line per `not_binding` entry the repo's own precedent_check.py
     finds it no longer needs (its --stale-exemptions), for the update's
@@ -7925,6 +8154,9 @@ def closing_check(repo, rep, skip_check=False):
     """Step 5, and the report's close: -> the exit code."""
     seed_budgets_step(repo, rep)
     session_load_total_step(repo, rep)
+    # Before the check, and before DONE: a budget over its approval is the
+    # person's call, and the check waits for what is left for them.
+    budget_approval_step(repo, rep)
     # An exemption whose reason went away: the update is the moment the
     # engine a repo exempted itself from changes, and the check never runs
     # an exempted rule, so nothing else would say so (2026-11-01: a shared
@@ -8106,9 +8338,21 @@ def main(argv=None):
                   f'Vendors reads it' if slug else
                   f'precedent_update: attach first: {name} -- its repository '
                   f'is not recorded; add "repo" to its precedent.json entry')
-        if not todo:
+        slug, state = individual_to_attach()
+        if state == 'listed':
+            print(f'precedent_update: attach first: add_repo {slug} (read '
+                  f'access) -- your individual practice set exists and is not '
+                  f'attached to this session')
+        elif state == 'unknown':
+            print(f'precedent_update: check first: list_repos for '
+                  f'{slug or "precedent-individual"} -- if it is there, attach '
+                  f'it in the same batch (read access); either way record '
+                  f'what you saw with `python3 tools/precedent_source_'
+                  f'credentials.py --individual-listed yes|no`')
+        if not todo and not state:
             print('precedent_update: nothing to attach first -- every private '
-                  'copied-in source has a clone here, or there is none')
+                  'copied-in source has a clone here, or there is none, and '
+                  'the individual set is on disk or not expected')
         return 0
     copy_in, bad = pve.parse_copy_in_answers(a.copy_in)
     if bad:

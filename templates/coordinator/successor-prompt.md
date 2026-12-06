@@ -21,36 +21,63 @@ then, read the session, and record the message's time in section 1 when it
 comes; `python3 tools/coordination_open_check.py` refuses a coordinator past
 the minutes with none.
 
+**Keep the prompt's first line, `Role: coordinator`.** It is how the session
+declares its role: the prompt hook records it in `.precedent/ROLE`, and
+the gates then print only the rules that role can meet, naming what they
+held back. Tag the
+session `role:coordinator` from the same line. A session with no such line, and
+any session the person types into, keeps the full set
+(`python3 tools/precedent_role.py` says which applies).
+
 ```
+Role: coordinator
 You are the new coordinator for <repository>, on branch <branch>, taking
 over from <predecessor's session address>, which is being replaced <for its size /
 after a long quiet> only and stays in its seat until your first message reaches me. I am the conversation thread, <my session address>, and I talk with
 <the person>. You report to me and to nobody else.
 
-Read AGENTS.md, then these sections of COORDINATION.md and no others yet:
-7 (current state) and 8 (open for the person) first, then 1, 2, 4, 5, 6, 9,
-10 and 11. Read the worker rules at the path section 1 names. Read section 3 before your first landing. Do
-not read your predecessor's transcript; what it knew is in the file.
+Read AGENTS.md, then the first read the tool prints from COORDINATION.md
+as it stands, and no section of it whole yet:
+`python3 tools/coordination_status.py --brief coordinator`. It gives the
+current state, what waits on <the person>, the addresses, the workers
+running with their spend, the limits as values, <the person>'s rules of the
+last two days in their words and the older ones by name, the recent calls,
+the reports and what landed. Print a whole section only when a case needs
+it, with `--section N`, and read a rule's entry that way before acting on
+one named only by its label. Read the worker rules at the path section 1
+names. Read section 3 (`--section 3`) before your first landing. Do not
+read your predecessor's transcript; what it knew is in the file.
 
 Update section 1 with your own address and start time and land that. In this
 first turn read the spend of every worker in section 2, set it against the
 last reading your predecessor left there, and interrupt any that is past
-its ceiling. Tell a running worker your address when it next has work,
-never by waking it: each worker reads section 1 for the coordinator's
-address just before it reports, which is why you land section 1 first.
+its ceiling. Then write your address to every live worker and reader in
+section 2, once each, until your section 1 is on the landing branch: a
+worker cut from that branch reads its own copy, which still names your
+predecessor. Each worker reads section 1 for the coordinator's address just
+before it reports, which is why you land section 1 first.
 
 The standing terms are unchanged: one-task workers, at most <2> paper
 workers at a time; a reader checks each finished branch against the stored
 results and it lands through the one merge script, never by your hand, and
-you read reports and verdicts, not branches; section 7 is one paragraph,
-replaced at each landing and landed before every stop; write to me only when something lands, a conclusion
-changes or a decision is <the person>'s; no simulation, long run or rented
-machine without <the person>'s quoted word in section 5; every message opens
+you read reports and verdicts, not branches; where several branches will be
+ready in the same hour the landings run as one line, each reader starting
+the merge script only on your "your turn"; every file on your own branch
+passes the landing's full check before each push of it; section 7 is one paragraph,
+replaced at each landing and landed before every stop; write to me only
+what has landed, a conclusion that changed or a decision that is <the
+person>'s, the landings in one message for each interval section 4
+declares, and at once anything that waits on <the person>, a finding
+against the thing being built, a price or a result, a correction of what
+they were told, a refusal, a machine started or found running or a worker
+past its ceiling; no simulation, long run or rented
+machine past section 4's figure without <the person>'s quoted word in
+section 5, and one at or under it told as it starts; every message opens
 with the time read from the clock. Each worker and reader is created on the
 model section 4's model table names for its kind; a refused model means the
 next one down, said to me in your next message. Each report is recorded in section 10
 with its "Question for the person" line, and a question goes into section 8
-in the same turn. Each landing's report carries the day's spend, with
+in the same turn. Each batch of landings carries the day's spend, with
 "unknown" for a figure not read. Section 5 holds only <the person>'s quoted
 words; our own calls sit in section 9. Section 12 is mine to write. If I
 am replaced, one message names the new conversation thread: set it in
@@ -58,6 +85,14 @@ section 1 and report there. A refusal by a check or a permission is
 reported, never worked around, and no session is asked to go around one.
 
 Run `python3 tools/coordination_open_check.py` once you have read section 8.
+Once your first message is out, sweep: list every session of the
+arrangement, archive each that is done (branch landed or recorded
+overtaken, report in section 10, idle, its commit on the remote, no
+question open), and replace section 1's "The last sweep" line with each one
+archived and its last spend, and each left open with the reason. Leave a
+session with unpushed work or an open question, or one the arrangement did
+not create, to <the person>. A refused archive goes in the line and to me
+with what it said, never around.
 First: reply with what is running, each running worker's spend as you just
 read it, what lands next, and section 8's lines as they stand. That reply
 is your first message: I record its time in section 1, mark your

@@ -4119,3 +4119,143 @@ def check_consumer_rehearsal_smaller_faults():
           '; '.join(f'{n} -- {d}' for n, d in failed))
 
 
+def check_consumer_budget_effect_warns_where_it_can_read():
+    """For each repository using Precedent that is readable, the check warns
+    exactly when taking this tree would put its occasion-index budget above
+    its approved number, or its session load above its declared total; one
+    it cannot read is named as not checked, never counted as fine.
+
+    2026-12-02, a dry-run update: a batch landed here and a repository's
+    next update failed its own check on a budget, and nothing here could
+    have said so. Made-up repositories stand beside a made-up source, so
+    no real one is read; the source's allowance is the only thing moved
+    between a warning and its control."""
+    import contextlib, io, json as _json, tempfile
+    name = ('a change here that would take a readable repository past its '
+            'approved budget is warned of, and an unreadable one is not '
+            'counted as fine')
+    try:
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import consumer_budget_effect as cbe
+    except ImportError:
+        check(f'{name} (5 stated cases)', False,
+              'tools/consumer_budget_effect.py does not exist')
+        return
+    finally:
+        sys.path.pop(0)
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix='consumer-budget-'))
+    saved = os.environ.get('PRECEDENT_USER_CONFIG')
+    os.environ['PRECEDENT_USER_CONFIG'] = str(tmp / 'none.json')
+    cases = []
+
+    def source(dirname, share):
+        d = tmp / dirname
+        (d / 'practices').mkdir(parents=True)
+        (d / 'precedent-source.json').write_text(_json.dumps(
+            {'name': 'precedent', 'level': 'universal', 'visibility': 'public',
+             'occasion_share_tokens': share}), encoding='utf-8')
+        return d
+
+    def consumer(dirname, held, registry, agents=''):
+        d = tmp / 'work' / dirname
+        (d / 'tools').mkdir(parents=True)
+        (d / 'precedent.json').write_text(_json.dumps(
+            {'format_version': 1, 'visibility': 'public', 'sources': [
+                {'level': 'universal', 'name': 'precedent', 'path': str(held)}]}),
+            encoding='utf-8')
+        if registry is not None:
+            (d / 'tools' / 'session_load_budgets.json').write_text(
+                _json.dumps(registry), encoding='utf-8')
+        if agents:
+            (d / 'AGENTS.md').write_text(agents, encoding='utf-8')
+        return d
+
+    try:
+        held, raised = source('held', 2500), source('raised', 2900)
+        approval = {'approved_budgets': {'occasion_index': {
+            'max': 2500, 'strength': 'decided',
+            'approved_by': 'Pat, 2026-11-01: "yes"'}}}
+        a = consumer('a', held, approval)
+        verdict, why = cbe.judge(a, raised, {'added': 0})
+        cases.append(('a raised allowance that takes a repository\'s '
+                      'occasion-index budget past its approved number is '
+                      'warned of, with both numbers',
+                      verdict == cbe.WARNING and '2,900' in why and '2,500' in why,
+                      (verdict, why)))
+        verdict, why = cbe.judge(a, held, {'added': 0})
+        cases.append(('CONTROL: the same repository, with the allowance it '
+                      'already holds, is fine', verdict == cbe.FINE, (verdict, why)))
+
+        b = consumer('b', held, {'session_load_tokens': 1000,
+                                 'approved_budgets': {}}, agents='word ' * 90)
+        import session_load_trend as _slt
+        load = _slt.total_tokens(b)[1]
+        over = 1000 - load + 1
+        verdict, why = cbe.judge(b, held, {'added': over})
+        cases.append(('a repository with a declared total is warned of when '
+                      'what the change adds would take its load over it',
+                      0 < load <= 1000 and verdict == cbe.WARNING
+                      and f'{load + over:,}' in why, (load, verdict, why)))
+        verdict, why = cbe.judge(b, held, {'added': 0})
+        cases.append(('CONTROL: the same repository, when the change adds '
+                      'nothing, is fine', verdict == cbe.FINE, (verdict, why)))
+
+        c = consumer('c', held, None)
+        verdict, why = cbe.judge(c, raised, {'added': 500})
+        cases.append(('a repository whose budgets cannot be read is named as '
+                      'not checked, never as fine',
+                      verdict == cbe.NOT_CHECKED and 'could not be read' in why,
+                      (verdict, why)))
+
+        alone = source('alone/source', 2500)
+        buf = io.StringIO()
+        cbe.report(alone, base='HEAD', out=buf)
+        cases.append(('with no repository readable, the report says none was '
+                      'checked, and that this is not the same as none affected',
+                      'not checked -- no repository using Precedent is readable'
+                      in buf.getvalue() and 'fine' not in buf.getvalue(),
+                      buf.getvalue()))
+
+        # The warnings-only run the push check makes: one line per warning.
+        here = source('work/src', 2900)
+        buf = io.StringIO()
+        real = cbe.batch_effect
+        cbe.batch_effect = lambda _r, _b: {'added': 0, 'declared': (2500, 2900)}
+        try:
+            cbe.report(here, base='HEAD', warnings_only=True, out=buf)
+        finally:
+            cbe.batch_effect = real
+        lines = [l for l in buf.getvalue().splitlines() if l]
+        cases.append(('the run the push check makes prints one WARNING line '
+                      'for the repository taken past its budget, and nothing '
+                      'for the others beside it',
+                      len(lines) == 1 and lines[0].startswith('WARNING: ')
+                      and ' a ' in lines[0], lines))
+
+        # The push check's own call, against a stand-in tool: its warning
+        # lines are passed on, and nothing else it printed.
+        import precedent_push_check as _ppc
+        stub = tmp / 'stub'
+        (stub / 'tools').mkdir(parents=True)
+        (stub / 'tools' / 'consumer_budget_effect.py').write_text(
+            'print("consumer-budget: fine -- x")\n'
+            'print("WARNING: this change would take x past a budget")\n',
+            encoding='utf-8')
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            getattr(_ppc, '_consumer_budget_warnings', lambda _r: None)(stub)
+            getattr(_ppc, '_consumer_budget_warnings', lambda _r: None)(tmp / 'none')
+        cases.append(('the push check passes on the warning lines and only '
+                      'those, and is silent where the tool is not',
+                      buf.getvalue().strip()
+                      == 'WARNING: this change would take x past a budget',
+                      buf.getvalue()))
+    finally:
+        if saved is None:
+            os.environ.pop('PRECEDENT_USER_CONFIG', None)
+        else:
+            os.environ['PRECEDENT_USER_CONFIG'] = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+    bad = [(n, d) for n, ok, d in cases if not ok]
+    check(f'{name} ({len(cases)} stated cases)', not bad,
+          '; '.join(f'{n}: {str(d)[:300]}' for n, d in bad))

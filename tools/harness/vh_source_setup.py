@@ -77,6 +77,137 @@ def check_freshness_reads_a_private_source_through_its_clone():
           not bad, '; '.join(f"{n} -- {d[:400]}" for n, d in bad))
 
 
+def check_freshness_says_on_trial_after_a_from_ref_update():
+    """An engine taken with --from-ref from a commit its branch lacks is
+    reported as on trial, never as behind.
+
+    2026-12-02, a dry-run update: the consumer's freshness check said its
+    engine was behind main, which reads as stale when it was a deliberate
+    trial. The real collect_targets() reads a made-up manifest, so the
+    verdict comes from what the refresh recorded; git is stubbed to give
+    main's tip. CONTROL: the same manifest without the record is BEHIND."""
+    import contextlib, io, json as _json, tempfile
+    import precedent_engine_freshness as pef
+    cases = []
+    url = 'https://github.com/example/BestPractice.git'
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix='freshness-trial-'))
+    saved = pef._git
+
+    def fake_git(*args, cwd=None, timeout=25):
+        if args[:1] == ('ls-remote',):
+            return 0, 'ffff11112222\trefs/heads/main'
+        return saved(*args, cwd=cwd, timeout=timeout)
+
+    def run(name, quiet=False, **extra):
+        root = tmp / name
+        (root / 'tools').mkdir(parents=True)
+        (root / 'tools' / 'ENGINE_MANIFEST.json').write_text(_json.dumps(
+            {'source_repo': url, 'source_branch': 'main',
+             'source_commit': 'aaaa00001111', 'files': [], **extra}),
+            encoding='utf-8')
+        buf = io.StringIO()
+        with contextlib.redirect_stderr(io.StringIO()):
+            pef.report(str(root), quiet=quiet, out=buf)
+        return buf.getvalue()
+
+    try:
+        pef._git = fake_git
+        how = '--from-ref aaaa00001111, a commit main lacks'
+        out = run('trial', seeded_from_branch=how)
+        cases.append(('a --from-ref engine is reported on trial, with the '
+                      'commit it holds and where it came from',
+                      'ON TRIAL' in out and 'aaaa00001111' in out and how in out,
+                      out))
+        cases.append(('...and never as behind, in the row or in the count',
+                      'BEHIND' not in out and '0 behind' in out
+                      and '1 on trial' in out, out))
+        out = run('trial-quiet', quiet=True, seeded_from_branch=how)
+        cases.append(('the quiet run a session start makes says so too, '
+                      'rather than nothing', 'ON TRIAL' in out
+                      and 'BEHIND' not in out, out))
+        out = run('behind')
+        cases.append(('CONTROL: the same engine with no such record is BEHIND',
+                      'ENGINE BEHIND UPSTREAM' in out and 'ON TRIAL' not in out,
+                      out))
+    finally:
+        pef._git = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    bad = [(c[0], c[2]) for c in cases if not c[1]]
+    check(f'the freshness notice says an engine taken with --from-ref is on '
+          f'trial, not behind ({len(cases)} stated cases)',
+          not bad, '; '.join(f"{n} -- {d[:400]}" for n, d in bad))
+
+
+def check_freshness_compares_with_the_commit_update_vendors_takes():
+    """An engine at the newest main commit whose GitHub test passed reads
+    current, though main's tip is newer: Update Vendors takes that commit
+    and no newer, so a BEHIND against the tip is a notice no run can clear.
+
+    Found 2026-12-02, in two consumers: main's tip failed its test, the
+    update took the commit before it and said DONE, and session start went
+    on printing ENGINE BEHIND UPSTREAM. A real source clone and origin are
+    built, with main's passed markers as git refs. CONTROLS: once the tip
+    passed too, the same engine reads BEHIND; an engine older than the
+    newest passed commit reads BEHIND."""
+    import io, tempfile
+    import precedent_engine_freshness as pef
+    cases = []
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix='freshness-passed-'))
+    origin, clone, root = tmp / 'Src.git', tmp / 'Src', tmp / 'project'
+    url = 'https://github.com/example/Src'
+    saved = (pef.collect_targets, pef.upstream_tip)
+    try:
+        root.mkdir()
+        fixture_git(tmp, 'init', '-q', '--bare', '-b', 'main', str(origin))
+        fixture_git(tmp, 'init', '-q', '-b', 'main', str(clone))
+        fixture_git(clone, 'remote', 'add', 'origin', str(origin))
+        shas = []
+        for n in range(3):
+            (clone / 'f.txt').write_text(f'{n}\n', encoding='utf-8')
+            fixture_git(clone, 'add', 'f.txt')
+            fixture_git(clone, '-c', 'user.name=t', '-c', 'user.email=t@t',
+                        'commit', '-q', '-m', f'c{n}')
+            shas.append(fixture_git(clone, 'rev-parse', 'HEAD').stdout.strip())
+        fixture_git(clone, 'push', '-q', 'origin', 'main')
+
+        def mark(sha):
+            tree = fixture_git(clone, 'rev-parse', f'{sha}^{{tree}}').stdout.strip()
+            fixture_git(clone, 'push', '-q', 'origin',
+                        f'{sha}:refs/precedent/passed/{tree}')
+
+        def run(recorded):
+            row = {'label': 'vendored engine (tools/)', 'kind': 'engine',
+                   'url': url, 'branch': 'main', 'recorded': recorded}
+            pef.collect_targets = lambda root='.': [row]
+            pef.upstream_tip = lambda *a, **k: shas[2]
+            buf = io.StringIO()
+            pef.report(str(root), out=buf)
+            return buf.getvalue()
+
+        mark(shas[0])
+        mark(shas[1])
+        out = run(shas[1])
+        cases.append(('THE CASE THIS EXISTS FOR: an engine at the newest passed '
+                      'commit reads current, though the tip is newer',
+                      'current as Update Vendors takes it' in out
+                      and 'BEHIND' not in out, out))
+        out = run(shas[0])
+        cases.append(('CONTROL: an engine older than the newest passed commit '
+                      'reads BEHIND', 'BEHIND UPSTREAM' in out, out))
+        mark(shas[2])
+        out = run(shas[1])
+        cases.append(('CONTROL: once the tip passed, the same engine reads BEHIND',
+                      'BEHIND UPSTREAM' in out, out))
+    finally:
+        pef.collect_targets, pef.upstream_tip = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+    bad = [(c[0], c[2]) for c in cases if not c[1]]
+    check(f'the freshness notice compares with the commit Update Vendors takes '
+          f'({len(cases)} stated cases)',
+          not bad, '; '.join(f"{n} -- {d[:400]}" for n, d in bad))
+
+
 def check_freshness_asks_an_address_for_a_set_declared_by_name():
     """A copied set declared by name only is compared with its repository,
     never reported as unreachable because its name was used as an address.
@@ -4533,23 +4664,63 @@ def check_source_credentials():
                       'hosted session as well: a token cannot repair a '
                       'syntax error', verdict == 'unconfigured', verdict))
 
-        # ...while the two states a FAILED CLONE also leaves behind keep the
-        # access path there, because the bootstrap writes the config only
-        # after a clone succeeds. Claiming "not an access problem" there
-        # would be the same over-reading in the other direction.
+        # ...while the two states a FAILED CLONE also leaves behind are, on a
+        # hosted session, a set that is not attached or one never made
+        # (2026-12-03: the long access message printed above every reply for
+        # a set that existed and simply was not attached). One line, either
+        # way, never "not an access problem" and never the retirement clause.
         for home, state in ((home_absent, 'an absent'),
                             (home_empty, 'a declares-nothing')):
             verdict, message = psc.assess(repo, env={'HOME': str(home),
                                                      'CLAUDE_CODE_REMOTE': 'true',
                                                      psc.TOKEN_ENV: TOKEN})
-            cases.append((f'on a HOSTED session {state} config is NOT '
-                          f'claimed to be free of access trouble -- it is '
-                          f'what a failed clone leaves -- but the retirement '
-                          f'clause goes, since no repo declares an individual '
-                          f'source',
-                          verdict == 'set' and 'RETIRED' not in message
-                          and 'only after a clone SUCCEEDS' in message,
+            cases.append((f'on a HOSTED session {state} config is one line: '
+                          f'not attached, or not made yet, with the page on '
+                          f'making one',
+                          verdict == 'individual-absent'
+                          and 'RETIRED' not in message and '\n' not in message
+                          and 'not attached' in message
+                          and 'not made one yet' in message
+                          and psc.INDIVIDUAL_GUIDE_URL in message,
                           f'{verdict}: {message[:260]}'))
+        for listed, words, link in ((True, 'exists but is not attached', False),
+                                    (False, 'may not have made one yet', True)):
+            h = tmp / f'home-listed-{listed}'
+            (h / '.config' / 'precedent').mkdir(parents=True, exist_ok=True)
+            env = {'HOME': str(h), 'CLAUDE_CODE_REMOTE': 'true',
+                   psc.TOKEN_ENV: TOKEN,
+                   'PRECEDENT_INDIVIDUAL_REPO':
+                       'https://github.com/example/precedent-individual'}
+            psc.record_individual_listed(listed, env)
+            verdict, message = psc.assess(repo, env=env)
+            cases.append((f'with list_repos recorded as {listed}, the line '
+                          f'says "{words}"',
+                          verdict == 'individual-absent' and words in message
+                          and (psc.INDIVIDUAL_GUIDE_URL in message) == link
+                          and (listed is False
+                               or 'add_repo example/precedent-individual'
+                               in message),
+                          f'{verdict}: {message[:260]}'))
+
+        # With a shared set missing as well, the individual set's line still
+        # follows the others (2026-12-06: it was dropped, and the session was
+        # told only that the config "declares no individual source").
+        both = tmp / 'repo-shared-missing'
+        both.mkdir()
+        (both / 'precedent.json').write_text(json.dumps({'sources': [
+            {'level': 'shared', 'name': 'precedent-shared-absent',
+             'path': '../precedent-shared-absent',
+             'repo': 'example/precedent-shared-absent'}]}), encoding='utf-8')
+        verdict, message = psc.assess(both, env={'HOME': str(home_empty),
+                                                 'CLAUDE_CODE_REMOTE': 'true',
+                                                 psc.TOKEN_ENV: TOKEN})
+        cases.append(('with a shared set missing too, a hosted session is '
+                      'still told to check list_repos for its individual set, '
+                      'and that a set it brings may follow',
+                      verdict == 'set' and 'list_repos' in message
+                      and 'brings' in message
+                      and 'precedent-shared-absent' in message,
+                      f'{verdict}: {message[-420:]}'))
 
         # The one individual failure that IS about access: the config named a
         # path and the clone is not at it. Unchanged, retirement clause and all.

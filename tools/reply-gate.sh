@@ -55,6 +55,13 @@ export PRECEDENT_TRANSCRIPT_PATH="$transcript"
 root="$(git rev-parse --show-toplevel 2>/dev/null || echo "${CLAUDE_PROJECT_DIR:-.}")"
 for d in "$root/tools" "$root/process/upstream/tools"; do
   if [[ -f "$d/precedent_gate.py" ]]; then
+    # THE SESSION'S ROLE (spec/ROLE_PACKAGES_PROPOSAL.md, step 2): an opening
+    # prompt whose first line is "Role: <role>" is recorded once a session in
+    # .precedent/ROLE, and a prompt a person typed restores the full set.
+    # Absent tool or any failure: no role, which is the full set.
+    if [[ -f "$d/precedent_role.py" ]]; then
+      printf '%s' "$payload" | python3 "$d/precedent_role.py" --hook --repo "$root" 2>/dev/null || true
+    fi
     # --unchanged-as-pointer (2026-11-27): a rule this session was already
     # shown, word for word, is counted in one closing line instead of being
     # printed again. Everything prints on the first turn and after a

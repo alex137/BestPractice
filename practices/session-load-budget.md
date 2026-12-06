@@ -230,6 +230,13 @@ dropping it would let through, recommend one, and wait for an answer.
 Demoting a practice to `on-demand` to make room changes which rules fire in
 every session afterwards, decided by the session that wanted the room.
 
+**The person's words for a raise are said in the window of the session that
+makes the edit.** A raise relayed by another session -- however exactly it
+quotes them -- is refused by the permission check, and that refusal is
+correct: a limit a check enforces is not loosened on a relayed word. The
+session says so, makes no other attempt, and the person repeats it where
+the edit is made.
+
 ## Why
 Nothing is wrong at any single commit. Every line in an always-loaded file
 was right to add on the day it was added, and it only goes wrong in
@@ -316,8 +323,8 @@ if we remove a supporting set repo then it's okay to allocate its tokens to
 the new repo etc)."* The budget went back to 700, the check now reads it,
 and an offset is recorded with what it freed. Strength: decided.
 
-**A set the person asked for, 2026-11-20.** A consumer installed the
-patent practice set at its owner's request. The set declared no
+**A set the person asked for, 2026-11-20.** A consumer installed a
+shared practice set at its owner's request. The set declared no
 `occasion_share_tokens`, so it counted at its measured size, about 480
 tokens; the consumer's derived occasion cap rose by that much, past the
 baseline in `approved_budgets`, and `budget-within-approval` refused the
@@ -344,6 +351,12 @@ open both PRs"* (strength: assented).
 **2026-10-28: one total.** Behind the Detail's paragraph on the one total the person declares: Morgan, 2026-10-28 (strength: decided): "Go, one number everywhere" ([spec/SESSION_LOAD_ONE_TOTAL_PLAN.md](https://github.com/alex137/BestPractice/blob/staging/spec/SESSION_LOAD_ONE_TOTAL_PLAN.md)).
 
 **2026-09-30: no commit block in the repo that loads the file.** Behind the Detail's "Approvals, targets and the hard ceiling", that nothing refuses a commit in the repo that loads the file: a commit block for that was built 2026-09-30 and retired the same day, never switched on; Morgan: "Since it's never used then let's retire it completely. Approved. Act."; strength: decided.
+
+**2026-12-02: a relayed raise refused, a direct one taken.** A coordinator
+relayed the person's words to raise an occasion-index allowance; the
+session holding the branch tried the edit and its permission check refused
+it. Minutes later the person said the same in that session's own window,
+and the edit went through.
 
 ## Install
 The registry is

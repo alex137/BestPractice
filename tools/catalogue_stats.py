@@ -51,6 +51,8 @@ def phase3_snapshot_stats():
         'long_rules': sum(1 for _fm, s, _f in practices
                           if len(s.get('rule', '').split()) > 150),
         'with_detail': sum(1 for _fm, s, _f in practices if s.get('detail', '').strip()),
+        'detail_words': sum(len(s.get('detail', '').split())
+                            for _fm, s, _f in practices),
     }
 
 
@@ -114,72 +116,13 @@ def self_check():
 
 
 ANCHORS = [
-    # The plan states the resident target as a figure of record. This script
-    # re-derives the cap from build_views.py, so the two can disagree. 1,750
-    # since 2026-10-02: 250 of the 2,000 went to the set that provides the
-    # five-stage ladder with the resident rule that moved there, and the
-    # plan says so beside its target (spec/LADDER_OPT_IN_PLAN.md D15).
-    ('PRACTICE_ENGINE_PLAN.md, "The resident block ... Target ~2,000 tokens"',
-     1750, 1750, lambda: (stats()['budget'], stats()['budget'])),
-    # spec/PRACTICE_FORMAT.md's phase-3 column records the catalogue as this
-    # session inherited it: originally 15 practices with a Detail, 8 Rules
-    # over 150 words. Scoped to the original 52 (phase3_snapshot_stats), not
-    # the live directory -- a dated snapshot, not an invariant that should
-    # fail every time a later practice is added -- but a DELIBERATE rewrite
-    # of an original-52 practice still moves it, same as the 8->7 Rules-over-
-    # 150-words correction below: moved 15->16 on 2026-09-05 when
-    # session-bootstrap gained a real Detail, then 16->17 on 2026-09-06 when
-    # merge-authorization-keyword gained a real Detail (see
-    # CHANGES_TO_TELL_ALEX.md), then 17->18 on 2026-09-10 when
-    # github-setup-disclosed gained one, carrying the three owner-only
-    # settings a first install must name, then 18->19 on 2026-09-11 when
-    # doc-references-are-links gained one, recording the practice-file
-    # exception to its own relative-link clause, then 19->20 on 2026-09-12 when
-    # mistakes-become-rules gained one for the catalogue lookup its
-    # proportionality guard now requires, then 20->21 on 2026-09-13 when
-    # environment-gotchas gained one saying when a gotchas section should split
-    # into an index plus a record, and what the index line has to carry,
-    # then 21->22 on 2026-09-14 when capture-gate gained one carrying the
-    # capture-at-discovery sharpening delivered from dependent repo #1
-    # (the turn, not the thread, is the unit of capture), then 22->23 on
-    # 2026-09-22 when two-check-levels gained one: a deep check must run each
-    # gate in the SHAPE continuous integration runs it, delivered as one
-    # command rather than an instruction, and saying what that command does
-    # not prove. Moved by the very deep check's own CI-shard fix, and caught
-    # by this anchor on that change's first deep check -- which is the
-    # mechanism working on its own author. Then 23->24 on 2026-10-01 when
-    # scrub-gate gained one: the paragraph on work carried straight into the
-    # public repo, added to its Rule that day, took the Rule past 150 words,
-    # and moved word for word into a Detail it did not have yet. Then 24->23
-    # on 2026-10-02, when merge-authorization-keyword, one of the original 52
-    # and carrying a Detail, was withdrawn from universal into the set that
-    # provides the five-stage ladder (spec/LADDER_OPT_IN_PLAN.md). Then
-    # 23->24 on 2026-10-06, when docs-are-current-state gained a Detail
-    # showing how to declare load_bearing_annotations. Then 25->26 on
-    # 2026-10-15, when generated-artifact-provenance gained a Detail on what
-    # a build code hashes and what routes a currency check. Then 26->27 on
-    # 2026-10-16, when merge-runbook gained a Detail carrying the catch-up
-    # review of what landed on the trunk since the branch forked. Then
-    # 27->29 on 2026-10-31, when permutation-frontier-column and
-    # verify-decomposition each gained a Detail holding their Rule's
-    # paragraphs in full, moved there whole when the long-Rule review cut
-    # both Rules.
-    # See phase3_snapshot_stats's docstring.
-    ('spec/PRACTICE_FORMAT.md, "The Rule/Detail Split" — practices with a Detail',
-     29, 29, lambda: (phase3_snapshot_stats()['with_detail'], phase3_snapshot_stats()['with_detail'])),
-    # Rules over 150 words moved 7->8 on 2026-11-05, when engine-plus-host-shims
-    # absorbed judgment-check-or-tool's rule as a paragraph (PR #1518).
-    ('spec/PRACTICE_FORMAT.md, "The Rule/Detail Split" — Rules over 150 words',
-     8, 8, lambda: (phase3_snapshot_stats()['long_rules'], phase3_snapshot_stats()['long_rules'])),
-    # PRACTICE_ENGINE_PLAN.md's own phase-3 table restates the SAME figure as
-    # the anchor above -- found stale (still "8", the pre-correction value)
-    # by a 2026-09-01 deep-check audit, on the very day spec/PRACTICE_FORMAT.md
-    # was corrected to 7 with an explicit note about the correction. Nothing
-    # caught the plan's own copy because this whole anchor mechanism was never
-    # wired into verify_harness.py -- see check_catalogue_anchors there.
-    ('PRACTICE_ENGINE_PLAN.md, "The ## Detail split, and the three practices '
-     'that refused it" — Rules over 150 words',
-     8, 8, lambda: (phase3_snapshot_stats()['long_rules'], phase3_snapshot_stats()['long_rules'])),
+    # Empty since 2026-12-02. The last two anchors guarded figures the plan
+    # (spec/PRACTICE_ENGINE_PLAN.md) restated by hand from this script: the
+    # resident cap, and the phase-3 count of Rules over 150 words. Both are
+    # now generated blocks (`resident-cap` and `plan-phase3` below), so there
+    # is no hand-kept copy left to anchor. An anchor belongs to a figure a
+    # script cannot write itself -- one recited from an outside document --
+    # and moves only on the person's word (model_audit.py, Anchor-moved-by).
 ]
 
 
@@ -212,6 +155,37 @@ def block():
     ]
     out = ['| | |', '|---|---|']
     out += [f'| {k} | {v} |' for k, v in rows]
+    return '\n'.join(out)
+
+
+def phase3_block():
+    """spec/PRACTICE_FORMAT.md's "What it delivered" table and the sentence
+    under it.
+
+    The first two columns, and the phase-3 Rule share and resident size,
+    are measurements of their dates and are recorded here as written. The
+    other three phase-3 figures are computed over the original 52 practices
+    (phase3_snapshot_stats), which a later rewrite of one of them moves.
+
+    WHY GENERATED (2026-12-02). The Detail word count was typed by hand
+    beside two anchored counts, and each change to an original practice's
+    Detail meant editing the cell, the sentence and the anchor together.
+    Two branches that each did so clashed in a trial merge, and the cell
+    had by then stopped following the files: it said 7,659 where they
+    held 8,353."""
+    s = phase3_snapshot_stats()
+    rows = [
+        ('`## Rule` share of the catalogue', '44%', '40%', '**28%**'),
+        ('Practices with `## Rule` over 150 words', '16', '20',
+         f"**{s['long_rules']}**"),
+        ('Resident block, generated', '—', '≈621 tokens', '**≈312 tokens**'),
+        ('Words in `## Detail`', '—', '—', f"**{s['detail_words']:,}**"),
+    ]
+    out = ['| | after phase 1 | after phase 1.5 | after phase 3 |',
+           '|---|---|---|---|']
+    out += ['| ' + ' | '.join(r) + ' |' for r in rows]
+    out += ['', f"{s['with_detail']} of the original 52 practices carry a "
+                f"Detail."]
     return '\n'.join(out)
 
 
@@ -270,8 +244,36 @@ def enforcement_block():
     return '\n'.join(out)
 
 
+def resident_cap_block():
+    """spec/PRACTICE_ENGINE_PLAN.md's sentence on this repository's own
+    resident cap, read from build_views.py. Generated since 2026-12-02; until
+    then an anchor guarded a hand-typed copy."""
+    return (f"This repository's own cap is {stats()['budget']:,} tokens, "
+            f"read from build_views.py.")
+
+
+def plan_phase3_block():
+    """spec/PRACTICE_ENGINE_PLAN.md's phase-3 table. The phase 1 and 1.5
+    columns and the phase-3 Rule share and resident size are measurements of
+    their dates; the phase-3 count of Rules over 150 words is computed over
+    the original 52 practices, as in spec/PRACTICE_FORMAT.md's table.
+    Generated since 2026-12-02; until then an anchor guarded a hand-typed
+    copy."""
+    s = phase3_snapshot_stats()
+    rows = [
+        ('`## Rule` share of the catalogue', '44%', '40%', '**28%**'),
+        ('Practices with `## Rule` over 150 words', '16', '20',
+         f"**{s['long_rules']}**"),
+        ('Resident block', '—', '≈621 tokens', '**≈312 tokens**'),
+    ]
+    out = ['| | phase 1 | phase 1.5 | phase 3 |', '|---|---|---|---|']
+    out += ['| ' + ' | '.join(r) + ' |' for r in rows]
+    return '\n'.join(out)
+
+
 BLOCKS = {'catalogue': lambda: block(), 'enforcement': enforcement_block,
-          'merge-back': merge_back_block}
+          'merge-back': merge_back_block, 'phase3': phase3_block,
+          'resident-cap': resident_cap_block, 'plan-phase3': plan_phase3_block}
 
 
 def main():

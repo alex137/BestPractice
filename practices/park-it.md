@@ -14,6 +14,7 @@ defines:     ["Drop it"]
 command:     {"Drop it": "Mark the open question as parked and drop the subject. It won't be raised again unless you raise it."}
 status:      active
 in_force_at: null
+roles:       [conversation, coordinator]
 supersedes:  []
 overrides:   null
 added:       "2026-09-08"
