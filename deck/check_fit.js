@@ -27,6 +27,8 @@ catch (e) {
   catch (e) { console.log('check_fit SKIPPED: no browser to launch'); process.exit(0); }
   // Wide enough that the deck opens at its own size (no phone fit-to-screen zoom).
   const p = await b.newPage({viewport: {width: 1600, height: 1000}, deviceScaleFactor: 1});
+  // Measure the slides as written: the viewer's on-device shrink stays off.
+  await p.addInitScript(() => { window.__deckNoFitGuard = true; });
   await p.goto('file://' + file);
   await p.evaluate(() => document.fonts.ready);
   const bad = await p.evaluate(() => {

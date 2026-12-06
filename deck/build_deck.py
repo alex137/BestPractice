@@ -278,6 +278,42 @@ JS = """
     var fitted=Math.abs(z-base)<1e-3; fitWidth();
     if(fitted){ z=base; apply(); } });
 })();
+""" + r"""
+/* The footer never covers the slide. Whatever browser shows the deck, a
+   slide whose content would run into its footer (logo, title, page number)
+   shrinks that content until it clears, on the device itself: Safari on an
+   iPhone can wrap more lines than the browser the deck was built in, and
+   a table gains one per row (Morgan, 2026-12-06: the logo covered the last
+   point of a ten-point list, then the bottom of a six-row table). The
+   build's own check (check_fit.js) still asks for a line to spare, so on
+   most screens nothing here moves. */
+(function(){
+  if (window.__deckNoFitGuard) return;
+  function lowest(s){
+    var low=-Infinity, tw=document.createTreeWalker(s, NodeFilter.SHOW_TEXT), t, rg, rs, i;
+    while((t=tw.nextNode())){
+      if(!t.textContent.trim() || t.parentElement.closest('.foot')) continue;
+      rg=document.createRange(); rg.selectNodeContents(t); rs=rg.getClientRects();
+      for(i=0;i<rs.length;i++) if(rs[i].height && rs[i].bottom>low) low=rs[i].bottom; }
+    [].forEach.call(s.querySelectorAll('img, svg, table, canvas, video, iframe'), function(e){
+      if(e.closest('.foot') || (e.parentElement && e.parentElement.closest('svg'))) return;
+      var r=e.getBoundingClientRect(); if(r.height && r.bottom>low) low=r.bottom; });
+    return low; }
+  function guard(s){
+    var pb=parseFloat(getComputedStyle(s).paddingBottom); if(!pb) return;
+    var kids=[].filter.call(s.children, function(c){ return !c.classList.contains('foot'); }), k=1, n;
+    kids.forEach(function(c){ c.style.zoom=''; });
+    for(n=0;n<12;n++){
+      var r=s.getBoundingClientRect(), sc=r.height/s.offsetHeight,
+          room=(r.bottom - pb*sc - 4*sc) - lowest(s);
+      if(room>=0) return;
+      k=Math.max(0.6, k*0.97);
+      kids.forEach(function(c){ c.style.zoom=String(k); }); } }
+  function all(){ [].forEach.call(document.querySelectorAll('.slide'), guard); }
+  all();
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(all);
+  addEventListener('load', all);
+})();
 """
 
 

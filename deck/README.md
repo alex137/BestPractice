@@ -49,4 +49,7 @@ Conventions that ride with the practice:
    browser is not enough: Safari on an iPhone wraps a line more than
    Chrome often enough, and a slide with no slack then runs into the
    footer logo. The check skips, and says so, where the machine has no
-   node or Playwright.
+   node or Playwright. **And the footer never covers a slide on the
+   device**: when a deck opens, a slide whose content would still reach
+   its footer in that browser shrinks its content until it clears, so a
+   table that gains a line per row on a phone stays clear of the logo.
