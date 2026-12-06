@@ -43,3 +43,10 @@ Conventions that ride with the practice:
    the pinch itself, because the frame a deck is usually opened in (a
    claude.ai artifact, an app's web view) often turns the browser's own
    pinch-zoom off. Present mode (`p`) keeps its own full-screen fit.
+6. **Every slide fits with a line to spare**: the build fails when a
+   slide's lowest line of content comes within one line of its footer
+   ([`check_fit.js`](check_fit.js), run on every build). Fitting in one
+   browser is not enough: Safari on an iPhone wraps a line more than
+   Chrome often enough, and a slide with no slack then runs into the
+   footer logo. The check skips, and says so, where the machine has no
+   node or Playwright.

@@ -291,6 +291,23 @@ def send_suffix(base):
     return '-send' if '-' in stem and '_' not in stem else '_send'
 
 
+def check_fit(out):
+    """Run check_fit.js on a built deck; return its report if a slide is too
+    tight, '' if every slide fits. Says so, and passes, when the machine has
+    no node or no browser to check with."""
+    import shutil, subprocess
+    if not shutil.which('node'):
+        print("  check_fit SKIPPED: node is not installed")
+        return ''
+    r = subprocess.run(['node', str(pathlib.Path(__file__).resolve().parent / 'check_fit.js'), str(out)],
+                       capture_output=True, text=True)
+    if r.returncode == 0:
+        if r.stdout.strip():
+            print(r.stdout.rstrip())
+        return ''
+    return (r.stdout + r.stderr).rstrip() or 'check_fit failed with no output'
+
+
 def build(deck_dir, send=False):
     deck_dir = pathlib.Path(deck_dir).resolve()
     mpath = deck_dir / 'deck.json'
@@ -360,6 +377,12 @@ def build(deck_dir, send=False):
                  f"a shipped deck must be fully self-contained")
     if send and ('class="notes"' in doc):
         sys.exit("build_deck FAIL: send build still contains notes markup")
+    fit = check_fit(out)
+    if fit:
+        print(fit)
+        sys.exit(f"build_deck FAIL: {out.name} -- a slide has less than one line free "
+                 f"above its footer (another browser, such as Safari on an iPhone, can "
+                 f"wrap a line more and run into it). Tighten the slide and rebuild.")
     kb = out.stat().st_size // 1024
     print(f"build_deck OK: {out.name} — {len(entries)} slide(s), {kb} KB, "
           f"self-contained{' (send: notes & review-only stripped)' if send else ''}")
