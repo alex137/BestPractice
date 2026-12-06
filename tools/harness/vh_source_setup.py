@@ -4749,7 +4749,7 @@ def check_source_credentials():
                       verdict == 'set' and 'list_repos' in message
                       and 'brings' in message
                       and 'precedent-shared-absent' in message,
-                      f'{verdict}: {message[-420:]}'))
+                      failure_detail(f'{verdict}: {message}', 420)))
 
         # The one individual failure that IS about access: the config named a
         # path and the clone is not at it. Unchanged, retirement clause and all.
