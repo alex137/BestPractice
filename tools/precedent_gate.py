@@ -70,7 +70,7 @@ BY ROLE (spec/ROLE_PACKAGES_PROPOSAL.md). A session that declared a role
 it, and the last line counts and names the rest. No role, an unknown one, a
 conversation thread and a session a person typed into get every practice.
 """
-import json, os, pathlib, subprocess, sys
+import json, os, pathlib, re, subprocess, sys
 
 # _ENGINE_DIR (where this file itself lives) is only for the sibling-module
 # import and for routing_scope.json below -- both ship as one fixed unit
@@ -1371,6 +1371,30 @@ def unchanged_as_pointer(text, state_file, compactions):
             f"them all.)\n")
 
 
+_SOURCE_TAG = re.compile(r'^- (?:\[([a-z][\w-]*)(?:/[^\]]*)?\]|\*\*[^*]+\*\* '
+                         r'\(([a-z][\w-]*)(?:/[^)]*)?\))')
+
+
+def _bytes_by_source(text):
+    """-> ' Of it: universal ~N, shared ~M, ...' -- the bytes of each tagged
+    line, summed by the kind of source that declared it, so the note names
+    the repository that can shorten them. A consumer was told on every turn
+    to shorten "what a source declares" while the universal set alone
+    filled most of the ceiling (two_am, 2026-12-06), which no consumer can
+    change. Untagged lines (headings, notices) are left out of the split."""
+    sums = {}
+    for line in text.splitlines():
+        m = _SOURCE_TAG.match(line)
+        if m:
+            kind = m.group(1) or m.group(2)
+            sums[kind] = sums.get(kind, 0) + len(line.encode('utf-8')) + 1
+    if not sums:
+        return ''
+    parts = ', '.join(f'{k} ~{n:,}' for k, n in
+                      sorted(sums.items(), key=lambda kv: -kv[1]))
+    return f' Of its tagged lines, by source: {parts} bytes.'
+
+
 def _pointer_run():
     """main() for `reply --brief --unchanged-as-pointer`: the same output,
     passed through unchanged_as_pointer() when the hook named a transcript.
@@ -1387,8 +1411,11 @@ def _pointer_run():
         # of it is not shown to one (see CORE_MAX_BYTES).
         text += (f"\nNOTE: this print is {len(text.encode('utf-8')):,} bytes, over the "
                  f"{BRIEF_PRINT_CEILING:,} it is held to, and a session is shown only "
-                 f"its opening. Shorten what a source declares (practice: "
-                 f"session-load-budget), never the opening block.\n")
+                 f"its opening.{_bytes_by_source(text)} Shorten what a source "
+                 f"declares, in that source's own repository: a repository "
+                 f"that uses a source shortens only its own, and hands the "
+                 f"rest upstream as a Root issue (practice: "
+                 f"session-load-budget). Never the opening block.\n")
     transcript = os.environ.get('PRECEDENT_TRANSCRIPT_PATH') or ''
     argv = sys.argv[1:]
     if rc == 0 and transcript and 'reply' in argv and '--brief' in argv:

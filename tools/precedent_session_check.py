@@ -1306,8 +1306,8 @@ def _individual_part(n, cap):
         return ''
     own = max(0, n - part)
     return (f" (of which ~{part:,} is your individual set's own practices, "
-            f"which this repository cannot shorten, and ~{own:,} the "
-            f"repository's own"
+            f"which this repository cannot shorten, and ~{own:,} from the "
+            f"shared sets and this repository's own practices together"
             + (f", within its ceiling: reduce your individual set, or raise "
                f"this ceiling in the person's own words" if own <= cap else '')
             + ')')

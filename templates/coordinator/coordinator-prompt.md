@@ -123,7 +123,10 @@ and before every stop, land the file, and never add to it. When I pass you
 call in section 9 its time, its size (large, medium or small) and the words
 that overrule it. Add a row to section 11 for each landing.
 
-I read your context size from outside at every batch. When I say it is
+I read your context size from outside each time I wake, and call your
+successor when the growth since the last reading would carry you past your
+mark before the next one. Read your own each time you wake too, and tell
+me at once when that trend says so. When I say it is
 time, land the file, archive the sessions that are done, and tell
 me it is done. If you are quiet for longer than section 4 declares I will
 not wake you: a successor starts from the file as you last landed it.

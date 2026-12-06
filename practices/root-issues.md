@@ -40,7 +40,12 @@ send upstream?" -- **asks what this session hit that should be fixed
 upstream, handed over as one [Prompt Please](prompt-please.md).** A session
 only ever writes "Root issues": the command finds the issues and hands them
 on, and the session the prompt goes to fixes them. The person's own words
-are under "The command and the question in full", in Detail.
+are under "The command and the question in full", in Detail. **When the
+person asks for that session to be opened rather than pasted, open it**,
+rooted in the repository the fixes push to, seeded with the same prompt,
+and say so with its link; the block stays in the reply as the fallback if
+it does not start ([prompt-please](prompt-please.md), "Opening the session
+for the person"). Asking why they must paste is that ask.
 
 **Go back over the whole session, not the last change**: tool and hook
 output, check results, a warning that scrolled past, a rule that steered
@@ -242,6 +247,16 @@ paragraphs above. Strength: proposed, from that prompt; the person's yes on
 the merge decides it.
 
 **2026-10-31: the Rule cut to what a session must do.** The Rule had grown to 808 words; it now holds what to look over, where upstream is, the order and the one block, in 317 words (both counted with `wc -w` over the section). Every paragraph it held moved word for word into Detail, under the headings the Rule names, the person's question included; nothing was deleted. Morgan asked for the longest Rules to be reviewed and shortened this way, and approved it (strength: assented); his words are in [todo-2026-10-30-very-deep-check-findings](https://github.com/alex137/BestPractice/blob/staging/todo/todo-2026-10-30-very-deep-check-findings.md).
+
+**2026-12-06: the opening exception named here.** A session handed its
+Root issues to Alex as a paste block, as the Rule then said. Alex, the same
+day: "why can't you just create a bestpractice thread yourself? Why are you
+forcing me to paste?" (relayed by that session, which then opened one). The
+exception was already in [prompt-please](prompt-please.md) since 2026-10-13
+(Morgan: "Yes you can open it if I ask"), but this Rule never pointed to it,
+so a session following it never knew it could open. Making opening the
+default for Root issues, without an ask, would reverse that decided ban and
+is the person's call; it was put to them, not taken here.
 
 ## Install
 Nothing mechanical checks that a reply found every upstream finding: whether

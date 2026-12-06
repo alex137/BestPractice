@@ -126,6 +126,12 @@ are for the session that sets the arrangement up.
   is not copied into a task that runs only this repository's own.
 - **Before a release of many units, read the coordinator's size** and
   change the seat then if what is left would not carry the reports.
+- **Read the coordinator's size each time you wake, not only at a batch,
+  and call its successor on the trend:** when the growth since your last
+  reading, held for one more interval, would carry it past its mark, call
+  the successor now. On 2026-12-06 a coordinator read at 496,116 was at
+  568,632 fourteen minutes later, past a 550,000 mark nobody read in
+  between.
 - **Where the product caps how deep a chain of sessions goes, you may be
   the seat that creates for a coordinator at the limit.** It sends a brief
   as a file with a one-line table (title, tags, model, branch, path); you
