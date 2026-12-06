@@ -527,7 +527,9 @@ def individual_absent_message(env=None):
     if listed is True:
         return (f'your individual practice set ({repo}) exists but is not '
                 f'attached to this session -- attach it (add_repo {repo}, read '
-                f'access) and your own rules load from the next turn.')
+                f'access) and your own rules load from the next turn. A set '
+                f'it brings can be missing too and shows only once it is '
+                f'here: run `python3 tools/precedent_session_check.py` after.')
     if listed is False:
         return (f'no individual practice set loaded, and you may not have made '
                 f'one yet -- nothing is broken. How to make one, and what to '
@@ -536,7 +538,9 @@ def individual_absent_message(env=None):
             f'attached to this session or you have not made one yet. Check '
             f'list_repos for {repo}, then record which with '
             f'`python3 tools/precedent_source_credentials.py --individual-listed '
-            f'yes|no`. To make one: {INDIVIDUAL_GUIDE_URL}')
+            f'yes|no`. Once it is attached, a set it brings may need '
+            f'attaching too: `python3 tools/precedent_session_check.py` '
+            f'names it. To make one: {INDIVIDUAL_GUIDE_URL}')
 
 
 # THE THREE WAYS THERE IS NO INDIVIDUAL SOURCE, WHICH ARE NOT ONE WAY
@@ -863,6 +867,17 @@ def assess(repo_root=None, env=None):
             and token_var(env)):
         return 'individual-absent', (individual_absent_message(env)
                                      + deleted_note)
+    # ...AND WHEN IT IS NOT THE ONLY ONE MISSING, the same line still follows
+    # the others. Reported from a consumer, 2026-12-06: with a shared set
+    # missing too, session start named that set's attach call and said of
+    # the individual set only that the config "declares no individual
+    # source"; the set was listed, unattached, and the set it brings was
+    # missing behind it, and each surfaced one step at a time.
+    also = ''
+    if (hosted and not individual_only
+            and cfg_code in ('no-config-file', 'config-declares-none')
+            and any(level == 'individual' for level, _, _ in unresolved)):
+        also = ' ALSO, YOUR INDIVIDUAL SET: ' + individual_absent_message(env)
     tail = _RETIRED_CLAUSE
     if config_only:
         if cfg_code == 'config-unreadable' or not hosted:
@@ -887,7 +902,7 @@ def assess(repo_root=None, env=None):
             f'is refused for most repositories because it is scoped to the '
             f'ones the harness attached. '
             + tail +
-            f' Sources: {detail}.' + said + deleted_note)
+            f' Sources: {detail}.' + said + also + deleted_note)
     if (env.get(TOKEN_ENV) or '').strip() == INHERIT:
         return 'missing', (
             f'{len(unresolved)} private source(s) did not resolve ({named}). '
@@ -895,7 +910,7 @@ def assess(repo_root=None, env=None):
             f'credential, and none of {", ".join(INHERITED_ENVS)} is set -- so '
             f'there was nothing to inherit and no credential was sent. Set '
             f'{TOKEN_ENV} to a real token instead. Sources: {detail}.'
-            + said + deleted_note)
+            + said + also + deleted_note)
     return 'missing', (
         f'{len(unresolved)} private source(s) did not resolve ({named}), and '
         f'{TOKEN_ENV} is not set in this environment. Until one of the two is '
@@ -913,7 +928,7 @@ def assess(repo_root=None, env=None):
         f'"never set" and "set after this container started" -- start a NEW '
         f'session and check `env | grep -c PRECEDENT` before concluding '
         f'anything about the token itself. '
-        + tail + said + deleted_note)
+        + tail + said + also + deleted_note)
 
 
 def remind(repo_root=None, env=None, prefix='precedent_source_credentials'):

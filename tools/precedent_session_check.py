@@ -1308,8 +1308,11 @@ def _individual_part(n, cap):
     return (f" (of which ~{part:,} is your individual set's own practices, "
             f"which this repository cannot shorten, and ~{own:,} the "
             f"repository's own"
-            + (f", within its ceiling: reduce your individual set, or raise "
-               f"this ceiling in the person's own words" if own <= cap else '')
+            + (f", within its ceiling: give your individual set a budget of "
+               f"its own (`{psp.INDIVIDUAL_BUDGET_KEY}` in its "
+               f"{psp.pr.SOURCE_MANIFEST}, a number the person picks) and "
+               f"this ceiling stops counting it; or reduce the set"
+               if own <= cap else '')
             + ')')
 
 
