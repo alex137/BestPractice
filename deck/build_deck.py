@@ -206,6 +206,9 @@ iframe.anim { width:100%; height:380px; border:1px solid #ccd; }
                 text-transform:uppercase; letter-spacing:.1em; color:var(--muted); }
 .grouphead { width:var(--slide-w); margin:30px auto 0; font-size:12px;
              text-transform:uppercase; letter-spacing:.12em; color:var(--muted); }
+/* the page does its own pinch-zoom (see ZOOM_JS): two fingers never reach
+   the browser's, which a viewer's frame often switches off anyway */
+html { touch-action:pan-x pan-y; }
 body.present { background:#000; }
 body.present .notes, body.present .grouphead { display:none; }
 body.present .slide { display:none; margin:0 auto; }
@@ -235,6 +238,45 @@ JS = """
   addEventListener('resize', function(){
     if(document.body.classList.contains('present')) fit(); });
   show(0);
+})();
+""" + r"""
+/* Pinch-zoom and fit-to-screen, for reading a deck on a phone. A deck opens
+   scaled so one whole slide fits the screen, and two fingers zoom it in and out
+   around the point between them. The page does this itself because the
+   frame a deck is usually viewed in (a claude.ai artifact, an app's web
+   view) often turns the browser's own pinch-zoom off, and then nothing
+   happens at all (Morgan, 2026-12-06: "When I pinch, it doesn't get
+   smaller. The size doesn't change."). Present mode keeps its own fit. */
+(function(){
+  var b=document.body, z=1, base=1, d0=0, z0=1, mx=0, my=0,
+      lw=document.documentElement.clientWidth;
+  function present(){ return b.classList.contains('present'); }
+  function apply(){ b.style.zoom = present() ? '' : String(z); }
+  function fitWidth(){
+    var s=document.querySelector('.slide'),
+        w=s ? s.offsetWidth + 24 : 984, h=s ? s.offsetHeight + 32 : 572;
+    base=Math.min(1, document.documentElement.clientWidth / w,
+                  document.documentElement.clientHeight / h); }
+  function dist(t){ return Math.hypot(t[0].clientX-t[1].clientX,
+                                      t[0].clientY-t[1].clientY); }
+  fitWidth(); z=base; apply();
+  addEventListener('touchstart', function(e){
+    if(e.touches.length===2 && !present()){ d0=dist(e.touches); z0=z;
+      mx=(e.touches[0].clientX+e.touches[1].clientX)/2;
+      my=(e.touches[0].clientY+e.touches[1].clientY)/2; } }, {passive:true});
+  addEventListener('touchmove', function(e){
+    if(e.touches.length!==2 || !d0) return;
+    e.preventDefault();
+    var nz=Math.max(base/2, Math.min(4, z0*dist(e.touches)/d0)), r=nz/z,
+        sx=scrollX, sy=scrollY;
+    z=nz; apply(); scrollTo((sx+mx)*r-mx, (sy+my)*r-my); }, {passive:false});
+  addEventListener('touchend', function(e){ if(e.touches.length<2) d0=0; });
+  addEventListener('keydown', function(e){
+    if(e.key==='p'||e.key==='P') apply(); });
+  addEventListener('resize', function(){
+    var w=document.documentElement.clientWidth; if(w===lw) return; lw=w;
+    var fitted=Math.abs(z-base)<1e-3; fitWidth();
+    if(fitted){ z=base; apply(); } });
 })();
 """
 

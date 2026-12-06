@@ -38,3 +38,8 @@ Conventions that ride with the practice:
 4. **Self-containment is asserted**: the engine fails the build if any
    external asset reference survives. A deck that needs the network to
    render is a deck that breaks when emailed.
+5. **Readable on a phone**: a deck opens scaled so one whole slide fits
+   the screen, and two fingers pinch it bigger or smaller. The page does
+   the pinch itself, because the frame a deck is usually opened in (a
+   claude.ai artifact, an app's web view) often turns the browser's own
+   pinch-zoom off. Present mode (`p`) keeps its own full-screen fit.
