@@ -2,9 +2,9 @@
 
 ![export loop](assets/loop.svg)
 
-Install is **adaptive** (generic → your subject matter); export is
-**abstractive** (your lesson → generic form). The manifest records the
-mapping both ways, so neither direction relies on memory.
+Install is **adaptive** (generic → your subject); export is
+**abstractive** (your lesson → generic form). The manifest records
+both directions.
 
 <!-- notes -->
 Walk the arrows: vendor, instantiate, improve locally, fold the abstracted

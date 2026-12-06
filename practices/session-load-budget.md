@@ -154,6 +154,11 @@ print which part a branch grew. A repository with no total keeps the
 per-part budgets this rule describes
 ([spec/SESSION_LOAD_ONE_TOTAL_PLAN.md](https://github.com/alex137/BestPractice/blob/staging/spec/SESSION_LOAD_ONE_TOTAL_PLAN.md)).
 
+**A person's individual set is never charged to a repository's ceiling.**
+It is held to a budget of its own, `individual_set_tokens` in the set, and
+to 10,000 tokens where the set declares none (Alex, 2026-12-06, strength:
+decided), because no repository can shorten a rule its person brought.
+
 ### Every repo in force, and a cap on one part
 
 **Measure every repo in force, not the one you are rooted in.** A session
