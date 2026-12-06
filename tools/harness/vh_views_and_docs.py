@@ -8182,6 +8182,19 @@ def check_consumer_sync_counts_what_a_brought_set_provides():
             (uni / 'practices' / 'repo-needs-ladder.md').write_text(
                 rule('repo-needs-ladder', 'requires:    ["ladder"]\n'),
                 encoding='utf-8')
+            # A set the REPOSITORY declares, holding a stub whose target is
+            # in the brought set: two_am, 2026-12-05/06, where the committed
+            # tree differed by whether the syncing person brought the set.
+            team = tmp / 'fx-team'
+            (team / 'practices').mkdir(parents=True)
+            (team / 'precedent-source.json').write_text(_json.dumps({
+                'name': 'fx-team', 'level': 'shared'}), encoding='utf-8')
+            (team / 'practices' / 'team-stage.md').write_text(
+                rule('team-stage').replace('status:      active',
+                                           'status:      deduplicated')
+                .replace('in_force_at: null', 'in_force_at: fx-stage'),
+                encoding='utf-8')
+            trees = {}
             lad = tmp / 'people' / 'fx-ladder'
             (lad / 'practices').mkdir(parents=True)
             (lad / 'precedent-source.json').write_text(_json.dumps({
@@ -8225,11 +8238,14 @@ def check_consumer_sync_counts_what_a_brought_set_provides():
                     'format_version': 1, 'base_branch': 'main',
                     'visibility': 'private',
                     'sources': [{'level': 'universal', 'name': 'precedent',
-                                 'path': str(uni)}]}), encoding='utf-8')
+                                 'path': str(uni)},
+                                {'level': 'shared', 'name': 'fx-team',
+                                 'path': str(team)}]}), encoding='utf-8')
                 err = io.StringIO()
                 with contextlib.redirect_stderr(err):
                     psv.sync(str(repo), user_config=str(cfg))
                 tree = {f.name for f in (repo / 'practices').glob('*.md')}
+                trees[who] = tree
                 if who == 'brings':
                     results.append(('1: the rule that requires the ladder is '
                                     'materialized for the person who brings it',
@@ -8247,6 +8263,11 @@ def check_consumer_sync_counts_what_a_brought_set_provides():
                     results.append(('4: CONTROL: a person who brings nothing does '
                                     'not get it', 'needs-ladder.md' not in tree
                                     and 'plain-rule.md' in tree, sorted(tree)))
+            results.append(('6: a stub in a set the repository declares is '
+                            'written the same whoever syncs, a brought set or not',
+                            ('team-stage.md' in trees.get('brings', ()))
+                            == ('team-stage.md' in trees.get('plain', ())),
+                            {k: sorted(v) for k, v in trees.items()}))
             # 5. A rule the individual set held, synced into the tree, then
             # moved to the brought set on purpose (2026-10-28: eleven such
             # moves read "the rule is LOST here", and a session relayed it
