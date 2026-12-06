@@ -4214,7 +4214,7 @@ def check_individual_set_is_charged_to_its_own_budget():
     """When the person's individual set declares `individual_set_tokens`, its
     share of the session file is charged to that budget, not to each
     repository's ceiling; over that budget is a finding of its own.
-    Undeclared, nothing changes.
+    Undeclared, the budget is the default.
 
     WHY. Morgan, 2026-10-20 (strength: decided, "7 option 1"): in a voice
     repository ~1,176 of ~1,510 tokens were the individual set, against a
@@ -4258,8 +4258,37 @@ def check_individual_set_is_charged_to_its_own_budget():
                       repr(finding)))
         declared['v'] = None
         got = psp.charged_to_repo(ROOT, 1510)[0]
-        cases.append(('negative control: undeclared, the repository is charged the '
-                      'whole file, as before', got == 1510, repr(got)))
+        cases.append(('negative control: with no budget at all, the repository '
+                      'is charged the whole file', got == 1510, repr(got)))
+        # A set that declares nothing gets the default (Alex, 2026-12-06):
+        # the real reader, on a set with no key, and on one with none of its
+        # own file at all.
+        import tempfile
+        import precedent_resolve as pr
+        saved_load = pr.load_config
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                ind = pathlib.Path(td)
+                pr.load_config = lambda repo: [{'level': 'individual',
+                                                'name': 'x', 'path': str(ind)}]
+                real = saved['brought_budget']
+                default = psp.INDIVIDUAL_BUDGET_DEFAULT
+                cases.append(('THE DISCRIMINATING CASE: an individual set that '
+                              'declares no budget has the default, so it is not '
+                              "the repository's to pay",
+                              real(ROOT, key)[0] == default == 10_000,
+                              repr(real(ROOT, key))))
+                (ind / pr.SOURCE_MANIFEST).write_text(
+                    json.dumps({key: 700}), encoding='utf-8')
+                cases.append(('...a declared one still wins',
+                              real(ROOT, key)[0] == 700, repr(real(ROOT, key))))
+                cases.append(('...and the budget for sets it brings has no '
+                              'default', real(ROOT)[0] is None, repr(real(ROOT))))
+                pr.load_config = lambda repo: []
+                cases.append(('...and with no individual set there is none',
+                              real(ROOT, key)[0] is None, repr(real(ROOT, key))))
+        finally:
+            pr.load_config = saved_load
     finally:
         for k, v in saved.items():
             setattr(psp, k, v)
