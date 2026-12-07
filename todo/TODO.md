@@ -146,6 +146,7 @@ as_of: 2026-12-07
 | [`todo-2026-12-01-sessions-read-clocks-that-differ-by-minutes`](todo-2026-12-01-sessions-read-clocks-that-differ-by-minutes.md) | - [ ] Every message between sessions opens with the clock, read from tools/precedent_time.py. Two sessions in separate c | 6d | wait |  |
 | [`todo-2026-12-02-anchor-move-guard-in-the-basic-tier`](todo-2026-12-02-anchor-move-guard-in-the-basic-tier.md) | Should the anchor-move guard run in the basic tier, the check a push to | 5d | ask |  |
 | [`todo-2026-12-02-read-only-runs-push-no-receipt`](todo-2026-12-02-read-only-runs-push-no-receipt.md) | Should the deep check stop pushing a pass receipt by default from a run | 5d | ask |  |
+| [`todo-2026-12-07-downloaded-code-runs-away-from-the-repositories-by-default`](todo-2026-12-07-downloaded-code-runs-away-from-the-repositories-by-default.md) | - [ ] Proposal, not built: make a sandbox with no access to the repositories the default place for all downloaded code, | 0d | ask |  |
 
 ## Unblocked Work
 
@@ -197,6 +198,7 @@ as_of: 2026-12-07
 | [`todo-2026-12-01-sessions-read-clocks-that-differ-by-minutes`](todo-2026-12-01-sessions-read-clocks-that-differ-by-minutes.md) | - [ ] Every message between sessions opens with the clock, read from tools/precedent_time.py. Two sessions in separate c |  |
 | [`todo-2026-12-02-anchor-move-guard-in-the-basic-tier`](todo-2026-12-02-anchor-move-guard-in-the-basic-tier.md) | Should the anchor-move guard run in the basic tier, the check a push to | Morgan |
 | [`todo-2026-12-02-read-only-runs-push-no-receipt`](todo-2026-12-02-read-only-runs-push-no-receipt.md) | Should the deep check stop pushing a pass receipt by default from a run | Morgan |
+| [`todo-2026-12-07-downloaded-code-runs-away-from-the-repositories-by-default`](todo-2026-12-07-downloaded-code-runs-away-from-the-repositories-by-default.md) | - [ ] Proposal, not built: make a sandbox with no access to the repositories the default place for all downloaded code, | person |
 
 ## Due Reminders
 
