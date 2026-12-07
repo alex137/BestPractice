@@ -25,7 +25,7 @@ Rebuild the page of what needs <the person>, and nothing else:
    status "finding", whether or not the page was published.
 3. Read section 2 of COORDINATION.md. For each running worker whose due
    time has passed, write one message:
-   `python3 tools/coordination_messages.py write --from hourly-page --role worker --for coordinator --task "quiet workers" --status finding --spent unknown --slowed-by nothing --body-file -`
+   `python3 tools/coordination_messages.py write --from hourly-page --role worker --for coordinator --task "quiet workers" --status finding --predicted none --figure none --spent unknown --slowed-by nothing --body-file -`
    naming them, and send the coordinator one line with its id. If none has
    passed, write nothing.
 

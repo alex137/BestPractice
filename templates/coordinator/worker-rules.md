@@ -28,8 +28,13 @@ copied into place.
   **Where section 4 of COORDINATION.md says reports are kept as messages,
   the report is a message:** `python3 tools/coordination_messages.py write`
   with the status that fits (landed, blocked, finding or question), who it
-  is for, what you spent, and in one line what slowed you down; then send
-  the coordinator one line, the id it printed. A question for the person
+  is for, what you spent, in one line what slowed you down, and for a
+  result `--predicted` (held, missed or none, against your task's
+  prediction) and `--figure` (the one number, or none); the tool refuses a
+  result without them. **Send the coordinator the id only for status
+  blocked (a refusal, a ceiling reached) or finding;** a landed report or
+  a note waits for its next wake, when it reads every new message in one
+  digest. A question for the person
   is its own message of status "question", for them by name, with the
   words that answer it, and the fixed closing line below is not used.
   Where section 4 says otherwise, send the report itself, opening with the

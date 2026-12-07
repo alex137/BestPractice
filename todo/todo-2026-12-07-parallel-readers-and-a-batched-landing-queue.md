@@ -3,20 +3,20 @@ slug:              todo-2026-12-07-parallel-readers-and-a-batched-landing-queue
 kind:              decision
 domain:            practice
 severity:          medium
-status:            open
-disposition:       ask
+status:            done
+disposition:       wait
 remind_on:         null
 blocked_on:        null
 batch:             null
-decision:          null
-decision_strength: null
-waiting_on:        person
+decision:          "build it (Alex, 2026-12-07 10:01 New York, relayed quoted by the conversation thread that heard it: \"build all three\")"
+decision_strength: decided
+waiting_on:        null
 noted:             2026-12-07
-closed:            null
+closed:            2026-12-07
 ---
 ## What
 
-- [ ] Proposal, not built: several readers review at once, and the lander lands finished, reader-passed branches that share no file as one batch, checked once. Waits on the person's word (needs: a yes or no on the words at the end).
+- [x] Proposal, now built: several readers review at once, and the lander lands finished, reader-passed branches that share no file as one batch, checked once. Waits on the person's word (needs: a yes or no on the words at the end).
 
 **The issue.** A project running the coordinator arrangement reported, on 2026-12-07, that branches land one at a time, each passing the full check on top of the last, that its full check takes several minutes (about twenty for a vendor merge), and that finished branches queued behind one reader, four of them waiting overnight. These are that project's figures, relayed and not measured here.
 
@@ -49,6 +49,10 @@ closed:            null
 **What it would cost to build.** Reader limit: a line in section 4 and a sentence in the coordinator prompt, minutes. Batched landing: one session's work on [`land_next.py`](../tools/land_next.py), with its self-check extended to a passing batch, a failing one split down to its culprit, a pair that fails only together, and a moved trunk; then Update Vendors.
 
 **The words to build it:** "Build parallel readers and the batched landing queue." Either half alone: "Just the parallel readers" or "Just the batched landing."
+
+## Outcome
+
+Alex, 2026-12-07 at 10:01 New York, answering an ask whose yes words were "Build all three", typed "build all three" (relayed word for word by the conversation thread that heard it). Built the same day: a "Readers at one time" limit in section 4, and `land_next.py --batch N` (or `"batch"` in the lander block). One change from the proposal: a failed batch goes back to the queue and the rest of the run lands one at a time, rather than splitting by halves. With a batch of four and one bad branch both cost five checks, and one at a time names the failing branch, pair failures included, by the route that already exists.
 
 ## How It Closes
 

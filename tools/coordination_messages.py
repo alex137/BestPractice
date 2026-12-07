@@ -26,6 +26,17 @@ lists what was written for that reader after that moment, oldest first, one line
 whole. A message is for a reader when its "for" names them or says "all". The moment is the time in the
 message's own header, which is in the repository's zone (tools/precedent_time.py).
 
+    python3 tools/coordination_messages.py digest --for coordinator --since "2026-01-02 21:40"
+
+is the coordinator's read at each scheduled wake: one line per message written for it since that moment,
+from the header and the body's first line (status, sender, task, held or missed against its prediction, the
+figure, spend, answering words), then the count of each status, any that missed their prediction, how many
+questions for the person are open, and the day's spend. No session reads the bodies unless a line calls for
+it. A worker or reader sends the coordinator a message only for status blocked (a refusal, a ceiling
+reached) or finding; everything else waits for the digest. A worker's or reader's result (landed, finding,
+blocked) carries --predicted (held, missed or none) and --figure (the one number, or "none"), and is refused
+without them.
+
     python3 tools/coordination_messages.py open --for alex
 
 lists the questions put to that reader that no answer names yet, each with the words that answer it.
@@ -56,7 +67,10 @@ STATUSES = ("landed", "blocked", "finding", "question", "answer", "note")
 ROLES = ("worker", "reader", "coordinator", "thread", "person")
 SHORT_ROLES = ("worker", "reader")                         # the roles whose reports are held to a length
 MOST_WORDS = 150
-FIELDS = ("at", "from", "role", "for", "task", "status", "answers", "answer_with", "spent", "slowed_by")
+FIELDS = ("at", "from", "role", "for", "task", "status", "answers", "answer_with", "predicted", "figure", "spent",
+          "slowed_by")
+PREDICTED = ("held", "missed", "none")
+RESULTS = ("landed", "finding", "blocked")                 # a worker's or reader's result: carries the two fields
 README = ("# Coordination messages\n\nOne file for each report, question and answer, written by "
           "`tools/coordination_messages.py` and never edited. Nothing here is landed anywhere: this branch is "
           "the record.\n")
@@ -108,6 +122,13 @@ def checked(fields, body, most_words=MOST_WORDS):
         wrong.append('a question needs --answer-with, the words that answer it')
     if fields.get("status") == "answer" and not fields.get("answers"):
         wrong.append("an answer needs --answers, the id of the question it answers")
+    if fields.get("role") in SHORT_ROLES and fields.get("status") in RESULTS:
+        if not str(fields.get("predicted") or "").strip():
+            wrong.append('no --predicted: whether the result held or missed the task\'s prediction, or "none"')
+        if not str(fields.get("figure") or "").strip():
+            wrong.append('no --figure: the one number the work produced, or "none"')
+    if fields.get("predicted") and fields["predicted"] not in PREDICTED:
+        wrong.append(f"--predicted is not one of {', '.join(PREDICTED)}")
     if fields.get("status") != "question" and fields.get("answer_with"):
         wrong.append("--answer-with belongs to a question")
     spent = str(fields.get("spent") or "")
@@ -210,12 +231,48 @@ def one_line(m):
     return f'- {m["at"]} {m["status"]} from {m["from"]} ({m["task"]}), id {m["id"]}: {first}{words}'
 
 
+def digest(found, reader=None, since=None):
+    """The coordinator's read at a wake: one line per message for `reader` since `since`, oldest first, from
+    the headers and each body's first line alone, then the count of each status, the questions still open
+    and the day's spend. A script, not a session, because the header is fixed: it prints the same digest
+    every time and costs nothing (todo-2026-12-07-coordinator-reads-worker-reports-as-a-digest-not-one-
+    message-each; Alex, 2026-12-07, relayed quoted by the thread that heard it: "build all three")."""
+    mine = [m for m in found if is_for(m, reader) and (not since or m.get("at", "") > since)]
+    out = [f"{len(mine)} message(s) for {reader or 'everyone'}"
+           + (f" since {since}" if since else "") + (", oldest first:" if mine else ".")]
+    for m in mine:
+        first = (m["body"].splitlines() or [""])[0]
+        first = first if len(first) <= 110 else first[:107] + "..."
+        bits = [f"predicted {m['predicted']}" if m.get("predicted") else "",
+                f"figure {m['figure']}" if m.get("figure") and m["figure"] != "none" else "",
+                f"spent {m.get('spent', 'unknown')}",
+                f'answer with "{m["answer_with"]}"' if m.get("answer_with") else ""]
+        out.append(f"- {m['at'][11:] or m['at']} {m['status'].upper()} {m['from']} ({m['task']}): {first} "
+                   f"[{'; '.join(b for b in bits if b)}] id {m['id']}")
+    if mine:
+        counts = {}
+        for m in mine:
+            counts[m["status"]] = counts.get(m["status"], 0) + 1
+        out.append("By status: " + ", ".join(f"{n} {k}" for k, n in sorted(counts.items())))
+        missed = [m["id"] for m in mine if m.get("predicted") == "missed"]
+        if missed:
+            out.append(f"Missed their prediction: {', '.join(missed)}; read these in full.")
+    asked = open_questions(found, None)
+    if asked:
+        out.append(f"{len(asked)} question(s) for the person still open; they are on the page, not yours to "
+                   "answer.")
+    day = (mine[-1]["at"] if mine else (found[-1]["at"] if found else ""))[:10]
+    if day:
+        out.append(spend_line(found, day))
+    return out
+
+
 def self_test():
     def git(*args, cwd=None):
         return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True).stdout
     day = "-".join(("2026", "01", "02"))                   # assembled: a fixture's date, not a stamp
     base = {"from": "s-w1", "role": "worker", "for": "ana", "task": "count rows", "spent": "4.21",
-            "slowed_by": "nothing"}
+            "slowed_by": "nothing", "predicted": "held", "figure": "12"}
     with tempfile.TemporaryDirectory() as td:
         remote, clone = pathlib.Path(td) / "remote.git", pathlib.Path(td) / "clone"
         git("init", "--quiet", "--bare", str(remote))
@@ -281,13 +338,37 @@ def self_test():
         write(dict(base, at=f"{day} 13:00", status="note"), "From the first checkout.", st)
         write(dict(base, at=f"{day} 13:00", status="note", **{"from": "s-w2"}), "From the second.", theirs)
         assert stale != theirs.fetch() and len(messages(theirs)) == 7      # both are there; neither was lost
+        for bad, why in ((dict(base, at=f"{day} 14:00", status="landed", predicted=None), "no --predicted"),
+                         (dict(base, at=f"{day} 14:00", status="finding", figure=""), "no --figure"),
+                         (dict(base, at=f"{day} 14:00", status="landed", predicted="maybe"), "--predicted is not")):
+            try:
+                checked(bad, "Text.")
+            except Refused as err:
+                assert why in str(err), (why, str(err))
+            else:
+                raise AssertionError(f"accepted, and it should not have been: {why}")
+        checked(dict(base, at=f"{day} 14:00", status="note", predicted=None, figure=None), "A note needs neither.")
+        checked(dict(base, at=f"{day} 14:00", status="landed", role="coordinator", predicted=None, figure=None),
+                "A coordinator's landing needs neither.")
+        write(dict(base, at=f"{day} 14:10", status="finding", predicted="missed", figure="9", **{"for": "all"}),
+              "The count came out 9, not 12.\nDetail on the second line.", st)
+        told = digest(messages(st), "coordinator", f"{day} 12:30")
+        assert told[0].startswith("1 message(s) for coordinator since") and "FINDING s-w1" in told[1]
+        assert "predicted missed; figure 9" in told[1] and "Detail on the second line" not in told[1]
+        assert any(l.startswith("Missed their prediction") for l in told) and told[-1].startswith("**Spend today:**")
+        assert digest(messages(st), "coordinator", f"{day} 23:00")[0] == "0 message(s) for coordinator since " \
+            f"{day} 23:00."
+        whole = digest(messages(st), "ana")
+        assert any('answer with "Yes, run it"' in l for l in whole)
     assert parse("no header")[0] == {} and amount("$1,5") == 1.5 and amount("unknown") is None
     print("coordination_messages self-test: a message is one new file on its own branch, written without "
           "touching the checkout; a reader gets only what is theirs and later than a moment; a question is "
           "open until an answer names it; a day's spend is a sum that says what it could not read; a question "
           "with no answering words, an answer to nothing, an unknown status, a bad time or amount and a "
           "worker's report over its length are each refused, every reason at once; the same message twice is "
-          "one file; and two checkouts writing at once both land")
+          "one file; two checkouts writing at once both land; a worker's or reader's result without --predicted "
+          "or --figure is refused; and the digest gives one line per new message from its header, the misses "
+          "named, and the day's spend")
     return 0
 
 
@@ -301,6 +382,9 @@ def main(argv=None):
     for flag in ("from", "role", "for", "task", "status", "spent", "slowed-by"):
         w.add_argument(f"--{flag}", required=True, dest=flag.replace("-", "_") + ("_" if flag in ("from", "for") else ""))
     w.add_argument("--answer-with")
+    w.add_argument("--predicted", choices=PREDICTED,
+                   help="a worker's or reader's result: held or missed against its task's prediction, or none")
+    w.add_argument("--figure", help='a worker\'s or reader\'s result: the one number it produced, or "none"')
     w.add_argument("--answers")
     w.add_argument("--at", help='the time, "YYYY-MM-DD HH:MM" in the repository\'s zone; now when not given')
     w.add_argument("--body-file", required=True, help='the body\'s file, or "-" for standard input')
@@ -311,13 +395,17 @@ def main(argv=None):
     n.add_argument("--full", action="store_true")
     o = sub.add_parser("open", help="the questions no answer names yet")
     o.add_argument("--for", dest="for_")
+    d = sub.add_parser("digest", help="one line per message since a moment, from the headers: the coordinator's "
+                                      "read at each wake")
+    d.add_argument("--for", dest="for_", default="coordinator")
+    d.add_argument("--since")
     s = sub.add_parser("spend", help="what a day's messages say they spent")
     s.add_argument("--day")
     args = parser.parse_args(argv)
     if args.self_test:
         return self_test()
     if not args.command:
-        parser.error("say write, new, open or spend, or --self-test")
+        parser.error("say write, new, open, digest or spend, or --self-test")
     st = store(str(ROOT), args.remote, args.branch)
     import precedent_time
     try:
@@ -326,14 +414,18 @@ def main(argv=None):
                 encoding="utf-8")
             fields = {"at": args.at or precedent_time.stamp(ROOT)[:16], "from": args.from_, "role": args.role,
                       "for": args.for_, "task": args.task, "status": args.status, "spent": args.spent,
-                      "slowed_by": args.slowed_by, "answer_with": args.answer_with, "answers": args.answers}
+                      "slowed_by": args.slowed_by, "answer_with": args.answer_with, "answers": args.answers,
+                      "predicted": args.predicted, "figure": args.figure}
             print(write(fields, body, st, args.most_words))
             return 0
         if args.command == "spend":
             print(spend_line(messages(st), args.day or precedent_time.stamp(ROOT)[:10]))
             return 0
-        if args.since and not MOMENT.match(args.since):
+        if getattr(args, "since", None) and not MOMENT.match(args.since):
             parser.error('--since is "YYYY-MM-DD HH:MM"')
+        if args.command == "digest":
+            print("\n".join(digest(messages(st), args.for_, args.since)))
+            return 0
         found = messages(st, since=getattr(args, "since", None))
         found = open_questions(found, args.for_) if args.command == "open" else [m for m in found
                                                                                if is_for(m, args.for_)]

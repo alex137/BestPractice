@@ -469,6 +469,16 @@ the list's upkeep: a closed line still leaves the section, as above, and
 the count on the page says how many have not.
 
 **A report, a question and an answer can each be one file.**
+**The coordinator reads reports as one digest per wake, not one turn per
+report:** `coordination_messages.py digest --for coordinator --since
+MOMENT` prints one line per new message from its header, and only a
+blocked report or a finding is sent to wake it between wakes (2026-12-07:
+in one project each relayed report cost a coordinator seat a turn's
+wrapping, and seats wore out within an hour). A worker's or reader's
+result carries `--predicted` and `--figure`, so the line says whether it
+held. Several readers run at once, and where the landing queue is used
+`tools/land_next.py --batch N` lands branches that share no file together,
+checked once.
 `python3 tools/coordination_messages.py write` puts one message on a
 branch of its own, `coordination-messages`, as a new file that nothing
 edits afterwards, so the sessions of several people write at once without
