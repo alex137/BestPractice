@@ -9050,7 +9050,7 @@ def _workflow_file_outside_vendoring(ctx):
 
     findings = []
     for rel in untracked:
-        if rel in exempt:
+        if rel in exempt or pve._person_approved_workflow(ctx.root, rel, _approval_problem):
             continue
         findings.append(Finding(
             rel,

@@ -1719,3 +1719,5 @@ checkout** — [CLOUD_SETUP.md](documentation/CLOUD_SETUP.md) is the fast path f
 that case, including its optional but recommended setup-script step for a
 session opened above several repositories; `PER_MACHINE_SETUP.md` is the
 complete reference underneath it.
+
+A report series that changes title or format can record its history under `report_predecessors` in the project configuration. Map the new report path to its existing predecessor in the same directory. The filename check verifies that the predecessor exists.
