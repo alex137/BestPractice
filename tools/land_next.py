@@ -56,7 +56,10 @@ history. It refuses to start unless the checkout is clean and the local
 trunk holds nothing origin lacks, so the reset can only ever discard the
 script's own merge.
 
-BATCHES. `--batch N` (or "batch" in the lander block) lands up to N queued
+BATCHES. `--batch N` (or "batch" in the lander block) is refused where
+precedent.json declares no "lander" block: a repository that lands through
+a script of its own declares that script's full check as a gate, so the
+batch passes it. Then it lands up to N queued
 branches together when they share no file, generated lists left out of that
 test: each queued commit is merged as queued, one merge each, onto one trunk
 tip; the gates and the push check run once; one push. A batch that fails
@@ -126,7 +129,11 @@ def lander_config(root):
                      on; a conflict confined to them is rebuilt, not failed
       batch          how many queued branches that share no file may land
                      together, checked once (default 1: one at a time);
-                     --batch N on the command line overrides it
+                     --batch N on the command line overrides it. Refused
+                     where no lander block is declared: a repository that
+                     lands through a script of its own declares that
+                     script's full check as a gate first, so the batch
+                     passes it once on the combined result
     """
     import json
     try:
@@ -141,6 +148,7 @@ def lander_config(root):
         "ledgers": tuple(cfg.get("ledgers", [])),
         "rebuilt": {k: list(v) for k, v in cfg.get("rebuilt", {}).items()},
         "batch": int(cfg.get("batch", 1) or 1),
+        "declared": bool(cfg),
     }
 
 
@@ -765,9 +773,19 @@ def land_batch(repo, store, recs, gates, push_check, sync_cmd=SYNC_VIEWS):
 
 def land_queue_run(repo=ROOT, once=False, vendor=False, gates=GATES, push_check=PUSH_CHECK,
                    bestpractice=BESTPRACTICE, store=None, vendor_cmd=None, in_place=True,
-                   sync_cmd=SYNC_VIEWS, batch=1):
+                   sync_cmd=SYNC_VIEWS, batch=1, declared=None):
     """`in_place=False` lands from a worktree of `repo` (see landing_worktree). `batch` above 1 lands up to
-    that many disjoint branches together (see land_batch)."""
+    that many disjoint branches together (see land_batch), and only where precedent.json declares a lander
+    block (`declared`; read from the repository when not given)."""
+    if declared is None:
+        declared = lander_config(pathlib.Path(repo))["declared"]
+    if batch > 1 and not declared:
+        print('REFUSED: --batch needs a "lander" block in precedent.json. A repository that lands through a '
+              "script of its own declares that script's full check as a gate there, so a batch passes it once "
+              'on the combined result, each word of the command its own string: {"lander": {"gates": [["full '
+              'check", "bash", "<your landing script>", "<its flag to run the full check without pushing>"]], '
+              '"batch": 4}}. Nothing was landed.')
+        return 2
     if not in_place:
         try:
             with landing_worktree(repo) as wt:
@@ -1016,6 +1034,16 @@ def self_check():
             g("add", "-A"); g("commit", "-qm", b); g("push", "-q", "origin", b)
             land_queue.request(store, b, repo=work)
         g("fetch", "-q", "origin", "master")
+        # No lander block: a batch is refused before anything moves, because the repository's own landing
+        # checks would not be among its gates.
+        queue("feat/b0", "b0.txt", "zero\n")
+        g("checkout", "-q", "-B", "someone-working", "origin/master")
+        ok &= land_queue_run(work, gates=stub, push_check=["true"], bestpractice=None, store=store,
+                             in_place=False, sync_cmd=None, batch=4, declared=False) == 2
+        ok &= {e["branch"]: e["status"] for e in land_queue.entries(store)}["feat/b0"] == "queued"
+        ok &= land_queue_run(work, gates=stub, push_check=["true"], bestpractice=None, store=store,
+                             in_place=False, sync_cmd=None) == 0      # one at a time, as before
+        g("fetch", "-q", "origin", "master")
         queue("feat/b1", "b1.txt", "one\n"); queue("feat/b2", "b2.txt", "two\n")
         queue("feat/b3", "b1.txt", "three\n")
         g("checkout", "-q", "-B", "someone-working", "origin/master")
@@ -1023,7 +1051,7 @@ def self_check():
         ok &= [r["branch"] for r in pick_batch(work, queued, 4)] == ["feat/b1", "feat/b2"]
         ok &= [r["branch"] for r in pick_batch(work, queued, 1)] == ["feat/b1"]
         rc = land_queue_run(work, gates=stub, push_check=["true"], bestpractice=None,
-                            store=store, in_place=False, sync_cmd=None, batch=4)
+                            store=store, in_place=False, sync_cmd=None, batch=4, declared=True)
         g("fetch", "-q", "origin", "master")
         subjects = g("log", "-6", "--format=%s", "origin/master").stdout
         status = {e["branch"]: e["status"] for e in land_queue.entries(store)}
@@ -1036,7 +1064,7 @@ def self_check():
         queue("feat/b4", "b4.txt", "four\n"); queue("feat/b5", "bad.txt", "red\n")
         g("checkout", "-q", "-B", "someone-working", "origin/master")
         rc = land_queue_run(work, gates=stub, push_check=["true"], bestpractice=None,
-                            store=store, in_place=False, sync_cmd=None, batch=4)
+                            store=store, in_place=False, sync_cmd=None, batch=4, declared=True)
         g("fetch", "-q", "origin", "master")
         status = {e["branch"]: e["status"] for e in land_queue.entries(store)}
         ok &= rc == 1 and status["feat/b4"] == "landed" and status["feat/b5"] == "failed"
@@ -1056,7 +1084,7 @@ def self_check():
         cfg = lander_config(td)
         ok &= cfg["trunk"] == "master" and cfg["gates"] == (("audit", ["python3", "a.py"]),)
         ok &= cfg["ledgers"] == ("l.jsonl",) and cfg["shared_caches"] == (".cache",)
-        ok &= cfg["rebuilt"] == {"todo/TODO.md": ["python3", "b.py"]}
+        ok &= cfg["rebuilt"] == {"todo/TODO.md": ["python3", "b.py"]} and cfg["declared"]
         (td / "precedent.json").write_text('{"lander": {"trunk": "trunk"}}\n')
         ok &= lander_config(td)["trunk"] == "trunk"
         # The landing branch decides, as --land reads it (2026-10-10: a
@@ -1077,7 +1105,7 @@ def self_check():
         ok &= lander_config(td)["trunk"] == "elsewhere"
         (td / "precedent.json").unlink()
         ok &= lander_config(td) == {"trunk": "main", "gates": (), "shared_caches": (".cache",),
-                                    "ledgers": (), "rebuilt": {}, "batch": 1}
+                                    "ledgers": (), "rebuilt": {}, "batch": 1, "declared": False}
     # A shared-set clone beside the repository is fast-forwarded before a
     # landing; one with local changes is left alone (2026-10-13).
     with tempfile.TemporaryDirectory() as d:

@@ -446,9 +446,7 @@ check (`--check-page`) that fails when a line waiting on the person is
 missing from "Waiting on your answer" or lacks its answering words, or when
 an answered one is still there, and warns on an ask with no words. The
 thread reads those lines before publishing and never tells the person
-something is on the page that it has not seen there (2026-12: a reader that
-stopped at "Ready to archive" kept five live asks off a page published
-hourly for four days). It uses no
+something is on the page that it has not seen there. It uses no
 outside library, no script and no network, runs its text through the shared
 typography ([curly-quotes](curly-quotes.md)), and is not committed. The
 conversation thread publishes it as a private artifact, records the address
@@ -468,17 +466,16 @@ reading shortens a new seat's first read. This is the page's guard, not
 the list's upkeep: a closed line still leaves the section, as above, and
 the count on the page says how many have not.
 
-**A report, a question and an answer can each be one file.**
 **The coordinator reads reports as one digest per wake, not one turn per
 report:** `coordination_messages.py digest --for coordinator --since
 MOMENT` prints one line per new message from its header, and only a
-blocked report or a finding is sent to wake it between wakes (2026-12-07:
-in one project each relayed report cost a coordinator seat a turn's
-wrapping, and seats wore out within an hour). A worker's or reader's
-result carries `--predicted` and `--figure`, so the line says whether it
-held. Several readers run at once, and where the landing queue is used
-`tools/land_next.py --batch N` lands branches that share no file together,
-checked once.
+blocked report or a finding is sent to wake it between wakes. A worker's
+or reader's result carries `--predicted` and `--figure`, so the line says
+whether it held. Several readers run at once, and where the landing queue
+is used `tools/land_next.py --batch N` lands branches that share no file
+together, checked once.
+
+**A report, a question and an answer can each be one file.**
 `python3 tools/coordination_messages.py write` puts one message on a
 branch of its own, `coordination-messages`, as a new file that nothing
 edits afterwards, so the sessions of several people write at once without
@@ -1166,6 +1163,17 @@ long run or a rented machine costs money the person has not seen yet, and a
 paraphrase of "yes" drifts toward whatever the paraphraser was hoping for.
 
 ## Story
+
+**The page that missed five asks, and the coordinator worn out by its mail
+(2026-12-07).** In one project the page builder read the open-asks list only
+down to its "Ready to archive" line; five live asks appended below it never
+reached a page published every hour for four days, while one stale ask
+stayed on it. The page check and the whole-section reader came from that.
+The same day the project reported its coordinator seats wearing out within
+about an hour, each relayed report costing a turn's wrapping and closing
+check, and finished branches waiting overnight behind one reader. The
+person said "build all three", and the digest, parallel readers and the
+batched landing queue followed.
 It was worked out in a private project, where the coordinator changed hands
 many times and each of the rules above was written after its absence cost
 something.
