@@ -41,6 +41,15 @@ names only the content lets a renderer change pass a branch's check and
 fail the full one on the way to `main`, where nothing about the change
 looks related.
 
+**For a frozen historical input, record its digest at import.** A rebuilt
+index can match its source even after someone edits the archived source
+and rebuilds both. Compare the original bytes with the recorded digest
+before regenerating or checking the index. Exercise both paths with a
+modified copy and check that each stops before writing any output.
+A deliberate new edition can retain its own file and digest alongside
+the original. This check establishes the identity of the archived bytes.
+The claims in those bytes still need their own evidence.
+
 ## Why
 A content-derived build code makes an artifact's identity **a property of its content rather than of when it was built**, which is the only version of the question that survives two builds minutes apart. A timestamp or a commit hash answers "which run produced this"; neither answers "is this the same thing that shipped".
 
