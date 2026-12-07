@@ -461,7 +461,7 @@ Two constraints from the plan's phase-3 row governed every decision:
 | `## Rule` share of the catalogue | 44% | 40% | **28%** |
 | Practices with `## Rule` over 150 words | 16 | 20 | **8** |
 | Resident block, generated | — | ≈621 tokens | **≈312 tokens** |
-| Words in `## Detail` | — | — | **8,872** |
+| Words in `## Detail` | — | — | **8,962** |
 
 31 of the original 52 practices carry a Detail.
 <!--/gen:phase3-->
