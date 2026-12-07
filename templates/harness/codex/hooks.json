@@ -14,15 +14,15 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "^(Bash|exec_command|functions\\.exec_command)$",
         "hooks": [
           {
             "type": "command",
-            "command": "r=\"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\"; CLAUDE_PROJECT_DIR=\"$r\" bash \"$r/.claude/hooks/doc-lint-gate.sh\""
+            "command": "r=\"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\"; jq -c 'if (.tool_input | type) == \"object\" then .tool_input.command //= .tool_input.cmd else . end' | CLAUDE_PROJECT_DIR=\"$r\" bash \"$r/.claude/hooks/doc-lint-gate.sh\""
           },
           {
             "type": "command",
-            "command": "r=\"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\"; CLAUDE_PROJECT_DIR=\"$r\" bash \"$r/.claude/hooks/push-check-gate.sh\"",
+            "command": "r=\"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\"; jq -c 'if (.tool_input | type) == \"object\" then .tool_input.command //= .tool_input.cmd else . end' | CLAUDE_PROJECT_DIR=\"$r\" bash \"$r/.claude/hooks/push-check-gate.sh\"",
             "timeout": 900
           }
         ]

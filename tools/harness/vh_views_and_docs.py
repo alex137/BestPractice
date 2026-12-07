@@ -4595,6 +4595,13 @@ def check_codex_hooks_template_runs_the_claude_gates():
                       'template\'s doc-lint command denies the commit',
                       r.returncode == 0 and decision == 'deny',
                       f'rc={r.returncode} out={failure_detail(r.stdout, 300)} err={failure_detail(r.stderr, 300)}'))
+        matcher = data['hooks']['PreToolUse'][0]['matcher']
+        for name in ('exec_command', 'functions.exec_command'):
+            raw = dict(json.loads(payload), tool_name=name, tool_input={'cmd': 'git commit -m x'})
+            result = _sh(lint_cmd, json.dumps(raw))
+            decision = json.loads(result.stdout or '{}').get('hookSpecificOutput', {}).get('permissionDecision')
+            cases.append((f'{name} matches and denies the same planted bad commit',
+                          bool(re.fullmatch(matcher, name)) and decision == 'deny', result.stderr))
         naive = _sh('bash .claude/hooks/doc-lint-gate.sh', payload)
         cases.append(('PLANTED: the naive relative command, from the same '
                       'subdirectory, never reaches the gate',

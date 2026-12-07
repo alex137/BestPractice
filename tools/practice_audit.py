@@ -782,7 +782,13 @@ def audit(update=False, only=None, entries=None):
         # not a dependent repo and has nothing to export from. A permanently
         # red gate stops being read, and then it is absent when a real
         # dependent repo drops its manifest.
-        if not (ROOT / 'process').is_dir():
+        process = ROOT / 'process'
+        if (not only and (ROOT / 'tools/ENGINE_MANIFEST.json').is_file()
+                and (ROOT / 'precedent/universal/practices').is_dir()
+                and process.is_dir() and {p.name for p in process.iterdir()} == {'practice_hooks.json'}):
+            print('practice_audit NOT APPLICABLE: loader install with only its generated hook registry in process/.')
+            return 0
+        if not process.is_dir() and not only:
             print("practice_audit NOT APPLICABLE: this repo vendors no practice "
                   "layer (no process/ directory), so there is no export loop to "
                   "audit. This is the expected state in Precedent itself and in "
