@@ -53,6 +53,10 @@ copied into place.
 - **Your task has an hour ceiling and a spend ceiling.** You cannot see your
   own spend. The coordinator reads it and, if you are past the figure,
   interrupts with "commit what you have and report". Then do exactly that.
+  **Never stop at a ceiling by your own count** of tokens or cost: the
+  figure that counts is the account's for your session, which only the
+  coordinator reads. A worker that stopped by its own count was under half
+  its ceiling by the account's.
 - **A long run is one background command whose output goes to a file.** Read
   results through a short summary; do not print logs into your context. Wait
   for the run or its next saved unit in one long command, and look for

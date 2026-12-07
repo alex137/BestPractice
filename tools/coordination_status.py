@@ -83,6 +83,23 @@ from git, so that a link to a file in the repository leads somewhere when the pa
 notes the page it wrote with tools/artifact_publish_gate.py, which is what lets the publish check pass a
 page no document stands behind. The page is published unedited, within the hour.
 
+"Waiting on your answer" is every line of section 8 that waits on the person, wherever in the section it
+sits: an ask written below the "Ready to archive" line, or under a subheading, is read and shown and named
+as misplaced (coordination_open_check.open_entries). A line that waits on the person and carries no
+"answer with" words is shown there too, flagged, never folded away. A question the record shows answered
+(a later line about the same mark or branch that says so, a landing that names it, the person's decision
+that says it answers it) is taken off. Then --page runs the page check below on what it wrote, prints its
+lines, and exits 1 when it fails; the page is written either way, and a failed check means it is not
+published and the person is not pointed at it.
+
+    python3 tools/coordination_status.py --check-page OUT.html
+
+--check-page sets a built page against the handover file, reading the page as text: every line of section 8
+that waits on the person must be under "Waiting on your answer" with its answering words, and no line the
+record shows settled may be. It fails (exit 1) on either, naming the lines; it warns, loudly and naming
+them, on a line with no answering words and on an ask below "Ready to archive". 2026-12: a project's page
+showed one stale ask for four days while five live ones, each blocking a run, sat below that line unread.
+
     python3 tools/coordination_status.py --self-test
 """
 import argparse
@@ -324,6 +341,62 @@ def from_messages(found, reader, since):
     return asked, news
 
 
+NO_WORDS = "No answering words are recorded for this one; ask for them."
+WAITS_BLOCK = re.compile(r"<h2>Waiting on your answer\b.*?</section>", re.S)
+TAG = re.compile(r"<[^>]+>")
+QUOTES = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-",
+                        "\u2014": "-", "\u00a0": " "})
+
+
+def flat(markup):
+    """Text a reader sees, from page HTML: tags out, entities read, curly quotes straightened, spaces run
+    together, so a line can be looked for on the built page whatever typography did to it."""
+    return " ".join(html.unescape(TAG.sub(" ", markup)).translate(QUOTES).split())
+
+
+def page_check(text, page, base=None):
+    """(failures, warnings) from setting the built `page` against the handover file it was built from.
+
+    Fails: a line of section 8 that waits on the person and is not under "Waiting on your answer", or is
+    there without its answering words; a line the record shows settled that is still there. Warns: a line
+    waiting with no answering words (it is shown, flagged, and the person cannot answer it in their own
+    words yet); an ask below "Ready to archive" (it is shown, and belongs above that line). Reads the page
+    as text, independently of how page_body() decided what goes where (practice: coordinator-setup)."""
+    found = WAITS_BLOCK.search(page)
+    shown = flat(found.group()) if found else ""
+    fails, warns = [], []
+    for _entry, now, kind, words, stray in check.stands(text):
+        seen = flat(inline(now, base))[:80]
+        short = (now[:90] + "...") if len(now) > 90 else now
+        if kind in ("asks", "unworded"):
+            if seen not in shown:
+                fails.append(f'waits on the person and is not under "Waiting on your answer": {short}')
+            elif kind == "asks" and "Answer with: " + flat(html.escape(words)) not in shown:
+                fails.append(f'is on the page without its answering words "{words}": {short}')
+            if kind == "unworded":
+                warns.append(f"waits on the person with NO answering words in its line; add them: {short}")
+            if stray:
+                warns.append(f'sits below "Ready to archive", where no ask belongs; move it up: {short}')
+        elif kind == "closed" and seen and seen in shown:
+            fails.append(f'the record shows it settled, and it is still under "Waiting on your answer": {short}')
+    if not found:
+        fails.append('the page has no "Waiting on your answer" part at all')
+    return fails, warns
+
+
+def check_lines(fails, warns, page_name):
+    """The lines the thread reads before it publishes, and the exit they add: 1 on any failure."""
+    out = [f"PAGE CHECK FAILED: {line}" for line in fails] + [f"PAGE CHECK WARNING: {line}" for line in warns]
+    if not fails:
+        out.append(f"page check: every line of section 8 that waits on the person is under \"Waiting on your "
+                   f"answer\" on {page_name}, each with the answering words its line carries, and no settled one is there"
+                   + (f"; {len(warns)} warning(s) above, read them before publishing" if warns else ""))
+    else:
+        out.append(f"page check: {len(fails)} failure(s); do not publish {page_name} or point the person at it "
+                   "for anything until the file is mended and the page rebuilt")
+    return out, 1 if fails else 0
+
+
 def page_body(text, repository, base=None, found=None, reader=None):
     """The page's content, with no clock in it, so the same handover file always builds the same body."""
     plain, inline = globals()["inline"], (lambda t: plain(t, base))
@@ -332,10 +405,11 @@ def page_body(text, repository, base=None, found=None, reader=None):
     news = None
     if found is not None:
         waits, news = from_messages(found, reader, since)
-    for item, _since, _link, _answer in check.waiting_rows(text):
-        now, kind, answer = check.standing(item)
+    for _entry, now, kind, answer, _stray in check.stands(text):
         if kind == "asks":
             waits.append(f'{inline(now)}<div class=a>Answer with: <q>{html.escape(answer)}</q></div>')
+        elif kind == "unworded":                           # waits on the person with no words: shown, flagged
+            waits.append(f"{inline(now)}<div class=a>{NO_WORDS}</div>")
         else:
             (closed if kind == "closed" else unasked).append(inline(now))
     shut = (f"<p class=q>{len(closed)} more line(s) on the coordinator's list say answered, landed, overtaken or "
@@ -489,16 +563,16 @@ def brief(text, role, days=RECENT_DAYS):
         state = (check.section(text, check.STATE_HEADING) or "").strip()
         part("Current state (section 7)", [state] if state and not check.PLACEHOLDER.fullmatch(state) else [])
     try:
-        waits = check.waiting_rows(text)
+        stands = [row[1:4] for row in check.stands(text)]
     except LookupError:
-        waits = None
-    stands = [check.standing(w[0]) for w in waits or []]
-    shut = sum(1 for _now, kind, _words in stands if kind == "closed")
+        stands = None
+    shut = sum(1 for _now, kind, _words in stands or [] if kind == "closed")
     part("Open for the person (section 8)",
          newest(["- " + now + (f' Answer with "{words}".' if words and words not in now else "")
-                 for now, kind, words in stands if kind != "closed"], NEWEST["open"],
+                 + (" (NO answering words recorded: ask for them.)" if kind == "unworded" else "")
+                 for now, kind, words in stands or [] if kind != "closed"], NEWEST["open"],
                 "all of them, with since and answering words: `python3 tools/coordination_open_check.py --waiting`"),
-         "the file has no section 8: say so, and ask for a session to mend it" if waits is None
+         "the file has no section 8: say so, and ask for a session to mend it" if stands is None
          else "nothing waits on the person")
     if shut:
         out.append(f"({shut} more line(s) there say answered, landed, overtaken or done and are not shown: "
@@ -626,6 +700,32 @@ def self_test():
     assert "1 more line(s) there say answered" in brief(grown, "thread") and "LANDED at 10:00" not in brief(
         grown, "thread")
     assert "<details>" not in page                         # nothing folded when every line asks
+    assert page_check(text, page) == ([], [])              # every ask on the page with its words
+    asks = "".join(f'- R{i}: run {i} waits on her yes, since {day}; answer with "run {i}"\n' for i in range(3, 8))
+    stale = text.replace("## 9. Working", "**Ready to archive, on the person's word.** Done ones.\n\n"
+                         "- an old thread: finished; not the arrangement's\n" + asks + "## 9. Working")
+    shown = build_page(stale, "a-repository", "then")[0]
+    assert all(f"run {i}" in shown for i in range(3, 8)) and "an old thread" not in shown
+    assert "Waiting on your answer <span class=n>6<" in shown and page_check(stale, shown)[0] == []
+    assert len(page_check(stale, shown)[1]) == 5           # each named as sitting below the archive line
+    cut = stale.split("**Ready to archive")[0] + "## 9. Working Calls, Open to Overruling\n"
+    before = build_page(cut, "a-repository", "then")[0]    # what the page showed while the reader stopped there
+    failed = page_check(stale, before)[0]
+    assert len(failed) == 5 and all("is not under" in f for f in failed) and "run 7" in failed[-1]
+    bare = page.replace("<q>the first</q>", "<q>something else</q>")   # an ask shown without its words
+    assert "without its answering words" in page_check(text, bare)[0][0]
+    wordless = text.replace('- R2: which of two, since', '- R9: the rented machine waits on her\n- R2: which of two, since')
+    told = build_page(wordless, "a-repository", "then")[0]
+    assert "the rented machine" in told.split("Open, with no answer")[0] and NO_WORDS in told
+    fails, warns = page_check(wordless, told)
+    assert fails == [] and "NO answering words" in warns[0]
+    settled = text.replace("## 9. Working", f"- R2: ANSWERED the first, {day}\n## 9. Working")
+    assert "Answer with:" not in build_page(settled, "a-repository", "then")[0]
+    assert "settled" in page_check(settled, page)[0][0]    # an answered ask left on the page is a failure
+    lines, bad = check_lines(*page_check(stale, before), "p.html")
+    assert bad == 1 and lines[0].startswith("PAGE CHECK FAILED") and "do not publish" in lines[-1]
+    lines, bad = check_lines(*page_check(wordless, told), "p.html")
+    assert bad == 0 and lines[0].startswith("PAGE CHECK WARNING") and "read them before publishing" in lines[-1]
     notes = [{"id": "q1", "status": "question", "for": "ana", "from": "s-w", "task": "count", "at": day + " 22:00",
               "body": "Run the second count?", "answer_with": "Yes, run it"},
              {"id": "q2", "status": "question", "for": "ben", "from": "s-w", "task": "count", "at": day + " 22:01",
@@ -699,6 +799,7 @@ def self_test():
           "come largest first with their overruling words, and a call with no time is counted, never shown as new; "
           "a rule recorded as a paraphrase is in no digest and on the page once, with its confirming words; a "
           "first turn past its declared figure is said to be too much, and a size of 0 is unread; the page shows what waits, "
+          "every ask in section 8 wherever it sits, an answered one off the waiting list and one with no words flagged, and the page check fails a page missing an ask, its words, or showing a settled one; "
           "what landed since and what runs, carries no script, and its build code moves with its content "
           "and not with the clock; the first read gives each seat its parts, the person's recent rules in "
           "their words and older ones by label, limits as values, and a full section on request")
@@ -717,6 +818,9 @@ def main(argv=None):
     parser.add_argument("--away", action="store_true", help="the working calls made since the person last wrote")
     parser.add_argument("--since", help='with --away: a moment other than the file\'s, as "YYYY-MM-DD HH:MM"')
     parser.add_argument("--page", metavar="OUT", help="write the one page of what needs the person to OUT")
+    parser.add_argument("--check-page", metavar="PAGE",
+                        help="set a built page against the handover file: every ask that waits on the person "
+                             "is on it with its answering words, and nothing settled is")
     parser.add_argument("--messages", action="store_true",
                         help="with --page: also read the messages branch, for the open questions and the news")
     parser.add_argument("--for", dest="reader", metavar="NAME",
@@ -818,8 +922,27 @@ def main(argv=None):
         print(f"wrote {out}: {len(page.encode('utf-8')):,} bytes, build {code}; "
               + ("changed since the page that was there, so the reply opens with its link"
                  if changed else "nothing on it changed, so the reply does not lead with it"))
-    if args.size is None and args.own_size is None and args.quiet is None and not args.away and not args.page:
-        parser.error("say one of --size, --own-size, --quiet, --away, --page, --brief or --section")
+        lines, bad = check_lines(*page_check(text, page, base), out.name)
+        print("\n".join(lines))
+        worst = max(worst, bad)
+    if args.check_page:
+        try:
+            page = pathlib.Path(args.check_page).read_text(encoding="utf-8")
+            try:
+                base = web_base(check.git("remote", "get-url", "origin"),
+                                check.git("rev-parse", "--abbrev-ref", "HEAD").strip())
+            except (RuntimeError, OSError):
+                base = None
+            lines, bad = check_lines(*page_check(text, page, base), args.check_page)
+        except (OSError, LookupError) as err:
+            print(f"coordination_status: could not check the page, so nothing is confirmed: "
+                  f"{getattr(err, 'strerror', None) or err}", file=sys.stderr)
+            return 2
+        print("\n".join(lines))
+        worst = max(worst, bad)
+    if args.size is None and args.own_size is None and args.quiet is None and not args.away and not args.page \
+            and not args.check_page:
+        parser.error("say one of --size, --own-size, --quiet, --away, --page, --check-page, --brief or --section")
     return worst
 
 

@@ -72,7 +72,9 @@ fail. A working call with no "overrule with" words is named and does not fail ei
 
 --waiting is the read behind "What's waiting for me?" (practice: administrator-requests). It prints the lines
 under "Open for the Person" of THIS repository's handover file as one table (item, since, link, the words
-that answer it). It reads this repository and no other, and takes no directory: nothing crosses from one
+that answer it): every line of the section wherever it sits, an ask below "Ready to archive" or under a
+subheading included, and only the archive entries left out. The bare check refuses such a misplaced ask, and
+a line that waits on the person without "answer with" words in the same line, naming each. It reads this repository and no other, and takes no directory: nothing crosses from one
 repository's list into another's. Exit 0; 2 when the file or the section could not be read.
 
     python3 tools/coordination_open_check.py --landed BRANCH [BRANCH ...]
@@ -138,7 +140,7 @@ def section(text, heading):
 
 def unrecorded(branches, text):
     """Branches named in neither the open section nor the running section. Raises when no open section."""
-    open_part = section(text, OPEN_HEADING)
+    open_part = open_section(text)
     if open_part is None:
         raise LookupError('no "Open for the Person" section')
     known = open_part + "\n" + (section(text, RUNNING_HEADING) or "")
@@ -154,7 +156,7 @@ def unasked(text):
     reports = section(text, REPORTS_HEADING)
     if reports is None:
         return None
-    open_part = section(text, OPEN_HEADING) or ""
+    open_part = open_section(text) or ""
     out = []
     for line in reports.splitlines():
         if not line.lstrip().startswith("|") or PLACEHOLDER.search(line):
@@ -343,13 +345,69 @@ def unconfirmable(text):
     return sum(1 for entry in entries(section(text, CONFIRM_HEADING)) if not CONFIRM.search(entry))
 
 
+def open_section(text):
+    """Section 8, "Open for the Person", whole: down to the next heading of its own level or higher, so a
+    subheading inside it does not cut it short. None when absent. Every reader of section 8 reads this."""
+    lines, out, level = text.splitlines(), [], None
+    for line in lines:
+        if level is None:
+            if OPEN_HEADING.match(line):
+                level = len(line) - len(line.lstrip("#"))
+            continue
+        heading = HEADING.match(line)
+        if heading and len(line) - len(line.lstrip("#")) <= level:
+            break
+        out.append(line)
+    return "\n".join(out) if level is not None else None
+
+
+ARCHIVE = re.compile(r"\*\*Ready to archive", re.I)
+# A line below "Ready to archive" is read as an ask put there by mistake when it carries what only an ask
+# carries: answering words, a report mark at its head, or words saying it waits on the person.
+ASK_SIGNS = re.compile(r"answer with\s*[\"\u201c]|^\W*R\d+\b|\bwait(?:s|ing) on (?:the person|you|your|her|him|"
+                       r"them)\b|\bquestion for the person\b", re.I)
+
+
+def open_entries(text):
+    """(entry, stray) for each line of section 8, wherever it sits; stray is True for an ask found below the
+    "Ready to archive" line, where nothing that waits on the person belongs. A line there that reads as an
+    archive entry is left out. Raises LookupError when the file has no section 8.
+
+    2026-12: a project's page read section 8 only down to "Ready to archive"; five asks appended below it
+    never reached the page for four days, while the page was published hourly and said to carry them."""
+    part = open_section(text)
+    if part is None:
+        raise LookupError('no "Open for the Person" section')
+    out, below = [], False
+    for entry in re.split(r"\n(?=- |\*\*Ready to archive)", part):
+        if ARCHIVE.match(entry.lstrip()):
+            below = True
+            continue
+        if not entry.startswith("- ") or PLACEHOLDER.search(entry):
+            continue
+        entry = " ".join(entry[2:].split())
+        if below and not ASK_SIGNS.search(EARLIER.split(entry)[0]):
+            continue                                       # an archive entry: not something the person answers
+        out.append((entry, below))
+    return out
+
+
+def strays(text):
+    """The asks that sit below "Ready to archive": read, shown, and named so whoever keeps the file moves
+    them up."""
+    return [entry for entry, stray in open_entries(text) if stray]
+
+
 def counts(text):
     """(section, how many entries it holds), for the fixed sections a move carries entries into."""
-    open_part = (section(text, OPEN_HEADING) or "").split("**Ready to archive")
+    whole = open_section(text)
+    archive = ARCHIVE.split(whole or "", 1)
+    asks = open_entries(text) if whole is not None else []
     return [("The person's standing rules, quoted", len(entries(section(text, PERSON_HEADING)))),
             ("Standing rules recorded as a paraphrase, to confirm", len(entries(section(text, CONFIRM_HEADING)))),
-            ("Open for the person", len(entries(open_part[0]))),
-            ("Ready to archive", len(entries(open_part[1] if len(open_part) > 1 else ""))),
+            ("Open for the person", len(asks)),
+            ("Ready to archive", len(entries(archive[1] if len(archive) > 1 else ""))
+             - sum(1 for _entry, stray in asks if stray)),
             ("Working calls", len(entries(section(text, CALLS_HEADING)))),
             ("Workers running now", len(table_rows(section(text, RUNNING_HEADING)))),
             ("Worker reports", len(table_rows(section(text, REPORTS_HEADING)))),
@@ -358,15 +416,10 @@ def counts(text):
 
 
 def waiting_rows(text):
-    """(item, since, link, answer) for each line under Open for the Person, down to the ready-to-archive list."""
-    part = section(text, OPEN_HEADING)
-    if part is None:
-        raise LookupError('no "Open for the Person" section')
+    """(item, since, link, answer) for each line of Open for the Person that is not an archive entry,
+    wherever in the section it sits."""
     rows = []
-    for entry in re.split(r"\n(?=- )", part.split("**Ready to archive")[0]):
-        if not entry.startswith("- ") or PLACEHOLDER.search(entry):
-            continue
-        entry = " ".join(entry[2:].split())
+    for entry, _stray in open_entries(text):
         since = re.search(r"since\s+`?(\d{4}-\d{2}-\d{2})", entry)
         link = re.search(r"https?://[^\s)>`]+", entry)
         link = link and re.match(r".*?(?=[.,;:!?]*$)", link.group())      # a closing comma is not the address's
@@ -381,6 +434,22 @@ ANSWER_WITH = re.compile(r"answer with\s*[\"\u201c]([^\"\u201d]+)[\"\u201d]", re
 SAYS_CLOSED = re.compile(r"\b(?:answered|landed|overtaken|done)\b|\bnothing(?: more)? waits on\b", re.I)
 SAYS_OPEN = re.compile(r"(?<!nothing )(?<!nothing more )\bwaits on\b|\bstays with\b|\bstill (?:waits|open)\b"
                        r"|\bnot (?:yet )?(?:landed|answered)\b", re.I)
+WAITS_ON_PERSON = re.compile(r"(?<!nothing )(?<!nothing more )\bwait(?:s|ing) on (?:the person|you|your|her|him|"
+                             r"them)\b|\bquestion for the person\b|\bstays with (?:the person|you|her|him|them)\b",
+                             re.I)
+KEY_MARK = re.compile(r"^\W*(R\d+)\b")
+KEY_NAME = re.compile(r"`([^`\s]+)`")
+ANSWERS_MARK = re.compile(r"\banswer(?:s|ed)\s+(R\d+)\b", re.I)
+
+
+def key(entry):
+    """What a section 8 line is about, so two lines about one thing can be told apart from two things: its
+    report mark at its head (R5), else the first name in backticks before its first colon; None otherwise."""
+    mark = KEY_MARK.match(entry)
+    if mark:
+        return mark.group(1)
+    name = KEY_NAME.search(entry.split(":", 1)[0])
+    return name.group(1) if name else None
 
 
 def standing(entry):
@@ -404,6 +473,57 @@ def standing(entry):
         if re.search(r"\banswered\b", part, re.I) and not re.search(r"\bnot (?:yet )?answered\b", part, re.I):
             break
     return now, "open", None
+
+
+def misfiled(text):
+    """Problems with section 8 the page would otherwise carry silently: an ask below "Ready to archive", and
+    a line waiting on the person with no answering words in it. Each names the line."""
+    out = []
+    for entry, now, kind, _words, stray in stands(text):
+        short = (now[:90] + "...") if len(now) > 90 else now
+        if stray and kind != "closed":
+            out.append(f'an ask sits below "Ready to archive" in "Open for the Person"; it belongs above that '
+                       f"line: {short}")
+        if kind == "unworded":
+            out.append(f'a line waits on the person and carries no "answer with" words in the same line; add '
+                       f"them: {short}")
+    return out
+
+
+def closed_elsewhere(text):
+    """The keys (see key()) the record outside section 8 shows settled: a row of "Landed Since" naming it, or
+    an entry among the person's decisions that says it answers that mark."""
+    settled = set()
+    landed_part = section(text, LANDED_HEADING) or ""
+    settled.update(found.group(1) for found in KEY_NAME.finditer(landed_part))
+    settled.update(re.findall(r"\bR\d+\b", landed_part))
+    settled.update(m.upper() for m in ANSWERS_MARK.findall(section(text, PERSON_HEADING) or ""))
+    return settled
+
+
+def stands(text):
+    """(entry, where it stands now, kind, answering words or None, stray) for each line of section 8, read
+    against the rest of the record. Kinds: "asks" (waiting on the person, with the words that answer it);
+    "unworded" (waiting on the person with no answering words recorded: a fault in the file, shown and named,
+    never folded away); "open" (nothing asked of the person); "closed".
+
+    A line whose own text still asks is closed when a later line in section 8 about the same thing (key())
+    reads as closed, or when the record outside section 8 settles it (closed_elsewhere()). So an answer
+    recorded anywhere the file keeps answers takes the question off "Waiting on your answer"."""
+    rows = open_entries(text)
+    outside = closed_elsewhere(text)
+    read = [standing(entry) for entry, _stray in rows]
+    out = []
+    for i, ((entry, stray), (now, kind, words)) in enumerate(zip(rows, read)):
+        k = key(entry)
+        later_closed = k is not None and any(key(rows[j][0]) == k and read[j][1] == "closed"
+                                             for j in range(i + 1, len(rows)))
+        if kind != "closed" and (later_closed or (k is not None and k in outside)):
+            kind, words = "closed", None
+        if kind == "open" and WAITS_ON_PERSON.search(now):
+            kind = "unworded"
+        out.append((entry, now, kind, words, stray))
+    return out
 
 
 def waiting_report(name):
@@ -528,6 +648,34 @@ def self_test():
             "asks", "run it")                                             # landed, and still asking: shown
     assert standing('its landing was refused; not landed. Earlier: ANSWERED yes. Earlier: answer with "yes"')[1:] \
         == ("open", None)                                                 # open, the old words not offered again
+    late = ("## 8. Open for the Person\n- R1: which first, since " + day + '; answer with "the first"\n'
+            "**Ready to archive, on the person's word.** Finished sessions.\n\n"
+            "- old thread https://example.com/t9: did the count; not created by the arrangement\n"
+            "- R6: may it rent a machine?, since " + day + '; answer with "rent it"\n'
+            "- R7: waits on the person for a run that has no words\n"
+            "### Notes kept under section 8\n- R8: which file, since " + day + '; answer with "the new one"\n'
+            "## 9. Working Calls, Open to Overruling\n- not section 8\n")
+    assert [r[3] for r in waiting_rows(late)] == ["the first", "rent it", "not said", "the new one"]
+    assert strays(late) == [e for e, _ in open_entries(late)][1:]            # below the archive line, named
+    assert not any("old thread" in r[0] for r in waiting_rows(late))         # an archive entry is not an ask
+    assert "not section 8" not in open_section(late) and "R8" in open_section(late)   # a subheading is inside
+    assert dict(counts(late))["Open for the person"] == 4 and dict(counts(late))["Ready to archive"] == 1
+    kinds = [(key(e), kind) for e, _now, kind, _w, _s in stands(late)]
+    assert kinds == [("R1", "asks"), ("R6", "asks"), ("R7", "unworded"), ("R8", "asks")]
+    faults = misfiled(late)
+    assert len([f for f in faults if "below" in f]) == 3 and len([f for f in faults if "no \"answer with\"" in f]) == 1
+    settled = late.replace("### Notes kept", "- R1: ANSWERED, the first, " + day + "\n### Notes kept")
+    assert [k for k, kind in [(key(e), kd) for e, _n, kd, _w, _s in stands(settled)] if kind == "asks"] == ["R6", "R8"]
+    asked_again = late.replace("### Notes kept", "- R1: ANSWERED, " + day + '\n- R1: asked again, since ' + day
+                               + '; answer with "the second"\n### Notes kept')
+    assert [w for _e, _n, kd, w, _s in stands(asked_again) if kd == "asks"] == ["rent it", "the second",
+                                                                                 "the new one"]
+    by_landing = late + "## 12. Landed Since the Person Last Wrote\n| When | What |\n|---|---|\n| then | R6's run |\n"
+    assert "R6" not in [key(e) for e, _n, kd, _w, _s in stands(by_landing) if kd == "asks"]
+    by_word = ('## 5. Standing Rules From the Person\n- **Rent it (the person, ' + day + ':** "rent it"**).** '
+               "Answers R6.\n" + late)
+    assert "R6" not in [key(e) for e, _n, kd, _w, _s in stands(by_word) if kd == "asks"]
+    assert key("`claude/x`: lands on a yes") == "claude/x" and key("plain words: no key") is None
     assert standing("unlanded branch `b`: waits on a yes")[1] == "open"
     limits = "## 4. Limits\n| Limit | Value |\n|---|---|\n| Current state is at most | 12 words |\n"
     assert declared(limits, r"current state") == 12 and declared(text, r"current state", 120) == 120
@@ -584,7 +732,7 @@ def self_test():
           "are each caught, and a call with no overruling words is counted; a report's question with no line, a report with no question "
           "line, an empty one and an unquoted or undated entry in the person's list, or among the "
           "conversation thread's instructions, are each caught; "
-          "recorded branches pass; a stranded one, a wrong-section one, "
+          "an ask below 'Ready to archive' or under a subheading of section 8 is read and named, an archive entry is not, a line waiting with no answering words is named, and an ask settled by a later line, a landing or the person's word leaves the waiting list while one asked again stays; recorded branches pass; a stranded one, a wrong-section one, "
           "a prefix and a missing section are each caught; the four --landed verdicts read as written")
     return 0
 
@@ -637,7 +785,7 @@ def main(argv=None):
         rules, rules_declared = worker_rules(text)
         questions = unasked(text)
         state = overgrown(text)
-        other = ((questions or []) + unquoted(text) + (state or [])
+        other = ((questions or []) + misfiled(text) + unquoted(text) + (state or [])
                  + unquoted(text, INSTRUCTIONS_HEADING, "the conversation thread's instructions")
                  + ([seat] if seat else [])
                  + ([silent] if silent else [])
