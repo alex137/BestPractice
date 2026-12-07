@@ -268,6 +268,17 @@ still asked.
 - `<question, or unlanded branch>`: `<report mark, session or branch, with the thread's link>`, since `<date>`; answer with "`<the words that answer it>`"; `<what an answer changes>`
 - `<a question since answered or overtaken>`: `<thread's link>`; overtaken by `<what>`, `<date>`
 
+### Documents Wanted
+
+A document the work needs and could not fetch itself goes here, one row
+each, after a plain download and a page reader were both tried and the
+row says what refused ([fetch-by-hand](../../practices/fetch-by-hand.md)).
+The page shows this table with a link each and an "open all" button.
+
+| Document | Why | Needed | Link |
+|---|---|---|---|
+| `<name>` | `<what it settles; what refused a fetch>` | `<needed or optional>` | `<address>` |
+
 **Ready to archive, on the person's word.** Sessions finished but not the
 arrangement's to archive: threads gathered at setup, which it did not
 create, and any whose archive a permission or a check refused. A session

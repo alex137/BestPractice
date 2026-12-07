@@ -446,7 +446,12 @@ check (`--check-page`) that fails when a line waiting on the person is
 missing from "Waiting on your answer" or lacks its answering words, or when
 an answered one is still there, and warns on an ask with no words. The
 thread reads those lines before publishing and never tells the person
-something is on the page that it has not seen there. It uses no
+something is on the page that it has not seen there. **Each ask is a card, newest
+first:** the ask in a line, the words that answer it with a copy button,
+when it was asked; with two or more, one block pastes every answer at once.
+Documents the work could not fetch sit in a "Documents Wanted" table under
+section 8, which the page shows with a link each and an "open all" button.
+The build time is at the top, and the page offers to save itself as a file. It uses no
 outside library, no script and no network, runs its text through the shared
 typography ([curly-quotes](curly-quotes.md)), and is not committed. The
 conversation thread publishes it as a private artifact, records the address

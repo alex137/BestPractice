@@ -73,8 +73,12 @@ never taken off the list, none of which carries answering words (coordination_op
 --messages, the questions still open for --for NAME on the messages branch and the news written for them
 since they last wrote (tools/coordination_messages.py), a question leaving the page when an answer names it; the calls made while they were away with the words that overrule each, what landed
 since they last wrote, what is running with its ceilings and due time, the day's spend and any ceiling
-passed, and an "as of" time in the person's zone (tools/precedent_time.py). No script, no outside file, no
-network. The page is generated and never edited by hand (practice: generated-artifact-provenance): it carries
+passed, and an "as of" time in the person's zone (tools/precedent_time.py), at the top. Each ask is a card,
+newest first: the ask, the words that answer it with a copy button, when it was asked; with two or more, one
+block pastes every answer at once. A "Documents Wanted" table under section 8 becomes a section with one link
+each and an "open all" button. One inline script (copy, open all, save the page); no outside file, no
+network, and the page reads whole without the script. "You last wrote" is the newer of section 1's line and
+the newest dated entry of the person's quoted words in section 5. The page is generated and never edited by hand (practice: generated-artifact-provenance): it carries
 a build code taken from what it shows, and the tool says whether that differs from the page already at OUT,
 which is how the conversation thread knows whether its reply opens with the link. It prints the page's size
 in bytes, because a harness that makes a session read a page before publishing charges for that size.
@@ -197,8 +201,15 @@ def table(part, key=None):
 
 
 def last_wrote(text):
+    """When the person last wrote: the newer of the hand-kept line in section 1 and the newest dated entry
+    among their own quoted words in section 5, so a line nobody updated never makes the page look days
+    old."""
     found = LAST_WROTE.search(check.section(text, WHO_HEADING) or "")
-    return found.group(1).replace("T", " ") if found else None
+    kept = found.group(1).replace("T", " ") if found else None
+    quoted = [m.group().replace("T", " ") for e in check.entries(check.section(text, check.PERSON_HEADING))
+              if check.QUOTED.search(e) for m in MOMENT.finditer(e)]
+    newest = max(quoted, default=None)
+    return max(filter(None, (kept, newest)), default=None)    # as text: a later day, or the same day timed
 
 
 def calls(text, since):
@@ -342,6 +353,46 @@ def from_messages(found, reader, since):
 
 
 NO_WORDS = "No answering words are recorded for this one; ask for them."
+ASKED = re.compile(r"^(?:\W*R\d+\b[,:]?\s*)?(?:`[^`]+`[,:]?\s*)*")
+TAIL = re.compile(r"[,;]?\s*since\s+`?\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2})?`?|[,;]?\s*answer with\s*[\"\u201c][^\"\u201d]+"
+                  r"[\"\u201d]\.?", re.I)
+
+
+def ask_only(now):
+    """The ask alone, for a card: its mark and branch at the head, and its date and answering words (shown
+    on the card's own lines) taken out."""
+    return " ".join(TAIL.sub("", ASKED.sub("", now)).split()).strip(" ;,") or now
+
+
+def card(now, words, when, render):
+    """One thing asked of the person: the ask in a line, the words that answer it with a copy button, and
+    when it was asked. The line's history stays in the file."""
+    ask = ask_only(now)
+    out = f'<div class=card><p class=ask>{render(ask)}</p>'
+    if words:
+        out += (f'<div class=a>Answer with: <q>{html.escape(words)}</q> '
+                f'<button type=button data-copy="{html.escape(words, quote=True)}">Copy</button></div>')
+    else:
+        out += f"<div class=a>{NO_WORDS}</div>"
+    return out + (f"<p class=q>Asked {html.escape(when)}</p>" if when else "") + "</div>"
+
+
+DOCS_HEADING = re.compile(r"^#+\s*(?:\d+\.\s*)?documents wanted\b", re.I)
+
+
+def documents(text, render):
+    """The documents the work wants from the person, from the "Documents Wanted" table: (rows HTML, links)."""
+    rows, links = [], []
+    for row in table(check.section(text, DOCS_HEADING)):
+        values = list(row.values()) + ["", "", "", ""]
+        name, why, need, link = values[:4]
+        address = re.search(r"https?://[^\s)>`|]+", link or "")
+        if address:
+            links.append(address.group().rstrip(CLOSING))
+        rows.append(f"<tr><td>{render(name)}</td><td>{render(why)}</td><td>{html.escape(need)}</td><td>"
+                    + (f'<a href="{html.escape(links[-1], quote=True)}">open</a>' if address else render(link))
+                    + "</td></tr>")
+    return rows, links
 WAITS_BLOCK = re.compile(r"<h2>Waiting on your answer\b.*?</section>", re.S)
 TAG = re.compile(r"<[^>]+>")
 QUOTES = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-",
@@ -366,7 +417,7 @@ def page_check(text, page, base=None):
     shown = flat(found.group()) if found else ""
     fails, warns = [], []
     for _entry, now, kind, words, stray in check.stands(text):
-        seen = flat(inline(now, base))[:80]
+        seen = flat(inline(ask_only(now), base))[:80]
         short = (now[:90] + "...") if len(now) > 90 else now
         if kind in ("asks", "unworded"):
             if seen not in shown:
@@ -405,13 +456,18 @@ def page_body(text, repository, base=None, found=None, reader=None):
     news = None
     if found is not None:
         waits, news = from_messages(found, reader, since)
-    for _entry, now, kind, answer, _stray in check.stands(text):
-        if kind == "asks":
-            waits.append(f'{inline(now)}<div class=a>Answer with: <q>{html.escape(answer)}</q></div>')
-        elif kind == "unworded":                           # waits on the person with no words: shown, flagged
-            waits.append(f"{inline(now)}<div class=a>{NO_WORDS}</div>")
+    cards, words_all = [], []
+    for entry, now, kind, answer, _stray in check.stands(text):
+        when = re.search(r"since\s+`?(\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2})?)", entry)
+        when = when.group(1).replace("T", " ") if when else ""
+        if kind in ("asks", "unworded"):
+            cards.append((when, card(now, answer if kind == "asks" else None, when, inline)))
+            if kind == "asks":
+                words_all.append((check.key(entry) or now[:40], answer))
         else:
             (closed if kind == "closed" else unasked).append(inline(now))
+    cards.sort(key=lambda c: c[0], reverse=True)          # newest first; undated last
+    waits = [c for _w, c in cards] + waits
     shut = (f"<p class=q>{len(closed)} more line(s) on the coordinator's list say answered, landed, overtaken or "
             "done. Nothing is asked of you on them, so they are counted here and not shown.</p>") if closed else ""
     away = [f"<span class=s>{html.escape(size or 'size not said')}</span> {inline(what)} "
@@ -431,9 +487,27 @@ def page_body(text, repository, base=None, found=None, reader=None):
     passed = " ".join(passed.group(1).split()).split(":", 1)[-1].strip() if passed else ""
     if passed and not check.PLACEHOLDER.search(passed) and passed.lower().strip(" .`") != "none yet":
         spend.append("Ceilings passed: " + inline(passed))
+    approve = ""
+    if len(words_all) > 1:
+        lines = "\n".join(f"{k}: {w}" for k, w in words_all)
+        approve = ("<section><h2>Say yes to all of them at once</h2><p class=q>Paste this into the conversation "
+                   "thread to answer every item above with its words. Leave out a line to answer that one "
+                   f"differently.</p><textarea readonly rows={min(len(words_all), 12)}>{html.escape(lines)}"
+                   f'</textarea><button type=button data-copy="{html.escape(lines, quote=True)}">Copy all'
+                   "</button></section>")
+    docs, doc_links = documents(text, inline)
+    wanted = ""
+    if docs:
+        wanted = ("<section><h2>Documents wanted <span class=n>" + str(len(docs)) + "</span></h2>"
+                  "<p class=q>The work tried to fetch each of these itself first; each is here because that "
+                  "failed. Open each, save it, and attach it in the conversation thread.</p>"
+                  "<table><tr><th>Document</th><th>Why</th><th>Needed</th><th>Link</th></tr>" + "".join(docs)
+                  + "</table>" + (f'<button type=button data-open="{html.escape(" ".join(doc_links), quote=True)}">'
+                                  "Open all</button>" if doc_links else "") + "</section>")
     return (f"<h1>What needs you in {html.escape(repository)}</h1>"
             f"<p class=q>This repository only. You last wrote: {html.escape(since or 'not recorded')}.</p>"
             + block("Waiting on your answer", waits, "Nothing waits on your answer.")
+            + approve + wanted
             + (block("News since you last wrote", news, "Nothing reported since.") if news is not None else "")
             + folded("Open, with no answer asked of you", unasked)
             + block("Calls made while you were away", away, "None since you last wrote.")
@@ -454,7 +528,19 @@ STYLE = ("<style>:root{--bg:#fff;--fg:#1a1a1a;--dim:#666;--line:#ddd;--mark:#f3f
          ".q,footer{color:var(--dim)}.a{background:var(--mark);padding:.2rem .5rem;margin:.2rem 0}"
          ".s{font-size:.8rem;text-transform:uppercase;color:var(--dim)}li{margin:.5rem 0}"
          "a{color:inherit}code{font-size:.9em}summary{cursor:pointer;border-top:1px solid var(--line);"
-         "padding-top:.8rem;font-weight:bold}</style>")
+         "padding-top:.8rem;font-weight:bold}.card{border:1px solid var(--line);border-radius:6px;"
+         "padding:.5rem .8rem}.ask{margin:.2rem 0;font-weight:600}button{font:inherit;margin-left:.4rem}"
+         "textarea{width:100%;font:inherit;box-sizing:border-box}table{border-collapse:collapse;width:100%}"
+         "td,th{border-bottom:1px solid var(--line);padding:.3rem;text-align:left;vertical-align:top}"
+         ".top{background:var(--mark);padding:.4rem .6rem}</style>")
+# The page's one script, inline: copy buttons, "open all", and saving the page itself. The page reads
+# whole without it (practice: coordinator-setup).
+SCRIPT = ("<script>document.addEventListener('click',function(e){var b=e.target;"
+          "if(b.dataset.copy!==undefined){navigator.clipboard.writeText(b.dataset.copy).then(function(){"
+          "b.textContent='Copied'})}if(b.dataset.open){b.dataset.open.split(' ').forEach(function(u){"
+          "window.open(u,'_blank')})}if(b.id==='save'){var a=document.createElement('a');"
+          "a.href=URL.createObjectURL(new Blob(['<!doctype html>'+document.documentElement.outerHTML],"
+          "{type:'text/html'}));a.download='needs-you.html';a.click()}});</script>")
 
 
 def build_page(text, repository, as_of, base=None, found=None, reader=None):
@@ -469,8 +555,10 @@ def build_page(text, repository, as_of, base=None, found=None, reader=None):
     return ("<!doctype html><html lang=en><head><meta charset=utf-8>"
             '<meta name=viewport content="width=device-width,initial-scale=1">'
             f"<title>{html.escape(repository)}: needs you</title>{STYLE}</head>"
-            f'<body data-build="{code}">{body}<footer><p>As of {html.escape(as_of)}. Built from the '
-            f"handover file by a tool, never by hand; build {code}.</p></footer></body></html>\n", code)
+            f'<body data-build="{code}"><p class=top>Built {html.escape(as_of)}. '
+            "<button type=button id=save>Save this page</button></p>"
+            f'{body}<footer><p>As of {html.escape(as_of)}. Built from the '
+            f"handover file by a tool, never by hand; build {code}.</p></footer>{SCRIPT}</body></html>\n", code)
 
 
 # ---- the first read: one digest for a named seat, the full sections on request (practice: coordinator-setup)
@@ -689,7 +777,8 @@ def self_test():
     again, same = build_page(text, "a-repository", "later")
     assert code == same and page != again                  # the clock moves the page, never its build code
     assert build_page(text.replace("which of two", "which of three"), "a-repository", "then")[1] != code
-    assert "<script" not in page and "http" not in STYLE and PAGE_CODE.search(page).group(1) == code
+    assert page.count("<script") == 1 and " src=" not in SCRIPT and "http" not in STYLE + SCRIPT
+    assert PAGE_CODE.search(page).group(1) == code and page.index("Built then") < page.index("<h1>")
     grown = text.replace('- R2: which of two, since', '- R1: LANDED at 10:00; nothing waits on her. Earlier: '
                          'WAITS ON HER; answer with "run the old one"\n- `b`: not landed; its reader is at '
                          'work\n- R2: which of two, since')
@@ -701,6 +790,23 @@ def self_test():
         grown, "thread")
     assert "<details>" not in page                         # nothing folded when every line asks
     assert page_check(text, page) == ([], [])              # every ask on the page with its words
+    assert 'data-copy="the first"' in page and "Say yes to all" not in page     # one ask: no approve-all block
+    newer = text.replace("## 9. Working", f'- R5: a newer one, since {day.replace("02", "04")}; answer with '
+                         '"the newer"\n## 9. Working')
+    both = build_page(newer, "a-repository", "then")[0]
+    assert both.index("a newer one") < both.index("which of two")          # newest first
+    assert "Say yes to all" in both and "R2: the first\nR5: the newer" in both
+    assert ">which of two<" in both.replace("<p class=ask>", ">") or "<p class=ask>which of two" in both
+    fresh = newer.replace("## 4. Limits", "## 5. Standing Rules From the Person\n- **Go (the person, "
+                          + day.replace("02", "05") + ' 09:00:** "go"**).**\n## 4. Limits')
+    assert last_wrote(fresh) == day.replace("02", "05") + " 09:00"       # newer than the hand-kept line
+    wants = text.replace("## 9. Working", "### Documents Wanted\n| Document | Why | Needed | Link |\n|---|---|---|"
+                         "---|\n| The 2024 filing | to check the count | needed | https://example.com/f.pdf |\n"
+                         "## 9. Working")
+    shown = build_page(wants, "a-repository", "then")[0]
+    assert "Documents wanted" in shown and 'data-open="https://example.com/f.pdf"' in shown
+    assert "The 2024 filing" not in shown.split("Documents wanted")[0]     # the table is not part of an ask
+    assert ask_only(f'R5, `b`: start run B?, since {day} 15:00; answer with "go". ') == "start run B?"
     asks = "".join(f'- R{i}: run {i} waits on her yes, since {day}; answer with "run {i}"\n' for i in range(3, 8))
     stale = text.replace("## 9. Working", "**Ready to archive, on the person's word.** Done ones.\n\n"
                          "- an old thread: finished; not the arrangement's\n" + asks + "## 9. Working")
@@ -800,7 +906,7 @@ def self_test():
           "a rule recorded as a paraphrase is in no digest and on the page once, with its confirming words; a "
           "first turn past its declared figure is said to be too much, and a size of 0 is unread; the page shows what waits, "
           "every ask in section 8 wherever it sits, an answered one off the waiting list and one with no words flagged, and the page check fails a page missing an ask, its words, or showing a settled one; "
-          "what landed since and what runs, carries no script, and its build code moves with its content "
+          "what landed since and what runs, newest ask first as a card with a copy button, a paste-all block for two or more, the documents wanted with an open-all button, the build time at the top and 'last wrote' from the person's newest quoted words; it carries one inline script and no outside file, and its build code moves with its content "
           "and not with the clock; the first read gives each seat its parts, the person's recent rules in "
           "their words and older ones by label, limits as values, and a full section on request")
     return 0
