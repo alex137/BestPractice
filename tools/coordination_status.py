@@ -76,7 +76,7 @@ since they last wrote, what is running with its ceilings and due time, the day's
 passed, and an "as of" time in the person's zone (tools/precedent_time.py), at the top. Each ask is a card,
 newest first: the ask, the words that answer it with a copy button, when it was asked; with two or more, one
 block pastes every answer at once. A "Documents Wanted" table under section 8 becomes a section with one link
-each and an "open all" button. One inline script (copy, open all, save the page); no outside file, no
+each and an "open all" button. One inline script (copy, open all); no outside file, no
 network, and the page reads whole without the script. "You last wrote" is the newer of section 1's line and
 the newest dated entry of the person's quoted words in section 5. The page is generated and never edited by hand (practice: generated-artifact-provenance): it carries
 a build code taken from what it shows, and the tool says whether that differs from the page already at OUT,
@@ -533,14 +533,13 @@ STYLE = ("<style>:root{--bg:#fff;--fg:#1a1a1a;--dim:#666;--line:#ddd;--mark:#f3f
          "textarea{width:100%;font:inherit;box-sizing:border-box}table{border-collapse:collapse;width:100%}"
          "td,th{border-bottom:1px solid var(--line);padding:.3rem;text-align:left;vertical-align:top}"
          ".top{background:var(--mark);padding:.4rem .6rem}</style>")
-# The page's one script, inline: copy buttons, "open all", and saving the page itself. The page reads
+# The page's one script, inline: copy buttons and "open all". No save button: an artifact viewer grants a
+# page no download from a plain link or a script. The page reads
 # whole without it (practice: coordinator-setup).
 SCRIPT = ("<script>document.addEventListener('click',function(e){var b=e.target;"
           "if(b.dataset.copy!==undefined){navigator.clipboard.writeText(b.dataset.copy).then(function(){"
           "b.textContent='Copied'})}if(b.dataset.open){b.dataset.open.split(' ').forEach(function(u){"
-          "window.open(u,'_blank')})}if(b.id==='save'){var a=document.createElement('a');"
-          "a.href=URL.createObjectURL(new Blob(['<!doctype html>'+document.documentElement.outerHTML],"
-          "{type:'text/html'}));a.download='needs-you.html';a.click()}});</script>")
+          "window.open(u,'_blank')})}});</script>")
 
 
 def build_page(text, repository, as_of, base=None, found=None, reader=None):
@@ -555,8 +554,7 @@ def build_page(text, repository, as_of, base=None, found=None, reader=None):
     return ("<!doctype html><html lang=en><head><meta charset=utf-8>"
             '<meta name=viewport content="width=device-width,initial-scale=1">'
             f"<title>{html.escape(repository)}: needs you</title>{STYLE}</head>"
-            f'<body data-build="{code}"><p class=top>Built {html.escape(as_of)}. '
-            "<button type=button id=save>Save this page</button></p>"
+            f'<body data-build="{code}"><p class=top>Built {html.escape(as_of)}.</p>'
             f'{body}<footer><p>As of {html.escape(as_of)}. Built from the '
             f"handover file by a tool, never by hand; build {code}.</p></footer>{SCRIPT}</body></html>\n", code)
 

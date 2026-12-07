@@ -379,9 +379,17 @@ def open_entries(text):
     if part is None:
         raise LookupError('no "Open for the Person" section')
     out, below = [], False
-    # A subheading or a table inside the section (the documents wanted) ends the line above it; it is not
-    # part of that line.
-    part = "\n".join("" if l.lstrip().startswith(("#", "|")) else l for l in part.splitlines())
+    # The "Documents Wanted" subheading and its table end the line above them and are not part of it. Only
+    # that table is set aside: any other heading or table row stays in the section, so an ask written as one
+    # still reaches the page and its check.
+    kept, docs = [], False
+    for l in part.splitlines():
+        if re.match(r"#+\s*(?:\d+\.\s*)?documents wanted\b", l.strip(), re.I):
+            docs = True
+        elif docs and not l.lstrip().startswith("|"):
+            docs = False
+        kept.append("" if docs else l)
+    part = "\n".join(kept)
     for entry in re.split(r"\n(?=- |\*\*Ready to archive)", part):
         if ARCHIVE.match(entry.lstrip()):
             below = True
@@ -679,6 +687,12 @@ def self_test():
                "Answers R6.\n" + late)
     assert "R6" not in [key(e) for e, _n, kd, _w, _s in stands(by_word) if kd == "asks"]
     assert key("`claude/x`: lands on a yes") == "claude/x" and key("plain words: no key") is None
+    tabled = ("## 8. Open for the Person\n- R1: which, since " + day + '; answer with "a"\n'
+              "### Documents Wanted\n| Document | Why | Needed | Link |\n|---|---|---|---|\n| f | g | needed | h |\n"
+              "### Other notes\n| R9 | a row that asks |\n")
+    rows = [e for e, _ in open_entries(tabled)]
+    assert 'answer with "a"' in rows[0] and "Document" not in " ".join(rows)   # the documents table is set aside
+    assert "R9" in " ".join(rows)                          # any other table row stays where the check sees it
     assert standing("unlanded branch `b`: waits on a yes")[1] == "open"
     limits = "## 4. Limits\n| Limit | Value |\n|---|---|\n| Current state is at most | 12 words |\n"
     assert declared(limits, r"current state") == 12 and declared(text, r"current state", 120) == 120

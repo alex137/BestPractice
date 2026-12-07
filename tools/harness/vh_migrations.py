@@ -282,6 +282,17 @@ def check_doc_lint_fires():
                       'still one shouted phrase, and a comma list is still scanned',
                       not ({'DOE', 'JANE', 'CONFIRM'} & punct) and 'ZQX' in punct))
 
+        # A person's words quoted inline keep their acronyms; a short quoted
+        # term does not (2026-12-07).
+        (tmp / 'quoted.md').write_text(
+            'She said "we run it all inside ZQV from now on" and a "QZX key".\n',
+            encoding='utf-8')
+        _s, _u, quoted_flagged, *_ = dl.check_file('quoted.md', fix=False, known=set())
+        quoted = {tok for _i, tok in quoted_flagged}
+        cases.append(("an acronym inside a quoted sentence is the speaker's own "
+                      "and not reported; one in a short quoted term still is",
+                      'ZQV' not in quoted and 'QZX' in quoted))
+
         (tmp / 'stems.md').write_text(
             "The ledger is [templates/harness/LEDGER.md](../t/LEDGER.md).\n",
             encoding='utf-8')
