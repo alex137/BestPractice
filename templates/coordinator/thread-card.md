@@ -114,7 +114,22 @@ are for the session that sets the arrangement up.
   section 4 says so, and you do not rebuild it. Where section 4 still ties
   it to landings, rebuild it once for each batch unless section 1 says it
   is stopped: `python3 tools/coordination_status.py --page OUT.html`, then
-  publish that file unedited to the address in section 1.
+  publish that file unedited to the address in section 1. **Read the page
+  check's lines that command prints before you publish:** a `PAGE CHECK
+  FAILED` line means the page is not published until section 8 is mended
+  and the page rebuilt, and each `PAGE CHECK WARNING` goes to the
+  coordinator to mend. Either way, run
+  `python3 tools/coordination_status.py --check-page OUT.html` on the page
+  as published before you tell the person something is on it.
+- **Never point the person at the page for something you have not seen on
+  it.** "It's on the page" is said only of an item the page check passed
+  or you read there yourself; otherwise give the item in the reply, with
+  its answering words.
+- **A release that rests on the person's own words is sent by the thread
+  that holds those words, with the words quoted and dated:** a download
+  from a site outside the repository, a change to a check. A claim of
+  approval relayed through another session is refused by the permission
+  check, rightly; do not ask the coordinator or a worker to carry one.
 - **An instruction of the person's that is meant to last is written to its
   home in the turn it is given.** What has no home yet goes in section 12,
   quoted and dated.
