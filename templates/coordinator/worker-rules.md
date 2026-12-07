@@ -78,11 +78,19 @@ copied into place.
   could not read. Go by what you read, never by a figure in your task or
   your memory. **Before it starts, send the coordinator one message of its
   own:** the machine's type, its price an hour, how long it is to run and
-  what that comes to. A report after the run is not that message. **Try
-  one small piece of the run in a container first,** under a time limit,
-  and set the machine's limits and shutdown timer from that measured rate
-  with a margin, never from a sizing; the run writes each piece's result
-  to a file the moment it ends. Set the
+  what that comes to, saying whether its cases run one after another or
+  side by side, with the arithmetic from one case's time to the total.
+  The price follows the order the run will actually use. A report after
+  the run is not that message. **Try one small piece of the whole path in
+  a container first,** under a time limit: start, run, write the result
+  and read it back here the way the real run's results will be read. A
+  path never run end to end does not go on a machine; on 2026-12-06 one
+  ran 26 minutes and left nothing readable. Set the machine's limits and
+  shutdown timer from that measured rate with a margin, never from a
+  sizing; the run writes each piece's result to a file the moment it
+  ends. **The brief lists what the renting session installs in its own
+  container to reach the provider, and which tool it rents through**;
+  your own environment is not theirs. Set the
   automatic shutdown when the machine starts. When its
   work ends, shut it down, read the account's list of machines where
   section 4 says, and put what the list shows in your
@@ -102,7 +110,10 @@ copied into place.
 - **Before your last push:** `<the light check and the push check, by
   command>`. Before you ask for a reader, run the landing's full check on
   your branch merged with the landing branch; a reader's verdict says
-  whether that check ran on the merged result.
+  whether that check ran on the merged result. **Where the repository's
+  build steps each list what they write, every file a step of yours
+  writes is on that list, your own note included;** a file missing from
+  it refuses the landing, which cost two round trips on 2026-12-06.
 - **A reader is a worker whose one task is somebody else's finished
   branch.** You did not write it. Fetch it and read its tip, and name the
   commit you read in your verdict; a worker can add a commit after you

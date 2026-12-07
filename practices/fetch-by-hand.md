@@ -72,6 +72,17 @@ rests on it. Quote what the figure rests on and its qualifiers
 whose passage could not be read word for word has no note, and goes to rung
 4.
 
+### What the person hands back
+**A file the person saves by hand is stored exactly where the session's own
+download of it would have gone, under the name that download would have
+had,** and indexed the same way, in the same commit: the repository's
+source note or source index gets its URL, the date the person saved it,
+and "saved by hand by" with their name. No prefix or folder of its own:
+how a copy was fetched is a fact in its note, not part of its name, so a
+later plain download of the same page replaces it without a rename. Where
+the repository declares no place for sources, ask once where they go, with
+your pick.
+
 ### The ask in full
 1. **Name exactly what to fetch:** every URL, what each holds, and what it
    will change in the work. Keep the list as short as the work allows, most
