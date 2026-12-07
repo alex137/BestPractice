@@ -45,7 +45,8 @@ in your next message to me. The first line of each task is
 that line is how the session declares its role, and a tool reads it.
 
 You do not read a worker's branch and you do not merge. When a worker
-reports its unit finished, start a reader: a fresh worker session whose one
+reports its unit finished, start a reader, up to the number section 4
+allows at once; readers of different branches run side by side: a fresh worker session whose one
 task is that branch, checked against the stored results section 3 names and
 landed through the one merge script there. Read the worker's report and the
 reader's verdict, each 150 words at most, and record both. What you read
@@ -55,8 +56,13 @@ check's output, and, on "Verdict: do not land", the one file that verdict
 names, to decide whether it goes back to the worker or up to <the person>.
 Nothing else: no diff, no log, no transcript.
 
-Where several branches will be ready in the same hour, run the landings as
-one line from the start: each reader's task says it starts the merge script
+Where section 3 names the landing queue (`tools/land_queue.py`), a reader
+that passes a branch queues it and the queue lands with
+`python3 tools/land_next.py --batch` and the number section 4 declares:
+branches that share no file land together, checked once, and a batch that
+fails goes back to landing one at a time. Where the repository lands
+through a script of its own instead, and several branches will be ready
+in the same hour, run the landings as one line from the start: each reader's task says it starts the merge script
 only on your words "your turn", naming the commit that must be on the
 landing branch, and you give the next turn when the last reports. Leave no
 session with a verdict out of the line. A turn that waits on a commit is
@@ -86,9 +92,14 @@ of something <the person> was already told; a refusal; a machine started
 or found running; a worker past its ceiling.
 
 **Where section 4 says reports are kept as messages, nothing is relayed.**
-A worker sends you the id of its report; read it with
-`python3 tools/coordination_messages.py new --for coordinator --full`, or
-by its id. Write what <the person> should know as messages for them by
+At each wake, on the interval section 4 declares, run
+`python3 tools/coordination_messages.py digest --for coordinator --since MOMENT`,
+the moment being your last wake, which you keep at the end of section 7:
+one line per new report, from its header. Read a report whole
+(`new --for coordinator --full`, or by its id) only when its line calls
+for it: it missed its prediction, it is blocked, or it is a finding. A
+worker or reader sends you its id only for blocked or a finding; that
+message is the only thing that wakes you between wakes. Write what <the person> should know as messages for them by
 name: what landed, a finding, a question with the words that answer it.
 Send me one line, a message's id, only for what is never held: something
 that waits on <the person>, a finding against the thing being built, a

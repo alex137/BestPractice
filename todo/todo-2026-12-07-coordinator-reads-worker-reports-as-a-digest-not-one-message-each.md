@@ -3,20 +3,20 @@ slug:              todo-2026-12-07-coordinator-reads-worker-reports-as-a-digest-
 kind:              decision
 domain:            practice
 severity:          medium
-status:            open
-disposition:       ask
+status:            done
+disposition:       wait
 remind_on:         null
 blocked_on:        null
 batch:             null
-decision:          null
-decision_strength: null
-waiting_on:        person
+decision:          "build it (Alex, 2026-12-07 10:01 New York, relayed quoted by the conversation thread that heard it: \"build all three\")"
+decision_strength: decided
+waiting_on:        null
 noted:             2026-12-07
-closed:            null
+closed:            2026-12-07
 ---
 ## What
 
-- [ ] Proposal, not built: the coordinator stops being woken once for every worker or reader report, and reads what is new in one digest at each scheduled wake. Waits on the person's word (needs: a yes or no on the words at the end).
+- [x] Proposal, now built: the coordinator stops being woken once for every worker or reader report, and reads what is new in one digest at each scheduled wake. Waits on the person's word (needs: a yes or no on the words at the end).
 
 **The issue.** A project running the coordinator arrangement reported, on 2026-12-07, that its coordinator seats wear out within about an hour: handed over well short of their allowance, growing by about a fifth of that allowance every half hour, dozens of seats so far, each handover costing minutes and money. A coordinator there measured each incoming worker or reader message at about 2,000 tokens of wrapping, plus the closing check the turn runs. A reader seat wore out the same way. These are that project's figures, relayed and not measured here.
 
@@ -50,6 +50,10 @@ closed:            null
 **What it would cost to build.** One session's work in this repository: two header fields and the digest subcommand in [`coordination_messages.py`](../tools/coordination_messages.py), with tests; three paragraphs changed across the coordinator prompt, the worker rules and the starter file's section 4; a line in [coordinator-setup](../practices/coordinator-setup.md). Then Update Vendors in each project that runs the arrangement.
 
 **The words to build it:** "Build the report digest."
+
+## Outcome
+
+Alex, 2026-12-07 at 10:01 New York, answering an ask whose yes words were "Build all three", typed "build all three" (relayed word for word by the conversation thread that heard it). Built the same day: `coordination_messages.py digest`, `--predicted` and `--figure` checked on a worker's or reader's result, the starter files changed so only a blocked report or a finding wakes the coordinator, and a 15-minute wake as a section 4 limit. The prediction above still wants the project's count of how many of a worn-out seat's turns were incoming reports; that measurement is the project's to make, and it decides whether the wake interval stays.
 
 ## How It Closes
 

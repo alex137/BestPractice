@@ -4,6 +4,7 @@
     python3 tools/land_next.py              # land the whole queue, then
                                             # Update Vendors on the trunk if behind
     python3 tools/land_next.py --once       # land at most one branch
+    python3 tools/land_next.py --batch 4    # land up to 4 disjoint branches per check
     python3 tools/land_next.py --no-vendor  # land the queue and skip the update
     python3 tools/land_next.py --in-place   # land in this checkout, not a worktree
     python3 tools/land_next.py --self-check # a scratch repository, stubbed gates
@@ -54,6 +55,16 @@ goes on to the next branch. It never force-pushes and never rewrites
 history. It refuses to start unless the checkout is clean and the local
 trunk holds nothing origin lacks, so the reset can only ever discard the
 script's own merge.
+
+BATCHES. `--batch N` (or "batch" in the lander block) lands up to N queued
+branches together when they share no file, generated lists left out of that
+test: each queued commit is merged as queued, one merge each, onto one trunk
+tip; the gates and the push check run once; one push. A batch that fails
+lands nothing: its branches go back to the queue and the rest of the run is
+one at a time, so the branch that fails is named by its own landing. An
+overlapping branch ends the batch, so nothing lands ahead of an older branch
+it touches. The intermediate merges inside a batch were never checked alone;
+the batch's log line names every branch it held.
 
 Exit status: 0 when every branch it took landed (or the queue was empty),
 1 when any failed, 2 when it refused to start.
@@ -113,6 +124,9 @@ def lander_config(root):
                      ledgers), committed as a commit of their own
       rebuilt        {path: command} generated lists a merge may conflict
                      on; a conflict confined to them is rebuilt, not failed
+      batch          how many queued branches that share no file may land
+                     together, checked once (default 1: one at a time);
+                     --batch N on the command line overrides it
     """
     import json
     try:
@@ -126,6 +140,7 @@ def lander_config(root):
         "shared_caches": tuple(cfg.get("shared_caches", [".cache"])),
         "ledgers": tuple(cfg.get("ledgers", [])),
         "rebuilt": {k: list(v) for k, v in cfg.get("rebuilt", {}).items()},
+        "batch": int(cfg.get("batch", 1) or 1),
     }
 
 
@@ -671,26 +686,104 @@ def _land_attempts(repo, branch, commit, gates, push_check, vendor_cmd, sync_cmd
     return False, f"push rejected {PUSH_TRIES} times; {TRUNK} kept moving"
 
 
+# ---- batched landing (Alex, 2026-12-07, relayed quoted by the thread that heard it: "build all three";
+# todo/todo-2026-12-07-parallel-readers-and-a-batched-landing-queue.md). A project whose full check takes
+# minutes had finished branches wait overnight in a queue landed one at a time. Branches that touch no file
+# in common are merged onto the trunk tip together and checked once; generated files are left out of the
+# overlap test because nearly every branch rebuilds them, and they are rebuilt once on the combined tip.
+def branch_files(repo, commit):
+    """The files `commit` changes against where it meets the trunk, generated ones left out; None when git
+    cannot say (the branch then lands alone)."""
+    r = git(repo, "diff", "--name-only", f"origin/{TRUNK}...{commit}", check=False)
+    if r.returncode != 0:
+        return None
+    skip = set(REBUILT) | set(LEDGERS)
+    return {f for f in r.stdout.split() if f not in skip}
+
+
+def pick_batch(repo, queued, most):
+    """The oldest queued records, in order, while each shares no file with those already taken, up to
+    `most`. The oldest is always taken, so the queue never starves; a record whose files cannot be read, or
+    that overlaps, ends the batch there, so no branch lands ahead of an older one it touches."""
+    taken, seen = [], set()
+    for rec in queued[:max(1, most)]:
+        git(repo, "fetch", "-q", "origin", rec["branch"], check=False)
+        files = branch_files(repo, rec["commit"])
+        if taken and (files is None or files & seen):
+            break
+        taken.append(rec)
+        seen |= files or set()
+        if files is None:
+            break
+    return taken
+
+
+def land_batch(repo, store, recs, gates, push_check, sync_cmd=SYNC_VIEWS):
+    """-> (landed, detail) for the batch as a whole. Every queued commit is merged, exactly as queued, one
+    --no-ff merge each, onto one trunk tip; gates, view resync and the push check run once; one push. On
+    anything but success the trunk is reset to origin's and nothing is marked: the caller lands the same
+    branches one at a time, which names the one that fails (practice: gates-fail-fast)."""
+    for rec in recs:
+        land_queue.mark(store, rec["branch"], "landing", f"in a batch of {len(recs)}")
+        git(repo, "fetch", "-q", "origin", rec["branch"], check=False)
+        if git(repo, "cat-file", "-e", f"{rec['commit']}^{{commit}}", check=False).returncode != 0:
+            return False, f"{rec['branch']}: commit {rec['commit'][:12]} is not on origin any more"
+    names = ", ".join(r["branch"] for r in recs)
+    with landing_lock(repo, f"landing a batch ({names}) on {TRUNK}") as held_by:
+        if held_by:
+            return False, f"the landing lock stayed held ({held_by}); {TRUNK} did not move"
+        for attempt in range(1, PUSH_TRIES + 1):
+            for rec in recs:
+                branch, commit = rec["branch"], rec["commit"]
+                log(f"batch: merging {branch} at {commit[:12]} (attempt {attempt})")
+                m = git(repo, "merge", "--no-ff", "--no-edit", "-m", f"Land {branch} (batch of {len(recs)})"
+                        f"{TRAILER}", commit, check=False)
+                if m.returncode != 0 and not rebuild_generated(repo, branch):
+                    reset_to_origin(repo)
+                    return False, f"{branch}: did not merge cleanly onto the batch"
+                close_own_failures(repo, branch)
+            for name, cmd in gates:
+                ok, out = run(repo, cmd)
+                if not ok:
+                    reset_to_origin(repo)
+                    return False, f"{name} failed on the batch:\n{tail(out)}"
+                log(f"batch: {name} passed")
+            ok, views = resync_views(repo, sync_cmd)
+            if not ok:
+                reset_to_origin(repo)
+                return False, views
+            ok, detail = check_and_push(repo, push_check)
+            if ok:
+                return True, f"{detail} (batch of {len(recs)}: {names})"
+            if detail != "rejected":
+                return False, detail
+            log(f"batch: push rejected, {TRUNK} moved; starting the batch over on the new {TRUNK}")
+            if attempt < PUSH_TRIES:
+                retry_pause(attempt)
+    return False, f"push rejected {PUSH_TRIES} times; {TRUNK} kept moving"
+
+
 def land_queue_run(repo=ROOT, once=False, vendor=False, gates=GATES, push_check=PUSH_CHECK,
                    bestpractice=BESTPRACTICE, store=None, vendor_cmd=None, in_place=True,
-                   sync_cmd=SYNC_VIEWS):
-    """`in_place=False` lands from a worktree of `repo` (see landing_worktree)."""
+                   sync_cmd=SYNC_VIEWS, batch=1):
+    """`in_place=False` lands from a worktree of `repo` (see landing_worktree). `batch` above 1 lands up to
+    that many disjoint branches together (see land_batch)."""
     if not in_place:
         try:
             with landing_worktree(repo) as wt:
                 log(f"landing from a worktree of its own: {wt}")
                 return _land_queue_run(wt, once, vendor, gates, push_check, bestpractice,
                                        store or land_queue._store(repo), vendor_cmd,
-                                       detached=True, sync_cmd=sync_cmd)
+                                       detached=True, sync_cmd=sync_cmd, batch=batch)
         except Refused as e:
             print(f"REFUSED: {e}")
             return 2
     return _land_queue_run(repo, once, vendor, gates, push_check, bestpractice, store,
-                           vendor_cmd, detached=False, sync_cmd=sync_cmd)
+                           vendor_cmd, detached=False, sync_cmd=sync_cmd, batch=batch)
 
 
 def _land_queue_run(repo, once, vendor, gates, push_check, bestpractice, store, vendor_cmd,
-                    detached, sync_cmd=SYNC_VIEWS):
+                    detached, sync_cmd=SYNC_VIEWS, batch=1):
     store = store or land_queue._store(repo)
     try:
         bp_ready = prepare(repo, bestpractice, detached=detached)
@@ -703,6 +796,28 @@ def _land_queue_run(repo, once, vendor, gates, push_check, bestpractice, store, 
                       "--skip-check"]
     results = []
     while True:
+        if batch > 1 and not once:
+            queued = [e for e in land_queue.entries(store) if e.get("status") == "queued"]
+            group = pick_batch(repo, queued, batch)
+            if len(group) > 1:
+                try:
+                    landed, detail = land_batch(repo, store, group, gates, push_check, sync_cmd)
+                except Refused as e:
+                    reset_to_origin(repo)
+                    landed, detail = False, str(e)
+                if landed:
+                    for rec in group:
+                        land_queue.mark(store, rec["branch"], "landed", detail)
+                        results.append((rec["branch"], True, detail))
+                        log(f"LANDED {rec['branch']} (batch)")
+                    continue
+                # A failed batch: back to the queue, and one at a time for the rest of this run, so the
+                # branch that fails is named by its own landing and a bad day costs no more than before.
+                log(f"batch FAILED ({detail.splitlines()[0]}); landing these one at a time")
+                for rec in group:
+                    land_queue.mark(store, rec["branch"], "queued", f"back from a failed batch: "
+                                    f"{detail.splitlines()[0]}")
+                batch = 1
         rec = land_queue.next_queued(store)
         if rec is None:
             break
@@ -893,6 +1008,40 @@ def self_check():
             ok &= rc == 0 and g("show", "origin/master:list.txt").stdout == "rebuilt\n"
         finally:
             REBUILT = saved
+        # Batches: two branches that share no file land together in one push, checked once; a third
+        # that touches one of their files ends the batch and lands after, alone.
+        def queue(b, fname, text):
+            g("checkout", "-q", "-B", b, "origin/master")
+            (work / fname).write_text(text)
+            g("add", "-A"); g("commit", "-qm", b); g("push", "-q", "origin", b)
+            land_queue.request(store, b, repo=work)
+        g("fetch", "-q", "origin", "master")
+        queue("feat/b1", "b1.txt", "one\n"); queue("feat/b2", "b2.txt", "two\n")
+        queue("feat/b3", "b1.txt", "three\n")
+        g("checkout", "-q", "-B", "someone-working", "origin/master")
+        queued = [e for e in land_queue.entries(store) if e.get("status") == "queued"]
+        ok &= [r["branch"] for r in pick_batch(work, queued, 4)] == ["feat/b1", "feat/b2"]
+        ok &= [r["branch"] for r in pick_batch(work, queued, 1)] == ["feat/b1"]
+        rc = land_queue_run(work, gates=stub, push_check=["true"], bestpractice=None,
+                            store=store, in_place=False, sync_cmd=None, batch=4)
+        g("fetch", "-q", "origin", "master")
+        subjects = g("log", "-6", "--format=%s", "origin/master").stdout
+        status = {e["branch"]: e["status"] for e in land_queue.entries(store)}
+        ok &= rc == 1 and status["feat/b1"] == status["feat/b2"] == "landed"
+        ok &= subjects.count("(batch of 2)") == 2           # both merges carry the batch they landed in
+        ok &= status["feat/b3"] == "failed"                 # overlapped: landed alone, after, and conflicted
+        # A batch with a branch the gate refuses lands nothing as a batch; then one at a time the good one
+        # lands and the red one is named failed by its own landing.
+        g("fetch", "-q", "origin", "master")
+        queue("feat/b4", "b4.txt", "four\n"); queue("feat/b5", "bad.txt", "red\n")
+        g("checkout", "-q", "-B", "someone-working", "origin/master")
+        rc = land_queue_run(work, gates=stub, push_check=["true"], bestpractice=None,
+                            store=store, in_place=False, sync_cmd=None, batch=4)
+        g("fetch", "-q", "origin", "master")
+        status = {e["branch"]: e["status"] for e in land_queue.entries(store)}
+        ok &= rc == 1 and status["feat/b4"] == "landed" and status["feat/b5"] == "failed"
+        ok &= "bad.txt" not in g("ls-tree", "--name-only", "origin/master").stdout
+        ok &= "Land feat/b4\n" in g("log", "-8", "--format=%B", "origin/master").stdout   # landed alone
         # The branch the vendor step needs the BestPractice clone on is the
         # one precedent.json follows: main by default, staging when declared.
         ok &= followed_branch(work) == "main"
@@ -928,7 +1077,7 @@ def self_check():
         ok &= lander_config(td)["trunk"] == "elsewhere"
         (td / "precedent.json").unlink()
         ok &= lander_config(td) == {"trunk": "main", "gates": (), "shared_caches": (".cache",),
-                                    "ledgers": (), "rebuilt": {}}
+                                    "ledgers": (), "rebuilt": {}, "batch": 1}
     # A shared-set clone beside the repository is fast-forwarded before a
     # landing; one with local changes is left alone (2026-10-13).
     with tempfile.TemporaryDirectory() as d:
@@ -969,6 +1118,15 @@ def main(argv=None):
         return 0
     if "--self-check" in argv:
         return self_check()
+    batch = CFG.get("batch", 1)
+    if "--batch" in argv:
+        i = argv.index("--batch")
+        try:
+            batch = int(argv[i + 1])
+        except (IndexError, ValueError):
+            print("--batch takes a number: how many disjoint branches to land together")
+            return 2
+        argv = argv[:i] + argv[i + 2:]
     if set(argv) - {"--once", "--vendor", "--no-vendor", "--in-place"}:
         print(__doc__.split("\n\n")[1])
         return 2
@@ -978,7 +1136,7 @@ def main(argv=None):
     # passed, so a day of landings left the vendored copies behind. --vendor
     # is still accepted and changes nothing.
     return land_queue_run(once="--once" in argv, vendor="--no-vendor" not in argv,
-                          in_place="--in-place" in argv)
+                          in_place="--in-place" in argv, batch=max(1, batch))
 
 
 if __name__ == "__main__":
