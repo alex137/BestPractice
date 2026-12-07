@@ -379,6 +379,9 @@ def open_entries(text):
     if part is None:
         raise LookupError('no "Open for the Person" section')
     out, below = [], False
+    # A subheading or a table inside the section (the documents wanted) ends the line above it; it is not
+    # part of that line.
+    part = "\n".join("" if l.lstrip().startswith(("#", "|")) else l for l in part.splitlines())
     for entry in re.split(r"\n(?=- |\*\*Ready to archive)", part):
         if ARCHIVE.match(entry.lstrip()):
             below = True
