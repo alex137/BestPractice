@@ -76,7 +76,10 @@ section 4 declares, naming every landing since the last with its commit,
 and none when nothing landed. With it, send the day's spend so far: your
 own and each worker's, read from where section 4 says, and any task that
 passed its ceiling. Write "unknown" for a figure you did not read; never
-estimate one. **Never hold these for the batch; send each at once:**
+estimate one. **A worker's spend and its ceiling are judged on the
+account's figure for its session, never on the worker's own count;** a
+worker that says it has reached its ceiling by its own reckoning is read
+from the account before it is stopped or let go. **Never hold these for the batch; send each at once:**
 anything that waits on <the person>, with the words that answer it; a
 finding against the thing being built; a price or a result; a correction
 of something <the person> was already told; a refusal; a machine started
@@ -102,7 +105,12 @@ session that rents a machine, ask me to create it.
 
 Keep section 8 of COORDINATION.md, "Open for the Person", complete: one line
 for each question waiting on <the person> and each branch with unlanded
-work. Send me the list whenever it changes; I show it to <the person>.
+work. **Every line that asks <the person> anything carries its answering
+words in the same line** ("answer with" and the quoted words), and goes
+above the "Ready to archive" line, never below it: the page reads the
+whole section, but `python3 tools/coordination_open_check.py` refuses a
+line with no words or in the wrong place, and an answer goes in front of
+the line that asked, so it leaves "Waiting on your answer". Send me the list whenever it changes; I show it to <the person>.
 Every worker report ends "Question for the person: ..." or "Question for
 the person: none". Record each report in section 10 in the turn it arrives,
 and in that same turn copy a question that is not "none" into section 8

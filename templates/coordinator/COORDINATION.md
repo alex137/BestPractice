@@ -249,6 +249,14 @@ the check refuses a recorded question with no line here. Each line says
 answer it, so "What's waiting for me?" can show this section as one table.
 That question is answered from this repository's section and no other.
 
+**Every line that asks the person anything carries "answer with" and the
+quoted words in that same line, and sits above "Ready to archive".** The
+page reads the whole section, wherever a line sits, and the open check
+refuses an ask below that line or one with no words, naming it. An answer
+goes in front of the line it answers ("ANSWERED ..."), or in a later line
+that starts with the same mark or branch; either takes it off the page's
+"Waiting on your answer".
+
 A line says where it stands first. When it is added to, the new state goes
 in front and the old follows the word "Earlier:"; the page shows only the
 part in front, and offers answering words only while the question is

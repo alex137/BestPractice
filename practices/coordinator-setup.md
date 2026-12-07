@@ -439,7 +439,16 @@ each; what is running, with its ceilings and due time; the day's spend and
 any ceiling passed; and an "as of" time in the person's zone. The page is
 generated and never written or corrected by hand
 ([generated-artifact-provenance](generated-artifact-provenance.md)): a
-wrong line is fixed in the handover file and the page rebuilt. It uses no
+wrong line is fixed in the handover file and the page rebuilt. **The page
+carries every ask in section 8, wherever in the section it sits, and is
+checked against the file before it is published:** the build runs a page
+check (`--check-page`) that fails when a line waiting on the person is
+missing from "Waiting on your answer" or lacks its answering words, or when
+an answered one is still there, and warns on an ask with no words. The
+thread reads those lines before publishing and never tells the person
+something is on the page that it has not seen there (2026-12: a reader that
+stopped at "Ready to archive" kept five live asks off a page published
+hourly for four days). It uses no
 outside library, no script and no network, runs its text through the shared
 typography ([curly-quotes](curly-quotes.md)), and is not committed. The
 conversation thread publishes it as a private artifact, records the address

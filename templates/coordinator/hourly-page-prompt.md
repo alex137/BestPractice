@@ -16,8 +16,13 @@ Sent automatically by a scheduled task of the coordinator arrangement in
 Rebuild the page of what needs <the person>, and nothing else:
 
 1. `python3 tools/coordination_status.py --page <path> --messages --for <the person's name>`
-2. If it says something changed, publish <path> unedited to the address in
-   section 1 of COORDINATION.md. If it says nothing changed, publish nothing.
+2. Read the page check lines it prints. If any says `PAGE CHECK FAILED`,
+   publish nothing: write one message of status "blocked" for the
+   coordinator quoting those lines, and go to step 3. Otherwise, if it says
+   something changed, publish <path> unedited to the address in section 1
+   of COORDINATION.md; if nothing changed, publish nothing. Each
+   `PAGE CHECK WARNING` line goes to the coordinator in one message of
+   status "finding", whether or not the page was published.
 3. Read section 2 of COORDINATION.md. For each running worker whose due
    time has passed, write one message:
    `python3 tools/coordination_messages.py write --from hourly-page --role worker --for coordinator --task "quiet workers" --status finding --spent unknown --slowed-by nothing --body-file -`
