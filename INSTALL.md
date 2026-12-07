@@ -106,7 +106,7 @@ python3 tools/precedent_install.py <project path> --project-name "<name>" \
     [--about "<one sentence, for a README that does not exist yet>"] \
     [--visibility private|public] [--base-branch main] \
     [--output-paths docs,site] [--content-paths notes/,TODO.md] \
-    [--admin <github handle>] [--team NAME=PATH] [--no-terminal]
+    [--admin <github handle>] [--team NAME=PATH] [--codex] [--no-terminal]
 ```
 
 `--no-terminal` is for a project whose assistant has no terminal (ChatGPT
@@ -120,7 +120,7 @@ what it could not decide: the `<…>` placeholders left in the instantiated
 files (the project's own subject matter), any line still naming a layout
 the project does not have, and the two things that stay a conversation —
 step 3's team-and-individual question, and giving the repository an
-`origin`. It installs the Claude Code adapter only, and its report says so:
+`origin`. It installs the Claude Code adapter by default. Add `--codex` for both adapters. For other clients,
 a project another assistant will work in adds that adapter too (§1 step 2's
 adapter bullet). It never commits. **The numbered steps stay here because they
 are what the tool does**, in the order it does it, and because a repo
