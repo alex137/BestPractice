@@ -2997,6 +2997,8 @@ def _practice_carries_its_files(ctx):
        binds_publishers=True)
 def _no_version_suffix(ctx):
     out = []
+    config = ctx.root / 'precedent.json'
+    archived = json.loads(config.read_text()).get('report_predecessors', {}) if config.is_file() else {}
     for f in ctx.added_files():
         path = pathlib.PurePath(f)
         stem = path.name
@@ -3036,6 +3038,11 @@ def _no_version_suffix(ctx):
         # suffixed beside its unsuffixed predecessor. If a sibling with the
         # suffix stripped already exists in the same directory, this added
         # file is that legitimate case, not a redundant-with-VCS label.
+        # Historical reports may change title and format between editions.
+        prior = archived.get(f) if isinstance(archived, dict) else None
+        if isinstance(prior, str) and pathlib.PurePath(prior).parent == path.parent and pathlib.PurePath(prior) != path:
+            if (ctx.root / prior).is_file() and not (ctx.root / prior).is_symlink():
+                continue
         if has_predecessor:
             continue
         out.append(Finding(f, 'the file name carries its version '
@@ -9043,7 +9050,7 @@ def _workflow_file_outside_vendoring(ctx):
 
     findings = []
     for rel in untracked:
-        if rel in exempt:
+        if rel in exempt or pve._person_approved_workflow(ctx.root, rel, _approval_problem):
             continue
         findings.append(Finding(
             rel,

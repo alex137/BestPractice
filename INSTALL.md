@@ -106,7 +106,7 @@ python3 tools/precedent_install.py <project path> --project-name "<name>" \
     [--about "<one sentence, for a README that does not exist yet>"] \
     [--visibility private|public] [--base-branch main] \
     [--output-paths docs,site] [--content-paths notes/,TODO.md] \
-    [--admin <github handle>] [--team NAME=PATH] [--no-terminal]
+    [--admin <github handle>] [--team NAME=PATH] [--codex] [--no-terminal]
 ```
 
 `--no-terminal` is for a project whose assistant has no terminal (ChatGPT
@@ -120,8 +120,8 @@ what it could not decide: the `<…>` placeholders left in the instantiated
 files (the project's own subject matter), any line still naming a layout
 the project does not have, and the two things that stay a conversation —
 step 3's team-and-individual question, and giving the repository an
-`origin`. It installs the Claude Code adapter only, and its report says so:
-a project another assistant will work in adds that adapter too (§1 step 2's
+`origin`. It installs the Claude Code adapter by default. Add `--codex` for both adapters. For another client,
+add its adapter (§1 step 2's
 adapter bullet). It never commits. **The numbered steps stay here because they
 are what the tool does**, in the order it does it, and because a repo
 that wants to deviate from one of them needs to know what it is deviating
@@ -1719,3 +1719,5 @@ checkout** — [CLOUD_SETUP.md](documentation/CLOUD_SETUP.md) is the fast path f
 that case, including its optional but recommended setup-script step for a
 session opened above several repositories; `PER_MACHINE_SETUP.md` is the
 complete reference underneath it.
+
+A report series that changes title or format can record its history under `report_predecessors` in the project configuration. Map the new report path to its existing predecessor in the same directory. The filename check verifies that the predecessor exists.
