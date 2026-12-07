@@ -38,3 +38,18 @@ Conventions that ride with the practice:
 4. **Self-containment is asserted**: the engine fails the build if any
    external asset reference survives. A deck that needs the network to
    render is a deck that breaks when emailed.
+5. **Readable on a phone**: a deck opens scaled so one whole slide fits
+   the screen, and two fingers pinch it bigger or smaller. The page does
+   the pinch itself, because the frame a deck is usually opened in (a
+   claude.ai artifact, an app's web view) often turns the browser's own
+   pinch-zoom off. Present mode (`p`) keeps its own full-screen fit.
+6. **Every slide fits with a line to spare**: the build fails when a
+   slide's lowest line of content comes within one line of its footer
+   ([`check_fit.js`](check_fit.js), run on every build). Fitting in one
+   browser is not enough: Safari on an iPhone wraps a line more than
+   Chrome often enough, and a slide with no slack then runs into the
+   footer logo. The check skips, and says so, where the machine has no
+   node or Playwright. **And the footer never covers a slide on the
+   device**: when a deck opens, a slide whose content would still reach
+   its footer in that browser shrinks its content until it clears, so a
+   table that gains a line per row on a phone stays clear of the logo.

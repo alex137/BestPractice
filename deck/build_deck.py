@@ -206,6 +206,14 @@ iframe.anim { width:100%; height:380px; border:1px solid #ccd; }
                 text-transform:uppercase; letter-spacing:.1em; color:var(--muted); }
 .grouphead { width:var(--slide-w); margin:30px auto 0; font-size:12px;
              text-transform:uppercase; letter-spacing:.12em; color:var(--muted); }
+/* the page does its own pinch-zoom (see ZOOM_JS): two fingers never reach
+   the browser's, which a viewer's frame often switches off anyway */
+html { touch-action:pan-x pan-y;
+  /* iPhones enlarge small text on a narrow screen held upright, which
+     re-wraps every slide and pushes it past its edges (Morgan, 2026-12-06,
+     slide 7 cut off top and bottom). A slide is a fixed-size picture:
+     its text stays the size it was set. */
+  -webkit-text-size-adjust:100%; text-size-adjust:100%; }
 body.present { background:#000; }
 body.present .notes, body.present .grouphead { display:none; }
 body.present .slide { display:none; margin:0 auto; }
@@ -236,6 +244,92 @@ JS = """
     if(document.body.classList.contains('present')) fit(); });
   show(0);
 })();
+""" + r"""
+/* Pinch-zoom and fit-to-screen, for reading a deck on a phone. A deck opens
+   scaled so one whole slide fits the screen, and two fingers zoom it in and out
+   around the point between them. The page does this itself because the
+   frame a deck is usually viewed in (a claude.ai artifact, an app's web
+   view) often turns the browser's own pinch-zoom off, and then nothing
+   happens at all (Morgan, 2026-12-06: "When I pinch, it doesn't get
+   smaller. The size doesn't change."). Present mode keeps its own fit. */
+(function(){
+  var b=document.body, z=1, base=1, d0=0, z0=1, mx=0, my=0,
+      lw=document.documentElement.clientWidth;
+  function present(){ return b.classList.contains('present'); }
+  function apply(){ b.style.zoom = present() ? '' : String(z); }
+  function fitWidth(){
+    var s=document.querySelector('.slide'),
+        w=s ? s.offsetWidth + 24 : 984, h=s ? s.offsetHeight + 32 : 572;
+    base=Math.min(1, document.documentElement.clientWidth / w,
+                  document.documentElement.clientHeight / h); }
+  function dist(t){ return Math.hypot(t[0].clientX-t[1].clientX,
+                                      t[0].clientY-t[1].clientY); }
+  fitWidth(); z=base; apply();
+  addEventListener('touchstart', function(e){
+    if(e.touches.length===2 && !present()){ d0=dist(e.touches); z0=z;
+      mx=(e.touches[0].clientX+e.touches[1].clientX)/2;
+      my=(e.touches[0].clientY+e.touches[1].clientY)/2; } }, {passive:true});
+  addEventListener('touchmove', function(e){
+    if(e.touches.length!==2 || !d0) return;
+    e.preventDefault();
+    var nz=Math.max(base/2, Math.min(4, z0*dist(e.touches)/d0)), r=nz/z,
+        sx=scrollX, sy=scrollY;
+    z=nz; apply(); scrollTo((sx+mx)*r-mx, (sy+my)*r-my); }, {passive:false});
+  addEventListener('touchend', function(e){ if(e.touches.length<2) d0=0; });
+  addEventListener('keydown', function(e){
+    if(e.key==='p'||e.key==='P') apply(); });
+  addEventListener('resize', function(){
+    var w=document.documentElement.clientWidth; if(w===lw) return; lw=w;
+    var fitted=Math.abs(z-base)<1e-3; fitWidth();
+    if(fitted){ z=base; apply(); } });
+})();
+""" + r"""
+/* The footer never covers the slide. Whatever browser shows the deck, a
+   slide whose content would run into its footer (logo, title, page number)
+   shrinks that content until it clears, on the device itself: Safari on an
+   iPhone can wrap more lines than the browser the deck was built in, and
+   a table gains one per row (Morgan, 2026-12-06: the logo covered the last
+   point of a ten-point list, then the bottom of a six-row table). The
+   build's own check (check_fit.js) still asks for a line to spare, so on
+   most screens nothing here moves. Content pushed past the top edge
+   (a centered slide overflows both ways) shrinks the same way. */
+(function(){
+  if (window.__deckNoFitGuard) return;
+  function lowest(s){
+    var low=-Infinity, tw=document.createTreeWalker(s, NodeFilter.SHOW_TEXT), t, rg, rs, i;
+    while((t=tw.nextNode())){
+      if(!t.textContent.trim() || t.parentElement.closest('.foot')) continue;
+      rg=document.createRange(); rg.selectNodeContents(t); rs=rg.getClientRects();
+      for(i=0;i<rs.length;i++) if(rs[i].height && rs[i].bottom>low) low=rs[i].bottom; }
+    [].forEach.call(s.querySelectorAll('img, svg, table, canvas, video, iframe'), function(e){
+      if(e.closest('.foot') || (e.parentElement && e.parentElement.closest('svg'))) return;
+      var r=e.getBoundingClientRect(); if(r.height && r.bottom>low) low=r.bottom; });
+    return low; }
+  function highest(s){
+    var hi=Infinity, tw=document.createTreeWalker(s, NodeFilter.SHOW_TEXT), t, rg, rs, i;
+    while((t=tw.nextNode())){
+      if(!t.textContent.trim() || t.parentElement.closest('.foot')) continue;
+      rg=document.createRange(); rg.selectNodeContents(t); rs=rg.getClientRects();
+      for(i=0;i<rs.length;i++) if(rs[i].height && rs[i].top<hi) hi=rs[i].top; }
+    return hi===Infinity ? 1e9 : hi; }
+  function guard(s){
+    var pb=parseFloat(getComputedStyle(s).paddingBottom); if(!pb) return;
+    var kids=[].filter.call(s.children, function(c){ return !c.classList.contains('foot'); }), k=1, n;
+    kids.forEach(function(c){ c.style.zoom=''; });
+    for(n=0;n<12;n++){
+      var r=s.getBoundingClientRect(), sc=r.height/s.offsetHeight,
+          pt=parseFloat(getComputedStyle(s).paddingTop),
+          room=(r.bottom - pb*sc - 4*sc) - lowest(s),
+          head=highest(s) - (r.top + Math.min(pt, 24)*sc);
+      if(room>=0 && head>=0) return;
+      k=Math.max(0.6, k*0.97);
+      kids.forEach(function(c){ c.style.zoom=String(k); }); } }
+  function all(){ [].forEach.call(document.querySelectorAll('.slide'), guard); }
+  all();
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(all);
+  addEventListener('load', all);
+  addEventListener('orientationchange', function(){ setTimeout(all, 300); });
+})();
 """
 
 
@@ -247,6 +341,23 @@ def send_suffix(base):
     (2026-11-12). A name with neither separator keeps "_send"."""
     stem = pathlib.PurePath(base).name
     return '-send' if '-' in stem and '_' not in stem else '_send'
+
+
+def check_fit(out):
+    """Run check_fit.js on a built deck; return its report if a slide is too
+    tight, '' if every slide fits. Says so, and passes, when the machine has
+    no node or no browser to check with."""
+    import shutil, subprocess
+    if not shutil.which('node'):
+        print("  check_fit SKIPPED: node is not installed")
+        return ''
+    r = subprocess.run(['node', str(pathlib.Path(__file__).resolve().parent / 'check_fit.js'), str(out)],
+                       capture_output=True, text=True)
+    if r.returncode == 0:
+        if r.stdout.strip():
+            print(r.stdout.rstrip())
+        return ''
+    return (r.stdout + r.stderr).rstrip() or 'check_fit failed with no output'
 
 
 def build(deck_dir, send=False):
@@ -318,6 +429,12 @@ def build(deck_dir, send=False):
                  f"a shipped deck must be fully self-contained")
     if send and ('class="notes"' in doc):
         sys.exit("build_deck FAIL: send build still contains notes markup")
+    fit = check_fit(out)
+    if fit:
+        print(fit)
+        sys.exit(f"build_deck FAIL: {out.name} -- a slide has less than one line free "
+                 f"above its footer (another browser, such as Safari on an iPhone, can "
+                 f"wrap a line more and run into it). Tighten the slide and rebuild.")
     kb = out.stat().st_size // 1024
     print(f"build_deck OK: {out.name} — {len(entries)} slide(s), {kb} KB, "
           f"self-contained{' (send: notes & review-only stripped)' if send else ''}")
