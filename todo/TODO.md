@@ -147,6 +147,7 @@ as_of: 2026-12-07
 | [`todo-2026-12-02-anchor-move-guard-in-the-basic-tier`](todo-2026-12-02-anchor-move-guard-in-the-basic-tier.md) | Should the anchor-move guard run in the basic tier, the check a push to | 5d | ask |  |
 | [`todo-2026-12-02-read-only-runs-push-no-receipt`](todo-2026-12-02-read-only-runs-push-no-receipt.md) | Should the deep check stop pushing a pass receipt by default from a run | 5d | ask |  |
 | [`todo-2026-12-07-downloaded-code-runs-away-from-the-repositories-by-default`](todo-2026-12-07-downloaded-code-runs-away-from-the-repositories-by-default.md) | - [ ] Proposal, not built: make a sandbox with no access to the repositories the default place for all downloaded code, | 0d | ask |  |
+| [`todo-2026-12-07-nine-coordinator-proposals-from-a-project-triaged`](todo-2026-12-07-nine-coordinator-proposals-from-a-project-triaged.md) | - [ ] Nine proposals from a project running the coordinator arrangement, sent by Alex on 2026-12-07 ("Send the nine prac | 0d | ask |  |
 
 ## Unblocked Work
 
@@ -199,6 +200,7 @@ as_of: 2026-12-07
 | [`todo-2026-12-02-anchor-move-guard-in-the-basic-tier`](todo-2026-12-02-anchor-move-guard-in-the-basic-tier.md) | Should the anchor-move guard run in the basic tier, the check a push to | Morgan |
 | [`todo-2026-12-02-read-only-runs-push-no-receipt`](todo-2026-12-02-read-only-runs-push-no-receipt.md) | Should the deep check stop pushing a pass receipt by default from a run | Morgan |
 | [`todo-2026-12-07-downloaded-code-runs-away-from-the-repositories-by-default`](todo-2026-12-07-downloaded-code-runs-away-from-the-repositories-by-default.md) | - [ ] Proposal, not built: make a sandbox with no access to the repositories the default place for all downloaded code, | person |
+| [`todo-2026-12-07-nine-coordinator-proposals-from-a-project-triaged`](todo-2026-12-07-nine-coordinator-proposals-from-a-project-triaged.md) | - [ ] Nine proposals from a project running the coordinator arrangement, sent by Alex on 2026-12-07 ("Send the nine prac | person |
 
 ## Due Reminders
 
