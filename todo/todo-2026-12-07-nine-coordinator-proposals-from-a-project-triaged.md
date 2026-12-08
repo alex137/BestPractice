@@ -32,6 +32,8 @@ closed:            null
 
 **The root issue the project named, blocked on a measurement only that project can make: the text every session reads at each reply is over its own ceiling there** (about 17,000 bytes against 16,000, and the session practices file about 1,200 tokens against 400, as that project measured). [session-load-budget](../practices/session-load-budget.md) holds those ceilings and its check passes in this repository, so the overrun comes from what that project's own sources add. Before any change here, that project needs to measure which sources make up the excess. Not built; asked of the project.
 
+**Also proposed, the same evening, from the project's readers:** a reader's verdict says it checked two things before passing a rented run or a finding. First, that the run's script runs at the width its sizing assumes (twice a sizing was passed without it). Second, that it read from a full fetch of the landing branch, not a shallow copy (one false finding came from one). Taken: a line in the reader's task in [coordinator-prompt](../templates/coordinator/coordinator-prompt.md), and two fields in a reader's verdict.
+
 **What it would cost to build.** One session's work: small rule edits in five practices and the coordinator starter files; item 3's "where" field also touches the page builder and its tests. Item 1 is its own item.
 
 **The words to build them:** "Build the triaged changes." Any one alone: name its number.

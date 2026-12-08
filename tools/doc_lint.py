@@ -941,15 +941,6 @@ def scan_unglossed(text, known, path=None):
         for q in QUOTATION_RE.finditer(clean):
             shouted += [(q.start() + r.start(), q.start() + r.end())
                         for r in QUOTED_SHOUT_RE.finditer(q.group(0))]
-            # A quoted sentence -- five words or more, at least two of them
-            # ordinary lowercase words -- is a person's words, verbatim, and
-            # cannot gloss an acronym without altering them, as a blockquote
-            # cannot. A short quoted term ("API key") and a quoted Title-Case
-            # title are still scanned. Found 2026-12-07: a quoted "... outside
-            # of AWS" in an open item was refused.
-            said = q.group(0).strip('"“”').split()
-            if len(said) >= 5 and sum(w.islower() for w in said) >= 2:
-                shouted.append(q.span())
         for m in ACRONYM_RE.finditer(clean):
             tok = m.group(1)
             if tok in known or tok in seen:
