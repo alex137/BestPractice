@@ -364,11 +364,13 @@ def ask_only(now):
     return " ".join(TAIL.sub("", ASKED.sub("", now)).split()).strip(" ;,") or now
 
 
-def card(now, words, when, render):
-    """One thing asked of the person: the ask in a line, the words that answer it with a copy button, and
-    when it was asked. The line's history stays in the file."""
+def card(now, words, when, render, mark=None):
+    """One thing asked of the person: its mark, the ask in a line, the words that answer it with a copy
+    button, and when it was asked. The line's history stays in the file. The mark stays on the card so two
+    asks worded alike are two cards, and the page check can tell them apart."""
     ask = ask_only(now)
-    out = f'<div class=card><p class=ask>{render(ask)}</p>'
+    out = (f'<div class=card><p class=ask>' + (f"<span class=k>{html.escape(mark)}</span> " if mark else "")
+           + f"{render(ask)}</p>")
     if words:
         out += (f'<div class=a>Answer with: <q>{html.escape(words)}</q> '
                 f'<button type=button data-copy="{html.escape(words, quote=True)}">Copy</button></div>')
@@ -416,8 +418,9 @@ def page_check(text, page, base=None):
     found = WAITS_BLOCK.search(page)
     shown = flat(found.group()) if found else ""
     fails, warns = [], []
-    for _entry, now, kind, words, stray in check.stands(text):
-        seen = flat(inline(ask_only(now), base))[:80]
+    for entry, now, kind, words, stray in check.stands(text):
+        mark = check.key(entry)
+        seen = flat((html.escape(mark) + " " if mark else "") + inline(ask_only(now), base))[:80]
         short = (now[:90] + "...") if len(now) > 90 else now
         if kind in ("asks", "unworded"):
             if seen not in shown:
@@ -461,7 +464,7 @@ def page_body(text, repository, base=None, found=None, reader=None):
         when = re.search(r"since\s+`?(\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2})?)", entry)
         when = when.group(1).replace("T", " ") if when else ""
         if kind in ("asks", "unworded"):
-            cards.append((when, card(now, answer if kind == "asks" else None, when, inline)))
+            cards.append((when, card(now, answer if kind == "asks" else None, when, inline, check.key(entry))))
             if kind == "asks":
                 words_all.append((check.key(entry) or now[:40], answer))
         else:
@@ -532,7 +535,7 @@ STYLE = ("<style>:root{--bg:#fff;--fg:#1a1a1a;--dim:#666;--line:#ddd;--mark:#f3f
          "padding:.5rem .8rem}.ask{margin:.2rem 0;font-weight:600}button{font:inherit;margin-left:.4rem}"
          "textarea{width:100%;font:inherit;box-sizing:border-box}table{border-collapse:collapse;width:100%}"
          "td,th{border-bottom:1px solid var(--line);padding:.3rem;text-align:left;vertical-align:top}"
-         ".top{background:var(--mark);padding:.4rem .6rem}</style>")
+         ".top{background:var(--mark);padding:.4rem .6rem}.k{color:var(--dim);font-weight:normal}</style>")
 # The page's one script, inline: copy buttons and "open all". No save button: an artifact viewer grants a
 # page no download from a plain link or a script. The page reads
 # whole without it (practice: coordinator-setup).
@@ -794,7 +797,7 @@ def self_test():
     both = build_page(newer, "a-repository", "then")[0]
     assert both.index("a newer one") < both.index("which of two")          # newest first
     assert "Say yes to all" in both and "R2: the first\nR5: the newer" in both
-    assert ">which of two<" in both.replace("<p class=ask>", ">") or "<p class=ask>which of two" in both
+    assert "<span class=k>R2</span> which of two" in both                  # the mark, then the ask alone
     fresh = newer.replace("## 4. Limits", "## 5. Standing Rules From the Person\n- **Go (the person, "
                           + day.replace("02", "05") + ' 09:00:** "go"**).**\n## 4. Limits')
     assert last_wrote(fresh) == day.replace("02", "05") + " 09:00"       # newer than the hand-kept line
@@ -804,6 +807,11 @@ def self_test():
     shown = build_page(wants, "a-repository", "then")[0]
     assert "Documents wanted" in shown and 'data-open="https://example.com/f.pdf"' in shown
     assert "The 2024 filing" not in shown.split("Documents wanted")[0]     # the table is not part of an ask
+    twin = text.replace("## 9. Working", f'- R6: which of two, since {day}; answer with "the first"\n## 9. Working')
+    twin_page = build_page(twin, "a-repository", "then")[0]
+    assert page_check(twin, twin_page)[0] == [] and twin_page.count("which of two") == 2
+    one_short = twin_page.replace("<span class=k>R6</span>", "<span class=k>R2</span>", 1)
+    assert any("is not under" in f for f in page_check(twin, one_short)[0])   # same words, other mark: caught
     assert ask_only(f'R5, `b`: start run B?, since {day} 15:00; answer with "go". ') == "start run B?"
     asks = "".join(f'- R{i}: run {i} waits on her yes, since {day}; answer with "run {i}"\n' for i in range(3, 8))
     stale = text.replace("## 9. Working", "**Ready to archive, on the person's word.** Done ones.\n\n"
