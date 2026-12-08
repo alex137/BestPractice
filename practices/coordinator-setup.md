@@ -450,7 +450,11 @@ something is on the page that it has not seen there. **Each ask is a card, newes
 first:** the ask in a line, the words that answer it with a copy button,
 when it was asked; with two or more, one block pastes every answer at once.
 Documents the work could not fetch sit in a "Documents Wanted" table under
-section 8, which the page shows with a link each and an "open all" button.
+section 8, which the page shows with a link each and an "open all" button. **Two relaxations, named as such:** "You last wrote" takes the newest
+dated entry among the person's quoted words in section 5 when that is newer
+than section 1's line, so a quoted entry with a wrong date moves it; and the
+open check does not read the Documents Wanted table's rows as asks, so
+nothing written in that table is checked as one.
 The build time is at the top. It uses no
 outside library, no script and no network, runs its text through the shared
 typography ([curly-quotes](curly-quotes.md)), and is not committed. The
