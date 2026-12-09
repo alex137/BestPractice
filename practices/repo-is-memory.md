@@ -34,13 +34,6 @@ repository yet, where it is, and asks how to get it in; never a bare
 words, an unedited transcript) stay out, because git history keeps them;
 the reply names anything left out on purpose, and why.
 
-Before replying with a new conclusion that affects a project decision, open
-the deliverable the decision-maker will read. Check that the reader can
-find the conclusion, what supports it, and where the evidence runs out.
-If anything is missing, update the source and check the version the reader
-will see. For a generated report, regenerate it and inspect the relevant
-section.
-
 ## Detail
 **Why the work clause sits here and not in a practice of its own.** The
 first paragraph was written about knowledge -- what a session learns -- and
@@ -51,7 +44,8 @@ addition to this one, not a new practice.
 
 **What it does not change.** [findings-return-through-repo](findings-return-through-repo.md)
 still covers a finding meant for another session; this covers the work a
-session was asked for. "Was asked to make" is deliberate: a conversation
+session was asked for. [conclusion-reaches-the-deliverable](conclusion-reaches-the-deliverable.md)
+covers a conclusion that belongs in a document someone decides from. "Was asked to make" is deliberate: a conversation
 that has not authorized work yet writes nothing, and this clause does not
 make it. The archive line's container check in [the-boildown](the-boildown.md)
 still decides whether a session may be archived, and it
