@@ -1305,7 +1305,8 @@ def check_very_deep_check_lists_checks_by_stage():
     tier outside that set.
 
     Planted cases, on a copy of tools/: Booked's land made to run the full
-    tier, and doc_sync slipped into the quick tier without an approval. The
+    tier, and precedent_check slipped into the quick tier without an approval
+    (doc_sync was the plant until 2026-12-09, when it was approved). The
     control: this repository's own tools flag neither."""
     import tempfile
     vdc = ROOT / 'tools' / 'very_deep_check.py'
@@ -1347,14 +1348,14 @@ def check_very_deep_check_lists_checks_by_stage():
         basic = 'BASIC_CHECKS = set(BASIC_CHECKS_APPROVED)'
         cases.append(('the planted line is still where the quick tier is built',
                       basic in src, ''))
-        ppc.write_text(src.replace(basic, basic + " | {'doc_sync'}", 1), encoding='utf-8')
+        ppc.write_text(src.replace(basic, basic + " | {'precedent_check'}", 1), encoding='utf-8')
         planted = read(tmp)
         texts = [t for lvl, t in planted.get('findings') or [] if lvl == 'VIOLATION']
         cases.append(('a land onto staging that runs the full tier is a violation',
                       any(t.startswith('Booked') and 'full' in t for t in texts),
                       planted.get('error') or texts))
         cases.append(('a check in the quick tier with no approval is a violation',
-                      any(t.startswith('doc_sync runs before every push') for t in texts),
+                      any(t.startswith('precedent_check runs before every push') for t in texts),
                       texts))
         # THE MOVES A SET SUPPLIES ARE READ TOO (2026-10-30 very deep check:
         # Produce lives in a set's branch_moves tool, and the scan read only
