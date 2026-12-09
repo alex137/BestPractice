@@ -92,6 +92,13 @@ repository yet, where it is, and asks how to get it in; never a bare
 words, an unedited transcript) stay out, because git history keeps them;
 the reply names anything left out on purpose, and why.
 
+Before replying with a new conclusion that affects a project decision, open
+the deliverable the decision-maker will read. Check that the reader can
+find the conclusion, what supports it, and where the evidence runs out.
+If anything is missing, update the source and check the version the reader
+will see. For a generated report, regenerate it and inspect the relevant
+section.
+
 **verify-postcondition.** After any state-changing operation, check **the state you wanted**,
 not that the command reported success. Name the postcondition before you run
 the command — *"no unpushed commits on any branch"*, *"the gate passed"*,
