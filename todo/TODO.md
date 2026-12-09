@@ -149,7 +149,6 @@ as_of: 2026-12-08
 | [`todo-2026-12-07-downloaded-code-runs-away-from-the-repositories-by-default`](todo-2026-12-07-downloaded-code-runs-away-from-the-repositories-by-default.md) | - [ ] Proposal, not built: make a sandbox with no access to the repositories the default place for all downloaded code, | 1d | ask |  |
 | [`todo-2026-12-07-nine-coordinator-proposals-from-a-project-triaged`](todo-2026-12-07-nine-coordinator-proposals-from-a-project-triaged.md) | - [ ] Nine proposals from a project running the coordinator arrangement, sent by Alex on 2026-12-07 ("Send the nine prac | 1d | ask |  |
 | [`todo-2026-12-08-status-page-keeps-questions-rulings-and-blocks-apart`](todo-2026-12-08-status-page-keeps-questions-rulings-and-blocks-apart.md) | - [ ] Proposal, not built: the status page shows only what truly waits on the person, says why each thing is theirs, kee | 0d | ask |  |
-| [`todo-2026-12-09-a-sole-role-session-retires-after-its-replacement-has-done-the-step`](todo-2026-12-09-a-sole-role-session-retires-after-its-replacement-has-done-the-step.md) | - [x] Proposals 1 and 2 are now in force (see Outcome). Two more the person asked for, 3 and 4 below, wait on his own wo | -1d | ask |  |
 
 ## Unblocked Work
 
@@ -204,7 +203,6 @@ as_of: 2026-12-08
 | [`todo-2026-12-07-downloaded-code-runs-away-from-the-repositories-by-default`](todo-2026-12-07-downloaded-code-runs-away-from-the-repositories-by-default.md) | - [ ] Proposal, not built: make a sandbox with no access to the repositories the default place for all downloaded code, | person |
 | [`todo-2026-12-07-nine-coordinator-proposals-from-a-project-triaged`](todo-2026-12-07-nine-coordinator-proposals-from-a-project-triaged.md) | - [ ] Nine proposals from a project running the coordinator arrangement, sent by Alex on 2026-12-07 ("Send the nine prac | person |
 | [`todo-2026-12-08-status-page-keeps-questions-rulings-and-blocks-apart`](todo-2026-12-08-status-page-keeps-questions-rulings-and-blocks-apart.md) | - [ ] Proposal, not built: the status page shows only what truly waits on the person, says why each thing is theirs, kee | person |
-| [`todo-2026-12-09-a-sole-role-session-retires-after-its-replacement-has-done-the-step`](todo-2026-12-09-a-sole-role-session-retires-after-its-replacement-has-done-the-step.md) | - [x] Proposals 1 and 2 are now in force (see Outcome). Two more the person asked for, 3 and 4 below, wait on his own wo | person |
 
 ## Due Reminders
 

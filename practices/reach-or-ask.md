@@ -15,7 +15,7 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-10-08"
-approved_by: "Alex, 2026-10-08: \"Why not adopt a practice of asking if you need access rather than simply passively announcing you can't\" (strength: decided); a credential never shown and asked for by the harness's secure means, a default of the universal set: Alex, 2026-12-01: \"All of these except, perhaps, New York time should be BestPractice defaults. Timezone should be repo specific.\" (strength: decided); amended 2026-10-14, Morgan -- ask for push access by name before trying, and stop at a safety-check refusal -- from a handoff he confirmed as his (\"you said that you're stopped from doing something that shouldn't be stopped. So include this issue and your suggested fixes\"; strength: assented); the repository limit on clause 1 added on Morgan F's words of 2026-10-17, set at three (Story); clause 1 loosened for named repositories and groups, and its sweep gated, on Morgan's words of 2026-10-29 (Story); check-before-asking added 2026-11-24 on Alex's words (Story); the three-way public check added 2026-12-03 on Alex's words (Story; strength: decided); every refusal reported and no session asked to go around a check, added 2026-12-01 in a task Alex released (Story; strength: assented)"
+approved_by: "Alex, 2026-10-08: \"Why not adopt a practice of asking if you need access rather than simply passively announcing you can't\" (strength: decided); a credential never shown and asked for by the harness's secure means, a default of the universal set: Alex, 2026-12-01: \"All of these except, perhaps, New York time should be BestPractice defaults. Timezone should be repo specific.\" (strength: decided); amended 2026-10-14, Morgan -- ask for push access by name before trying, and stop at a safety-check refusal -- from a handoff he confirmed as his (\"you said that you're stopped from doing something that shouldn't be stopped. So include this issue and your suggested fixes\"; strength: assented); the repository limit on clause 1 added on Morgan F's words of 2026-10-17, set at three (Story); clause 1 loosened for named repositories and groups, and its sweep gated, on Morgan's words of 2026-10-29 (Story); check-before-asking added 2026-11-24 on Alex's words (Story); the three-way public check added 2026-12-03 on Alex's words (Story; strength: decided); every refusal reported and no session asked to go around a check, added 2026-12-01 in a task Alex released (Story; strength: assented); the one retry of a routine step and the standing permission for the landing step, Alex, 2026-12-08, typed in this repository's own session: \"Adopt the refusal-retry and standing-landing-permission rules for every project.\" (Story; strength: decided)"
 ---
 ## Rule
 **A reply never stops at "could not reach it."** When a check, a tool or
@@ -47,7 +47,15 @@ run nothing else in that batch, never retry it, alone or reworded, and ask
 the person in one line, naming the exact action and the words that would
 clear it, while working on whatever does not depend on it. **Any refusal,
 by a check or a permission, is reported, never worked around, and no
-session asks another to disable, skip or go around a check.**
+session asks another to disable, skip or go around a check.** **One
+exception, and only one:** a routine step the check has allowed many times
+before in the same project, refused once, may be run once more in its
+plainest form, alone in a batch of its own; a second refusal is final.
+Anything new, anything that spends money and any machine start is final on
+the first refusal. **A project keeps a standing permission for its landing
+step,** the step that itself runs the full check before anything reaches
+the trunk, as narrow as the command sessions actually run, approved by the
+person once and committed with their words.
 
 **Before asking the person for access, check that it is not already
 yours.** Look up where the thing really lives: the address the repository's
@@ -128,6 +136,25 @@ pause auto mode and put a dialog on the person's phone, whatever the third
 call was. Ask the person in one line, naming the exact action and the words
 that would clear it, and keep working on whatever does not depend on it.
 
+**The one retry.** A step the check has allowed many times before in the
+same project (a landing, a publish of a generated page, a routine fetch)
+and refuses once may be run one more time, in its plainest form: the same
+command with nothing chained to it, nothing set beside it and no words
+changed to argue with the check, alone in a batch of its own. If that is
+refused too, the refusal is final and the person is asked. A step that is
+new, that spends money, or that starts a machine gets no retry: its first
+refusal is final. The retry is never reworded, never split to slip past the
+check, and never handed to another session. It counts toward the three
+refusals that pause auto mode.
+
+**The standing permission for the landing step.** Each project saves, in
+its own permission settings, a permission for its landing step: the step
+that itself runs the full check and refuses to push unless it passes. The
+permission names that command as narrowly as sessions run it, never a
+wildcard that would also cover other commands. The person approves it once,
+and the commit that adds it quotes their words and date. Nothing else is
+pre-approved this way.
+
 **A refusal is reported, never worked around, whatever refused:** a
 repository's own check, a hook, a gate, a permission. Working around
 includes doing by another route what was refused, switching the check off
@@ -145,6 +172,15 @@ ask for the fix, a round trip that decides nothing. Most gaps are one
 attach or one setting away, and the session usually knows which.
 
 ## Story
+
+**One retry, and a landing step that is never refused (2026-12-08).** In one
+project a replacement session's first landing was refused by the permission
+check, though the same landing had been allowed many times; the project's
+rule made any refusal final, and nothing landed for about twelve hours. Its
+person adopted one plain retry for a routine step and a standing permission
+for the landing script there, and asked for both as rules for every project.
+The person approved them in this repository's own session, after a
+session declined to build them on a relayed approval.
 2026-10-08, a consuming repository: a merge reported that one of its
 declared shared sets was "NOT VERIFIED -- could not reach" its upstream,
 and the session passed that on as a closing note. The set had simply never
