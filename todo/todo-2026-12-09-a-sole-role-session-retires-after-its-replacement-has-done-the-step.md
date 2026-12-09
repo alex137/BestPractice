@@ -3,16 +3,16 @@ slug:              todo-2026-12-09-a-sole-role-session-retires-after-its-replace
 kind:              decision
 domain:            practice
 severity:          medium
-status:            open
-disposition:       ask
+status:            done
+disposition:       wait
 remind_on:         null
 blocked_on:        null
 batch:             null
-decision:          null
-decision_strength: null
-waiting_on:        person
+decision:          "all four in force: 1 and 2 on the person's relayed words (\"Let's adopt all four.\", \"As best practices\"), 3 and 4 on his own words in this repository"
+decision_strength: decided
+waiting_on:        null
 noted:             2026-12-09
-closed:            null
+closed:            2026-12-09
 ---
 ## What
 
@@ -36,10 +36,10 @@ closed:            null
 
 Alex, 2026-12-08, relayed word for word by the thread that heard him: "Let's adopt all four." and then "As best practices". Built the same day: proposal 1 in [coordinator-setup](../practices/coordinator-setup.md), proposal 2 in [commits-credit-the-driver](../practices/commits-credit-the-driver.md).
 
-- [ ] **3, refusals:** a permission-check refusal of a routine step allowed many times before may be tried once more in its plainest form; a second refusal, or a first refusal of anything new, costly or a machine start, is final. Blocked on the person's own word in a BestPractice session: it changes how every project's sessions answer the permission check, and a relayed approval is not enough for a change to a check (the thread card's own rule).
-- [ ] **4, standing permission for the landing step:** a project saves a standing permission for its landing step, as narrow as the command sessions run, approved by the person once and recorded with their words. Blocked on the same, for the same reason.
+- [x] **3, refusals:** a permission-check refusal of a routine step allowed many times before may be tried once more in its plainest form; a second refusal, or a first refusal of anything new, costly or a machine start, is final. Blocked on the person's own word in a BestPractice session: it changes how every project's sessions answer the permission check, and a relayed approval is not enough for a change to a check (the thread card's own rule).
+- [x] **4, standing permission for the landing step:** a project saves a standing permission for its landing step, as narrow as the command sessions run, approved by the person once and recorded with their words. Blocked on the same, for the same reason.
 
-The words for 3 and 4, typed by Alex in a BestPractice session: "Adopt the refusal-retry and standing-landing-permission rules for every project."
+Alex typed, in this repository's own session on 2026-12-08: "Adopt the refusal-retry and standing-landing-permission rules for every project." Both are now in [reach-or-ask](../practices/reach-or-ask.md).
 
 ## How It Closes
 
