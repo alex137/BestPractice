@@ -149,7 +149,7 @@ as_of: 2026-12-09
 | [`todo-2026-12-07-downloaded-code-runs-away-from-the-repositories-by-default`](todo-2026-12-07-downloaded-code-runs-away-from-the-repositories-by-default.md) | - [ ] Proposal, not built: make a sandbox with no access to the repositories the default place for all downloaded code, | 2d | ask |  |
 | [`todo-2026-12-07-nine-coordinator-proposals-from-a-project-triaged`](todo-2026-12-07-nine-coordinator-proposals-from-a-project-triaged.md) | - [ ] Nine proposals from a project running the coordinator arrangement, sent by Alex on 2026-12-07 ("Send the nine prac | 2d | ask |  |
 | [`todo-2026-12-08-status-page-keeps-questions-rulings-and-blocks-apart`](todo-2026-12-08-status-page-keeps-questions-rulings-and-blocks-apart.md) | - [ ] Proposal, not built: the status page shows only what truly waits on the person, says why each thing is theirs, kee | 1d | ask |  |
-| [`todo-2026-12-09-the-deliverable-check-sits-in-an-always-loaded-rule`](todo-2026-12-09-the-deliverable-check-sits-in-an-always-loaded-rule.md) | The deliverable check sits in an always-loaded rule, with no record of why. | 0d | wait | Alex's answer on where the paragraph lives, and the incident behind it |
+| [`todo-2026-12-09-the-deliverable-check-sits-in-an-always-loaded-rule`](todo-2026-12-09-the-deliverable-check-sits-in-an-always-loaded-rule.md) | The deliverable check sits in an always-loaded rule, with no record of why. | 0d | wait | Alex's answer on point 3, asked again with its measured time |
 
 ## Unblocked Work
 

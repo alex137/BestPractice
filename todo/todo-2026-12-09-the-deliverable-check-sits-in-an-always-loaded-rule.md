@@ -6,7 +6,7 @@ severity:          low
 status:            open
 disposition:       wait
 remind_on:         null
-blocked_on:        "Alex's answer on where the paragraph lives, and the incident behind it"
+blocked_on:        "Alex's answer on point 3, asked again with its measured time"
 batch:             null
 decision:          null
 decision_strength: null
@@ -31,3 +31,6 @@ closed:            null
 ## Notes
 
 - 2026-12-09: the tables were regenerated and main repaired in pull request #1736. No rule text was changed by the reviewing session.
+- 2026-12-09, point 1: Alex said yes to the move ("Your picks.", strength: assented). The paragraph is now [conclusion-reaches-the-deliverable](../practices/conclusion-reaches-the-deliverable.md), loaded at the reply, and `repo-is-memory`'s Rule is back to 150 words.
+- 2026-12-09, point 2: Alex gave the incident: "Happened because I noticed it was not updating our report that we were writing". It is in the new practice's Story.
+- 2026-12-09, point 3: Alex's "Your picks." covered this too, but the question had said the comparison takes about half a second, a figure read from a comment in the code. Measured the same day, three runs in a cloud session, it takes about 1.3 seconds. Adding a check before a push takes the person's yes to its measured time ([quick-tier-is-closed](../practices/quick-tier-is-closed.md)), so nothing was added and the question goes back to Alex with the right figure. (needs: decision -- Alex)
