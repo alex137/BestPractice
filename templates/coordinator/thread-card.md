@@ -75,7 +75,12 @@ are for the session that sets the arrangement up.
   handover file, then print them with
   `python3 tools/coordination_status.py --reply --since-rev REV`, REV being
   the commit your last reply was printed from: what waits is restated, the
-  rest is only what changed. When the person asked something, answer it
+  rest is only what changed. **A line in parentheses above the sections
+  naming a changed page is for you, not the person:** an update changed
+  your card or the coordinator's pages since your last reply, and your
+  summary of them is out of date. Read your card again, whole, before you
+  reply; for the coordinator's pages, send it one line telling it to read
+  them again. When the person asked something, answer it
   first, in plain words. Nothing else: no narration of a worker's message,
   no landing list, no Boildown, no "What's blocking", no archive line.
   Results and worker status are on the page. Record a suggestion in
@@ -111,8 +116,8 @@ are for the session that sets the arrangement up.
 - **You stay one thread.** Where section 4 declares the size you are
   compacted at, the product compacts you there and you are not replaced.
   Keep "Where We Are" in section 12 true: replace it at each quiet point
-  and before any long turn, and read it, with your first read, in the
-  first turn after a compaction. If your own size line says you are past
+  and before any long turn, and read it, with your first read and this
+  card, in the first turn after a compaction. If your own size line says you are past
   that size, tell the person in that reply that the product has not
   compacted this thread.
 - **"Start a fresh thread", or "hand over now" on your own line where

@@ -956,6 +956,11 @@ def self_test():
     assert "## Waiting on you" in changed and "A second machine" in changed and "One machine" not in changed
     assert "## Decided for you" not in changed and "## Suggested for you" not in changed
     assert reply_sections("## 8. Open for the Person\n\n", "").startswith("## Waiting on you\n- Nothing.")
+    card, rules = ROLE_PAGES["thread"][0], ROLE_PAGES["coordinator"][0]
+    assert role_page_lines([]) == [] and role_page_lines(["README.md"]) == []
+    assert len(role_page_lines([card])) == 1 and card in role_page_lines([card])[0]
+    both = role_page_lines([card, rules])
+    assert len(both) == 2 and rules in both[1] and "Send the coordinator" in both[1]
     print("coordination_status self-test: a size under, at and past the mark and an unread one each read as "
           "written, for the coordinator and for the conversation thread's own, each against its own row; a quiet past the declared minutes starts a successor; calls since the person last wrote "
           "come largest first with their overruling words, and a call with no time is counted, never shown as new; "
@@ -964,8 +969,33 @@ def self_test():
           "every ask in section 8 wherever it sits, an answered one off the waiting list and one with no words flagged, and the page check fails a page missing an ask, its words, or showing a settled one; "
           "what landed since and what runs, newest ask first as a card with a copy button, a paste-all block for two or more, the documents wanted with an open-all button, the build time at the top and 'last wrote' from the person's newest quoted words; it carries one inline script and no outside file, and its build code moves with its content "
           "and not with the clock; the first read gives each seat its parts, the person's recent rules in "
-          "their words and older ones by label, limits as values, and a full section on request; the conversation thread's reply is its four sections, what waits restated and the rest only what is new since the last reply")
+          "their words and older ones by label, limits as values, and a full section on request; the conversation thread's reply is its four sections, what waits restated and the rest only what is new since the last reply, and a role page changed since that reply is named for the thread to read again, its own card and the coordinator's pages each")
     return 0
+
+
+# The pages each long-running seat works from. A vendor update that changes one reaches a running session only
+# if something tells it to read the page again: its own carried-over summary still holds the old rules. The
+# thread's --reply --since-rev compares these against the commit of its last reply and says which changed.
+ROLE_PAGES = {
+    "thread": ("templates/coordinator/thread-card.md",),
+    "coordinator": ("templates/coordinator/worker-rules.md", "templates/coordinator/coordinator-prompt.md",
+                    "templates/coordinator/successor-prompt.md"),
+}
+
+
+def role_page_lines(changed):
+    """-> lines for the thread, in parentheses, naming each role page in `changed` and what to do about it."""
+    changed = set(changed)
+    lines = []
+    mine = [p for p in ROLE_PAGES["thread"] if p in changed]
+    if mine:
+        lines.append(f"(Your card changed since your last reply: read {', '.join(mine)} again, whole, before "
+                     "this reply, and work from it rather than from your summary of it.)")
+    theirs = [p for p in ROLE_PAGES["coordinator"] if p in changed]
+    if theirs:
+        lines.append(f"(The coordinator's pages changed since your last reply: {', '.join(theirs)}. Send the "
+                     "coordinator one line telling it to read them again before its next wake's work.)")
+    return lines
 
 
 def main(argv=None):
@@ -1022,6 +1052,16 @@ def main(argv=None):
                 print(f"coordination_status: could not read {args.file} at {args.since_rev}, so nothing is "
                       f"printed as new: {err}", file=sys.stderr)
                 return 2
+        if args.since_rev:
+            try:
+                changed = check.git("diff", "--name-only", args.since_rev, "--",
+                                    *[p for pages in ROLE_PAGES.values() for p in pages]).split()
+            except (RuntimeError, OSError) as err:
+                changed = []
+                print(f"(Could not tell whether the role pages changed since {args.since_rev}: {err}. Read your "
+                      "card again before this reply.)")
+            for line in role_page_lines(changed):
+                print(line)
         print(reply_sections(text, before))
         return 0
     worst = 0
