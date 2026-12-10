@@ -44,6 +44,19 @@ are for the session that sets the arrangement up.
   refusal, a run ready to start, a machine past its limit or the landing
   branch moving, one line with a message's id or a commit: read it and put
   what it changes in your four sections.
+- **A session you create yourself reports the same way.** A machine
+  renter, your successor, a page rebuilder or any one-job session is told
+  in its prompt to write each report as a message for you,
+  `python3 tools/coordination_messages.py write --for NAME`, and to send
+  you one line with its id only for the kinds above; never "report to this
+  thread" or "by send_message". The permission check refuses a prompt or a
+  new task that says otherwise. **While anything you created is running,
+  read `new --for NAME --since MOMENT` on a timer,** a reminder you schedule
+  for yourself at the coordinator's wake interval in section 4, not only
+  when the person writes. **The person hears of it only for a finished
+  result, a decision that is theirs, money past what they were told, or
+  something broken they can act on;** the rest waits for their next turn
+  and the page.
 - **Where section 4 still declares a relay interval, landings go to the
   person in a batch,** one reply for each message of landings the
   coordinator sends. For the whole batch: one

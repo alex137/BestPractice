@@ -10,6 +10,7 @@ gates:       []
 index_clause: "one thread talks, one coordinator tasks one-task workers; starter files in place"
 checked_by:  null
 ships:       ["tools/coordination_open_check.py", "tools/coordination_status.py", "tools/coordination_messages.py", "templates/coordinator/COORDINATION.md", "templates/coordinator/worker-rules.md", "templates/coordinator/coordinator-prompt.md", "templates/coordinator/successor-prompt.md", "templates/coordinator/thread-successor-prompt.md", "templates/coordinator/INTRODUCTION.md", "templates/coordinator/thread-card.md", "templates/coordinator/hourly-page-prompt.md", "templates/coordinator/setup-prompt.md", "templates/coordinator/agent-products.md"]
+hooks:       [{"event": "PreToolUse", "matcher": "mcp__.*__create_session|mcp__.*__create_trigger|mcp__.*__update_trigger|mcp__.*__send_message", "run": "tools/coordination_messages.py", "args": ["--seat-hook"]}]
 defines:     ["Set up a coordinator", "Stop the page", "Keep a page for me", "Start a fresh thread", "conversation thread", "coordinator", "paper worker", "reader", "lander"]
 command:     {"Set up a coordinator": "Explain the arrangement, gather the threads already open into one list, put the coordinator's files into this repository and start one session that hands out the work, has it checked and landed, and reports to the thread you talk with.", "Stop the page": "Stop rebuilding the page of what needs your attention, which a coordinator setup keeps from the start; the address stays, with the last page on it.", "Keep a page for me": "Turn that page back on: one private page, for this repository only, rebuilt each time work lands; say what a rebuild costs.", "Start a fresh thread": "Have the thread you talk with write down what it was holding, start a new thread from the repository and give you its link, where a coordinator setup is on; you open the link yourself."}
 status:      active
@@ -547,6 +548,21 @@ reports are kept. Where they say "as messages":
   on what they asked, and points to the page for the rest. It writes each
   answer of theirs as a message of status "answer", their words quoted and
   dated, naming the question, and sends the coordinator the id.
+- **A session the thread creates itself reports the same way:** a
+  machine renter, a successor, a one-job session. Its prompt says to write
+  each report as a message for the thread and to send one line with the id
+  only for the five kinds below. While one runs, the thread reads
+  `new --for NAME --since` on a timer, at the coordinator's wake interval,
+  not only when the person writes, and tells the person only a finished
+  result, a decision that is theirs, money past what they were told or
+  something broken they can act on. **The permission check holds this:**
+  `coordination_messages.py --seat-hook`, wired by this practice's
+  `hooks:`, refuses a `create_session`, `create_trigger` or
+  `update_trigger` prompt, or a `send_message` that hands a session a task,
+  when it tells the receiver to report by direct message to the sender
+  ("report to this thread", "by send_message", "reply to me"), and hands
+  back the line to use. A stop, a ruling with no task in it, and a prompt
+  that names the message tool pass.
 - **A small fresh session rebuilds the page each hour,** from a scheduled
   task carrying the starter prompt
   ([hourly-page-prompt.md](https://github.com/alex137/BestPractice/blob/staging/templates/coordinator/hourly-page-prompt.md)).
@@ -1555,6 +1571,22 @@ also have." The thread proposed a reply in four sections, and he answered
 "Yes on your picks and the fixes to BestPractice". The proposal's eight
 parts, and which were adopted, amended or refused, are in
 [decisions/2026-12-09-managing-thread-reply-pattern.md](https://github.com/alex137/BestPractice/blob/staging/decisions/2026-12-09-managing-thread-reply-pattern.md).
+
+**2026-12-10: the thread's own sessions reported by direct message.** In
+one project the handover file declared reports as messages, and the
+workers and readers used them, well over a hundred messages to the
+coordinator. But the conversation thread wrote the prompts for the
+sessions it created itself, machine renters and successor coordinators,
+from an older hand-written pattern: "Report to this thread only, by
+send_message". They obeyed, each report woke the thread, and the thread
+relayed each to the person, who had asked several times for workers to
+write to a directory and for the thread to check it periodically and
+message him only when it made sense. Nothing written held the thread's
+own prompts to the declared channel, so the instruction was lost at each
+summary of the thread's context, and the thread also started a second
+reports folder before finding the shipped one. Alex approved the proposal
+for a check ("Yes", relayed by that project's thread), and the seat hook
+and the card's paragraph on sessions the thread creates came from it.
 
 ## Install
 The starter files arrive with the practice
