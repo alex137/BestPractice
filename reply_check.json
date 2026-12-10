@@ -635,7 +635,7 @@
       {
         "if_matches": "^\\s*(?:[-*]\\s+)?\\*\\*(?:Coordinator|Thread) size:\\*\\*\\s*unknown\\b",
         "refused": true,
-        "why": "a size that was not read is left out of the reply, never printed as \"unknown\": the line told the person nothing (Alex, 2026-12-09). The thread still reads both sizes where the handover file says, and a seat past its mark still says \"hand over now\""
+        "why": "a size that was not read is left out of the reply, never printed as \"unknown\": the line told the person nothing. The thread still reads both sizes where the handover file says, and a seat past its mark still says \"hand over now\""
       }
     ],
     "why": "The conversation thread reports the day's spend each time it relays landings, once for a batch, and a size line when it read one. A size it could not read is left out, never printed as \"unknown\". The reply's own opening line for a landing, \"**Coordinator landed:**\", is what marks such a reply here; a size line that says \"hand over now\" needs the reply to open with the line that sends the person to the new thread.",

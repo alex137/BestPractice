@@ -36,8 +36,7 @@ one sentence. Or link it, when it lives in a file, a pull request or a page.
 
 **A number with a unit is a measure, not a set.** "6 points" as a score,
 "34 cases pass" and "$0.26" ask the reader to look at nothing, and need no
-list (2026-12-09: scores on one project drew refusals that forced a
-follow-up line). Written in digits before a unit noun, or after a currency
+list. Written in digits before a unit noun, or after a currency
 sign, a count is read as a measure; "three points" in words is still a set.
 
 **This holds for the whole reply**, not only The Boildown's Your next steps.
