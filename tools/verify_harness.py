@@ -4490,6 +4490,8 @@ def main():
           *check_reply_check_keeps_practice_ideas_at_the_close())
     check('the reply check keeps quiet while a batch of background jobs runs',
           *check_reply_check_keeps_quiet_while_a_batch_runs())
+    check("a shipped tool's record branch is never this session's unlanded work",
+          *check_record_branch_is_never_unlanded_work())
     check('the reply rules at the start of a turn are a pointer after the first turn',
           *check_turn_start_rules_are_a_pointer_after_the_first_turn())
     check_turn_start_print_opens_with_what_every_reply_is_refused_without()

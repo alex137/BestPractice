@@ -2533,12 +2533,160 @@ def check_reply_check_keeps_quiet_while_a_batch_runs():
                       'is owed: the short note does not replace it',
                       r16.returncode == 2 and 'Output ONE line naming the wait' in r16.stderr,
                       f'exit {r16.returncode}: {r16.stderr[:300]}'))
+
+        # A WAKE OWES NO SECTION AT ANY LENGTH (Alex, 2026-12-10, decided:
+        # "Yes update BestPractice"). A conversation thread woken by its own
+        # timer wrote one piece of news a wake and was refused for want of a
+        # Boildown whenever it ran past three lines. A source declaring
+        # `any_length` waives the section on any turn the person did not
+        # start, and a scheduled task's prompt (marked textNotTyped and
+        # promptSource "system", with no task-notification origin) is such
+        # a turn. A person-typed turn still owes the section.
+        fx3 = tmp / 'repo-any-length'
+        fx3.mkdir()
+        (fx3 / 'precedent.json').write_text(json.dumps({'sources': [
+            {'level': 'universal', 'name': 'precedent', 'path': '.'}]}),
+            encoding='utf-8')
+        (fx3 / 'reply_check.json').write_text(json.dumps([
+            {'practice': 'fixture-quiet', 'require_heading_matching': 'boildown'},
+            {'practice': 'fixture-quiet',
+             'require_quiet_while_background_runs': {
+                 'why': 'reports once', 'short_note': {'any_length': True}}},
+        ]), encoding='utf-8')
+
+        def run_bare(repo, path):
+            # CLAUDE_PROJECT_DIR is the scratch folder, no checkout: the
+            # wake's unlanded-work advice asks this machine's git nothing.
+            return subprocess.run(
+                [sys.executable, str(ROOT / 'tools' / 'precedent_reply_check.py'),
+                 '--repo', str(repo)],
+                input=json.dumps({'transcript_path': str(path)}),
+                capture_output=True, text=True, cwd=str(tmp),
+                env={**os.environ, 'CLAUDE_PROJECT_DIR': str(tmp),
+                     'PRECEDENT_USER_CONFIG': str(tmp / 'no-such-config.json')})
+
+        def timer(t):
+            return {'type': 'user', 'textNotTyped': True, 'promptSource': 'system',
+                    'message': {'role': 'user', 'content': t}}
+
+        ten = '\n'.join(f'Worker {i} reported on its task; nothing waits on you.'
+                        for i in range(1, 11))
+        r17 = run_bare(fx3, transcript('timer-ten.jsonl', [
+            human('carry on'), said('Done.\n\n## Boildown\n- x\n'),
+            timer('Scheduled check-in: read the board and report.'), said(ten)]))
+        cases.append(('a scheduled-task wake answered in ten lines with no '
+                      'heading passes where the source declares any_length',
+                      r17.returncode == 0, f'exit {r17.returncode}: {r17.stderr[:300]}'))
+        r18 = run_bare(fx2, transcript('timer-ten-limited.jsonl', [
+            human('carry on'), said('Done.\n\n## Boildown\n- x\n'),
+            timer('Scheduled check-in: read the board and report.'), said(ten)]))
+        cases.append(('control: the same ten lines where the source keeps the '
+                      'three-line limit still owe the heading',
+                      r18.returncode == 2 and 'MARKDOWN HEADING' in r18.stderr,
+                      f'exit {r18.returncode}: {r18.stderr[:300]}'))
+        r19 = run_bare(fx3, transcript('person-ten.jsonl', [
+            human('what happened overnight?'), said(ten)]))
+        cases.append(('the same ten lines to a turn the PERSON typed still owe '
+                      'the full section',
+                      r19.returncode == 2 and 'MARKDOWN HEADING' in r19.stderr,
+                      f'exit {r19.returncode}: {r19.stderr[:300]}'))
+        r20 = run_bare(fx3, transcript('peer-while-running-any.jsonl', opening + [
+            wake(peer), said(ten)]))
+        cases.append(('any_length never lifts the wait line while a batch runs',
+                      r20.returncode == 2 and 'Output ONE line naming the wait' in r20.stderr,
+                      f'exit {r20.returncode}: {r20.stderr[:300]}'))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
     bad_cases = [(n, d) for n, ok, d in cases if not ok]
     return (not bad_cases, f'{len(cases)} stated cases',
             '; '.join(f'{n}: {d}' for n, d in bad_cases))
+
+
+def check_record_branch_is_never_unlanded_work():
+    """A branch a shipped tool declares as its RECORD_BRANCH -- the message
+    board's `coordination-messages` -- is never counted as this session's
+    unlanded work, by the reply check or by the reply gate's turn-start
+    lines; a feature branch beside it, carrying the same session trailer,
+    still is.
+
+    Alex, 2026-12-10 (strength: decided: "Yes update BestPractice"): a
+    conversation thread was refused wake after wake until its first line
+    named the message board's branch as unlanded, and each refusal was one
+    more message on his screen.
+
+    practice: control-asserts-which-failure -- the control is the feature
+    branch, reported by the same calls in the same fixture; and the
+    declaration itself is read from the shipped tool, so renaming its
+    branch without the declaration turns this red.
+    """
+    import tempfile
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import precedent_data_branches as pdb
+    import precedent_reply_check as prc
+    import precedent_gate as pg
+    import coordination_messages as cm
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix='precedent-record-branch-'))
+    cases = []
+    saved = os.environ.get('CLAUDE_CODE_REMOTE_SESSION_ID')
+    try:
+        cases.append(('the message board declares its branch as a record',
+                      cm.BRANCH in pdb.declared_record_branches()
+                      and pdb.is_record_branch(cm.BRANCH)
+                      and not pdb.is_record_branch('claude/some-work-abcde'),
+                      f'declared: {sorted(pdb.declared_record_branches())}'))
+        origin, repo = tmp / 'origin.git', tmp / 'repo'
+
+        def git(*a, cwd=repo):
+            return subprocess.run(['git', *a], cwd=str(cwd), capture_output=True,
+                                  text=True, check=True).stdout.strip()
+        subprocess.run(['git', 'init', '-q', '--bare', '-b', 'main', str(origin)],
+                       check=True)
+        subprocess.run(['git', 'clone', '-q', str(origin), str(repo)],
+                       check=True, capture_output=True)
+        git('config', 'user.email', 't@example.invalid')
+        git('config', 'user.name', 'T')
+        git('checkout', '-q', '-b', 'main')
+        (repo / 'precedent.json').write_text(json.dumps({'base_branch': 'main'}),
+                                             encoding='utf-8')
+        git('add', '.')
+        git('commit', '-q', '-m', 'base')
+        git('push', '-q', '-u', 'origin', 'main')
+        trailer = 'Claude-Session: https://claude.ai/code/session_TESTRECORDzz9q1'
+        os.environ['CLAUDE_CODE_REMOTE_SESSION_ID'] = 'cse_TESTRECORDzz9q1'
+        for branch in (cm.BRANCH, 'claude/feature-work'):
+            git('checkout', '-q', '-b', branch, 'main')
+            (repo / (branch.replace('/', '-') + '.txt')).write_text('x\n',
+                                                                   encoding='utf-8')
+            git('add', '.')
+            git('commit', '-q', '-m', f'write on {branch}\n\n{trailer}')
+            git('push', '-q', '-u', 'origin', branch)
+        own = [b for _r, b, _l in prc._own_unlanded_branches(str(repo), siblings=False)]
+        cases.append(('the reply check does not count the message board as '
+                      'unlanded', cm.BRANCH not in own, f'counted: {own}'))
+        cases.append(('control: the feature branch with the same trailer is '
+                      'counted', 'claude/feature-work' in own, f'counted: {own}'))
+        git('checkout', '-q', cm.BRANCH)
+        on_board = pg._unlanded_work(str(repo), siblings=False)
+        git('checkout', '-q', 'claude/feature-work')
+        on_feature = pg._unlanded_work(str(repo), siblings=False)
+        cases.append(('the gate prints no NOT-landed line for a checkout on the '
+                      'message board', not any('NOT on' in l for l in on_board),
+                      f'lines: {on_board}'))
+        cases.append(("control: a checkout on the feature branch gets its line",
+                      any("'claude/feature-work' that are NOT on" in l
+                          for l in on_feature), f'lines: {on_feature}'))
+    except subprocess.CalledProcessError as e:
+        cases.append(('fixture built', False, f'{e.cmd}: {e.stderr[:300]}'))
+    finally:
+        if saved is None:
+            os.environ.pop('CLAUDE_CODE_REMOTE_SESSION_ID', None)
+        else:
+            os.environ['CLAUDE_CODE_REMOTE_SESSION_ID'] = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+    bad = [(n, d) for n, ok, d in cases if not ok]
+    return (not bad, f'{len(cases)} stated cases',
+            '; '.join(f'{n}: {d}' for n, d in bad))
 
 
 def check_turn_start_print_opens_with_what_every_reply_is_refused_without():
