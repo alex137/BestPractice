@@ -1655,7 +1655,7 @@ REPLY_KEYS_READING_THE_MACHINE = (
 def _reply_example_problems(root):
     """-> [(index, problem)] for reply_check.json's requirements whose own
     `_examples` -- [{"reply": ..., "refused": true|false, "timeline"?: ...,
-    "wake"?: ..., "written"?: [paths]}, ...] -- the reply
+    "wake"?: ..., "written"?: [paths], "role"?: the declared role}, ...] -- the reply
     check does not answer as declared, and the indexes of requirements that
     carry none. -> None when there is no reply_check.json.
 
@@ -1700,7 +1700,7 @@ def _reply_example_problems(root):
             got = bool(_prc.violations(
                 ex['reply'], [one],
                 timeline=[tuple(t) for t in timeline] if timeline else None,
-                wake=ex.get('wake'), written=ex.get('written')))
+                wake=ex.get('wake'), written=ex.get('written'), role=ex.get('role')))
             if got != bool(ex['refused']):
                 wrong.append((i, f'{"lets through" if not got else "refuses"} '
                                  f'{ex["reply"][:80]!r}, which its example says it '

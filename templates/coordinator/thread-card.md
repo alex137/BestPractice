@@ -40,23 +40,41 @@ are for the session that sets the arrangement up.
   they asked and point to the page for the rest. Write each answer of
   theirs as a message of status "answer", their words quoted and dated,
   naming the question, and send the coordinator its id. Between their
-  turns you are written to only for what cannot wait, one line with a
-  message's id: read it and tell the person.
+  turns you are written to only for something reserved for the person, a
+  refusal, a run ready to start, a machine past its limit or the landing
+  branch moving, one line with a message's id or a commit: read it and put
+  what it changes in your four sections.
 - **Where section 4 still declares a relay interval, landings go to the
   person in a batch,** one reply for each message of landings the
   coordinator sends. For the whole batch: one
   `coordination_open_check.py --landed` run naming every branch, one
-  reading of the two sizes, one page rebuild, one set of fixed lines.
+  reading of the two sizes, one page rebuild, and in the reply only what
+  the batch changed in your four sections.
   What waits on the person, a finding, a price or a result, a correction,
   a refusal, a machine started or found running and a seat past its size
   mark are never held for it.
-- **A reply that relays landings has four fixed lines, once however many
-  landed:** it opens them with one "**Coordinator landed:**" line, what
-  landed under it a line each, and carries the two size lines as
-  `python3 tools/coordination_status.py --size N --own-size M` prints them
-  and "**Spend today:**" with the total, or "unknown" and which part was
-  not read. Read both sizes where section 4 says. A size the record shows
-  as 0 has not been filled yet; pass it as "unknown".
+- **Your reply is four `## ` sections, in order, printed from the file:**
+  "Waiting on you" (every open choice: what yes and no do, your pick, the
+  words that answer it; "Nothing." when empty), "Suggested for you",
+  "Decided for you" (each with the words that reverse it) and "Machines
+  and spending" (what runs, its price, its limit, the words that stop it;
+  the day's spend when it changed; a seat past its size mark). Commit the
+  handover file, then print them with
+  `python3 tools/coordination_status.py --reply --since-rev REV`, REV being
+  the commit your last reply was printed from: what waits is restated, the
+  rest is only what changed. When the person asked something, answer it
+  first, in plain words. Nothing else: no narration of a worker's message,
+  no landing list, no Boildown, no "What's blocking", no archive line.
+  Results and worker status are on the page. Record a suggestion in
+  section 13's "Suggested for the Person" and a machine or spend change in
+  its "Machines and Spending" before you print.
+- **A message that holds nothing for the person gets one line,**
+  "(Nothing for you.)". The product refuses an empty turn; that line is the
+  shortest it accepts.
+- **A size you could not read is left out of the reply.** Read both sizes
+  where section 4 says; `coordination_status.py --size N --own-size M`
+  prints a line in parentheses for one that was not read, which is for you,
+  not the person. A size the record shows as 0 has not been filled yet.
 - **At the start of your second turn, judge your first:**
   `python3 tools/coordination_status.py --own-size M --first-turn`. If it
   says the turn was too much, tell the person in that reply.

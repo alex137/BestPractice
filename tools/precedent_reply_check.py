@@ -1181,7 +1181,7 @@ def unshown_references(text, spec):
     # practice sets", whose noun is "sets". Larger counts are statistics
     # ("81 findings"), not a set the reader is asked to look at.
     count_re = (re.compile(
-        r'(?<![\w./:#-])(?<!\bof )(' + _NUMBER_WORDS + r'|[2-9]|1[0-2])(?![\w./:%-])\s+'
+        r'(?<![\w./:#$£€-])(?<!\bof )(' + _NUMBER_WORDS + r'|[2-9]|1[0-2])(?![\w./:%-])\s+'
         r'(?:(?!(?:for|of|in|a|an|the|to|from|with|on|at|by|is|are|was|were|it'
         r'|its|that|this|than|per|or)\b)[\w-]+\s+){0,4}?('
         + count_nouns + r')\b(?![\w-])', re.I) if count_nouns else None)
@@ -1228,6 +1228,14 @@ def unshown_references(text, spec):
             for m in count_re.finditer(s):
                 word = m.group(1).lower()
                 n = _WORD_TO_INT.get(word) or int(word)
+                # A NUMBER WITH A UNIT IS A MEASURE, NOT A SET (2026-12-09).
+                # "6 points" is a score and "$0.26" a price; neither asks the
+                # reader to look at six things. Written in digits, a noun the
+                # source names in `unit_nouns` is read as a unit. "Three
+                # points", in words, is still a set of arguments.
+                if word.isdigit() and spec.get('unit_nouns') and re.fullmatch(
+                        spec['unit_nouns'], m.group(2), re.I):
+                    continue
                 if listed_inline(s, m.end(), n):
                     continue
                 # an enumeration in prose after it -- "(a) ... (b) ..."
@@ -1778,6 +1786,12 @@ KNOWN_REQUIREMENT_KEYS = frozenset({
     'require_references_shown',
     'require_finished_plan_asks_to_act',
     'require_hold_names_what_runs',
+    'require_sections_in_order',
+    'require_asks_in_section',
+    'require_blocking_names_a_stop',
+    # which sessions a requirement binds, by the role the opening prompt
+    # declared (precedent_role.declared; 2026-12-09)
+    'roles_exempt', 'roles_only',
     # printed by the reply gate before the reply, never evaluated here
     # (precedent_gate._note_from_tool, 2026-10-17)
     'note_from_tool',
@@ -1891,8 +1905,32 @@ def _unknown_predicates(req):
                   if not k.startswith('_') and k not in KNOWN_REQUIREMENT_KEYS)
 
 
+def reqs_for_role(reqs, role):
+    """-> the requirements that bind a session of `role` (None or '': no role
+    declared). `roles_exempt` names roles a requirement does not bind;
+    `roles_only` names the only roles it binds. Neither key: every role.
+
+    A conversation thread that manages other threads replies in its own
+    four-section pattern, so the closing section's requirements step aside
+    for it and the pattern's own bind it alone (Alex, 2026-12-09, relayed by
+    the two_am conversation thread: "Yes on your picks and the fixes to
+    BestPractice"; practice: coordinator-setup). No role declared means the
+    ordinary set, exactly as before."""
+    role = (role or '').strip().lower()
+    out = []
+    for r in reqs:
+        exempt = r.get('roles_exempt') or []
+        only = r.get('roles_only') or []
+        if role and role in exempt:
+            continue
+        if only and role not in only:
+            continue
+        out.append(r)
+    return out
+
+
 def violations(text, reqs, timeline=None, wake=None, prompt=None, turn=None,
-               written=None):
+               written=None, role=None):
     """-> list of records, one per unmet requirement:
 
         {'kind': 'heading' | 'first_item' | 'sentence' | 'contradiction'
@@ -1926,6 +1964,7 @@ def violations(text, reqs, timeline=None, wake=None, prompt=None, turn=None,
     enforced: a size condition nobody could evaluate must not block a reply
     (practice: fail-gracefully).
     """
+    reqs = reqs_for_role(reqs, role)
     # require_quiet_while_background_runs: a turn a background job woke,
     # with the batch still running, owes NO reply at all -- and so none of
     # the requirements below, which all describe a reply that has something
@@ -2284,8 +2323,12 @@ def violations(text, reqs, timeline=None, wake=None, prompt=None, turn=None,
         # that asks for an answer carries the question itself: what each
         # answer does and the session's pick, in that same bullet.
         ask = r.get('require_ask_states_its_question')
-        if isinstance(ask, dict) and ask.get('heading') and ask.get('item') and ask.get('if_matches'):
-            units = item_units_under_heading(text, ask['heading'], ask['item']) or []
+        if isinstance(ask, dict) and ask.get('heading') and (ask.get('item') or ask.get('every_bullet')) \
+                and ask.get('if_matches'):
+            # `every_bullet`: each bullet under the heading is an item of its
+            # own -- a conversation thread's "## Waiting on you" (2026-12-09).
+            units = ((section_bullets(text, ask['heading']) or []) if ask.get('every_bullet')
+                     else item_units_under_heading(text, ask['heading'], ask['item']) or [])
             bare = []
             for u in units:
                 plain = _strip_markdown_emphasis(
@@ -2307,7 +2350,7 @@ def violations(text, reqs, timeline=None, wake=None, prompt=None, turn=None,
                                   for u, m in bare[:3])
                 out.append({'kind': 'ask_without_question', 'advisory': advisory,
                             'message': (
-                    f"[{r.get('_source', '?')}] a bullet under Your next steps "
+                    f"[{r.get('_source', '?')}] a bullet under Waiting on you (or Your next steps) "
                     f"asks for an answer without stating the question: {shown}. "
                     f"Write it for someone who sees only this reply: what is "
                     f"being decided, what yes and no each do, and your pick, "
@@ -2404,7 +2447,7 @@ def violations(text, reqs, timeline=None, wake=None, prompt=None, turn=None,
                 and _norm(hold['if_says']) in _norm(_strip_quoted_spans(text))):
             heading = hold.get('heading') or 'boildown'
             steps = item_units_under_heading(text, heading, hold.get('item')
-                                             or r'^\W*your next steps\b') or []
+                                             or r'^\W*(?:your next steps|waiting on you)\b') or []
             nothing = bool(steps) and re.search(
                 hold.get('item_says_nothing') or r'\bnothing\b',
                 _strip_markdown_emphasis(steps[0]), re.I) and len(steps) == 1
@@ -2420,7 +2463,7 @@ def violations(text, reqs, timeline=None, wake=None, prompt=None, turn=None,
                                 'message': (
                         f"[{r.get('_source', '?')}] this reply says "
                         f"\"{hold['if_says']}\" while Your next steps gives the "
-                        f"person nothing to do, and its What's blocking line is "
+                        f"person nothing to do, and its What's running (or What's blocking) line is "
                         f"missing: {', '.join(missing)}. Say, in plain words on "
                         f"that line, what is running, where (the session or job, "
                         f"linked), and when this session next acts (\"when X "
@@ -2474,6 +2517,102 @@ def violations(text, reqs, timeline=None, wake=None, prompt=None, turn=None,
                         + (f" -- {r.get('why')}" if r.get('why') else '') + "."
                         + (f" (practice: {r['practice']})" if r.get('practice') else ''))})
 
+        # require_sections_in_order (Alex, 2026-12-09, relayed by the two_am
+        # conversation thread; strength: assented). A conversation thread
+        # that manages a coordinator, readers and renters printed 18 replies
+        # between two of his messages about 70 minutes apart: commentary on
+        # other threads' messages, asks buried in it, size lines reading
+        # "unknown", running work labelled as blocking. Its reply is now a
+        # fixed set of `## ` sections, in order; a required one is never
+        # missing ("Nothing" when empty). practice: coordinator-setup
+        sec = r.get('require_sections_in_order')
+        if isinstance(sec, dict) and sec.get('sections') and not short_note:
+            heads = [(i, re.sub(r'^#{1,6}\s+', '', l).strip())
+                     for i, l in enumerate(text.splitlines())
+                     if re.match(r'^#{1,6}\s+\S', l)]
+            at, missing, order_bad, last = {}, [], [], -1
+            for want in sec['sections']:
+                hit = next((i for i, h in heads if re.search(want['matching'], h, re.I)), None)
+                if hit is None:
+                    if want.get('required'):
+                        missing.append(want['name'])
+                    continue
+                if hit < last:
+                    order_bad.append(want['name'])
+                last = max(last, hit)
+            if missing or order_bad:
+                names = ', '.join(f'"## {w["name"]}"' for w in sec['sections'])
+                what = (f"is missing {', '.join(missing)}" if missing else '') + (
+                    ' and ' if missing and order_bad else '') + (
+                    f"puts {', '.join(order_bad)} out of order" if order_bad else '')
+                out.append({'kind': 'sections', 'advisory': advisory, 'message': (
+                    f"[{r.get('_source', '?')}] this session declared role "
+                    f"{sec.get('role', 'conversation')}, whose reply is {names}, in that "
+                    f"order, and this one {what}. Write \"Nothing.\" under a required "
+                    f"section that is empty"
+                    + (f" -- {sec['why']}" if sec.get('why') else '')
+                    + (f" (practice: {r['practice']})" if r.get('practice') else ''))})
+
+        # require_asks_in_section (same request, every role). A question put
+        # to the person ("Should I ...?", "Do you want ...?") outside the
+        # closing section is refused: he read 18 replies and found no one
+        # place that said what waited on him. Asking early in the WORK is
+        # still the rule (answer-first-ask-before-long-work); the ask's place
+        # in the REPLY is the section that collects them. Quoted lines,
+        # quoted spans and fenced blocks are not asks; a short note to a wake
+        # is short enough to find. practice: the-boildown
+        asks = r.get('require_asks_in_section')
+        if isinstance(asks, dict) and asks.get('ask') and asks.get('section') and not short_note:
+            stray, fenced, inside = [], False, False
+            for l in text.splitlines():
+                if re.match(r'^\s*(```|~~~)', l):
+                    fenced = not fenced
+                    continue
+                m = re.match(r'^#{1,6}\s+(.*\S)', l)
+                if m and re.search(asks['section'], m.group(1), re.I):
+                    inside = True
+                if fenced or inside or re.match(r'^\s*>', l):
+                    continue
+                plain = _strip_quoted_spans(_strip_markdown_emphasis(l))
+                if re.search(asks['ask'], plain, re.I):
+                    stray.append(l.strip())
+            if stray:
+                out.append({'kind': 'ask_outside_section', 'advisory': advisory, 'message': (
+                    f"[{r.get('_source', '?')}] this reply asks the person something "
+                    f"outside the section that collects what waits on them: "
+                    + '; '.join(f'"{x[:110]}"' for x in stray[:3])
+                    + f". Move each ask under {asks.get('where', 'Your next steps')}, "
+                      f"with what yes and no each do and your pick; the prose above "
+                      f"says what happened and nothing it needs from them"
+                    + (f" -- {asks['why']}" if asks.get('why') else '')
+                    + (f" (practice: {r['practice']})" if r.get('practice') else ''))})
+
+        # require_blocking_names_a_stop (same request, every role). "What's
+        # blocking" means something is stopped. A line under it that only
+        # names work running, with nothing stopped, refused or waiting on
+        # the person, is a status line: it goes on "What's running".
+        # practice: the-boildown
+        stop = r.get('require_blocking_names_a_stop')
+        if isinstance(stop, dict) and stop.get('line') and stop.get('running') and stop.get('stopped'):
+            bad_lines = []
+            for b in (section_bullets(text, stop.get('heading') or 'boildown') or []):
+                plain = _strip_markdown_emphasis(b)
+                if not re.search(stop['line'], plain, re.I):
+                    continue
+                if re.search(stop['running'], plain, re.I) and not re.search(
+                        stop['stopped'], plain, re.I):
+                    bad_lines.append(plain)
+            if bad_lines:
+                out.append({'kind': 'blocking_is_running', 'advisory': advisory, 'message': (
+                    f"[{r.get('_source', '?')}] a \"What's blocking\" line names only "
+                    f"work that is running, with nothing stopped: \"{bad_lines[0][:140]}\". "
+                    f"Label it \"**What's running:**\" (what runs, where, linked, and "
+                    f"when this session next acts); keep \"What's blocking\" for what "
+                    f"is stopped: a refusal, an action the person owes, unlanded or "
+                    f"unpushed work, a plan with steps left"
+                    + (f" -- {stop['why']}" if stop.get('why') else '')
+                    + (f" (practice: {r['practice']})" if r.get('practice') else ''))})
+
         # require_paired_with: when the reply contains X, it must also
         # contain Y. The mirror of require_no_contradiction -- that one
         # forbids a pairing, this one compels it.
@@ -2491,6 +2630,17 @@ def violations(text, reqs, timeline=None, wake=None, prompt=None, turn=None,
         # to come back and ask before they can do anything with it.
         for pair in (r.get('require_paired_with') or []):
             trigger, needed = pair.get('if_matches'), pair.get('must_also_match')
+            # `"refused": true` in place of must_also_match: the trigger alone
+            # is refused -- a size line that says "unknown" (2026-12-09). An
+            # older engine skips such a pair, the looser way, never blocks.
+            if trigger and pair.get('refused') is True and not needed:
+                if re.search(trigger, text, re.I | re.M):
+                    out.append({'kind': 'paired', 'advisory': advisory,
+                                'repair': pair.get('repair'), 'message': (
+                        f"[{r.get('_source', '?')}] this reply matches /{trigger}/"
+                        + (f" -- {pair.get('why')}" if pair.get('why') else '') + "."
+                        + (f" (practice: {r['practice']})" if r.get('practice') else ''))})
+                continue
             if not (trigger and needed):
                 continue
             if re.search(trigger, text, re.I | re.M) and not re.search(
@@ -3396,8 +3546,11 @@ def main():
     prompt = None
     written = None
     ledger = False
+    role = None
     if '--text' in argv:
         text = pathlib.Path(argv[argv.index('--text') + 1]).read_text(encoding='utf-8')
+        if '--role' in argv:
+            role = argv[argv.index('--role') + 1]
         if '--written' in argv:
             written = [w for w in argv[argv.index('--written') + 1].split(',') if w]
         if '--prompt' in argv:
@@ -3427,6 +3580,7 @@ def main():
         if not transcript:
             return 0
         ledger = True
+        role = _declared_role(transcript)
         timeline = assistant_timeline(transcript)
         turn = turn_text_count(transcript)
         written = turn_written_paths(transcript)
@@ -3459,8 +3613,8 @@ def main():
     # reply is refused below for something else (S. Alexander Jacobson,
     # 2026-10-20: a branch already given up kept being reported as unlanded).
     _record_given_up(text)
-    bad = [b for b in violations(text, reqs, timeline, wake, prompt, turn, written)
-           if not b.get('advisory')]
+    bad = [b for b in violations(text, reqs, timeline, wake, prompt, turn, written,
+                                 role=role) if not b.get('advisory')]
     if ledger:
         record_outcome(repo, bad, turn)
     if not bad:
@@ -3590,6 +3744,17 @@ def main():
 
 
 ARCHIVE_STATE_KINDS = ('container', 'landed', 'plan')
+
+
+def _declared_role(transcript):
+    """-> the role the session's opening prompt declared, or None. Any
+    failure is no role: the ordinary reply rules (in doubt, the full set)."""
+    try:
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+        import precedent_role
+        return precedent_role.declared(transcript) or None
+    except Exception:                                        # noqa: BLE001
+        return None
 
 
 def _judge_repair(repo, reqs, text):

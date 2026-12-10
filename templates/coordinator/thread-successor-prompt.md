@@ -23,7 +23,8 @@ reply, so the seat is not empty.
 
 **Keep the prompt's first line, `Role: conversation`.** It declares the
 session's role to the tools; a conversation thread talks with the person,
-so it always keeps the full set of rules. Tag the session
+so it always keeps the full set of rules, and the reply check holds it to
+the four-section reply its card describes. Tag the session
 `role:conversation` from the same line.
 
 ```

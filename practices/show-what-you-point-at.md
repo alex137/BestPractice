@@ -17,7 +17,7 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-11-20"
-approved_by: "Morgan, 2026-11-20 (strength: decided), after a reply asked him to decide on \"Five new rule and process candidates from last night\" and never listed the five: \"how do we solve the general problem that you keep on referencing things that I have no idea what you're referencing since you don't put it there or link it (sometimes its in docs linked, sometimes it's mentioned dozens of messages from hours earlier etc).\" He chose BestPractice as its home over the ladder and writing sets the same day. Raised before on 2026-10-29, when about eight replies running asked him to answer \"the voice pack question\" without saying what it was."
+approved_by: "Morgan, 2026-11-20 (strength: decided), after a reply asked him to decide on \"Five new rule and process candidates from last night\" and never listed the five: \"how do we solve the general problem that you keep on referencing things that I have no idea what you're referencing since you don't put it there or link it (sometimes its in docs linked, sometimes it's mentioned dozens of messages from hours earlier etc).\" He chose BestPractice as its home over the ladder and writing sets the same day. Raised before on 2026-10-29, when about eight replies running asked him to answer \"the voice pack question\" without saying what it was.; extended 2026-12-09, Alex (strength: assented), relayed word for word by the two_am conversation thread: a number with a unit is a measure, not a counted set -- \"Yes on your picks and the fixes to BestPractice\""
 strength:    decided
 source_practice_number: null
 ---
@@ -33,6 +33,12 @@ reply, hours later. Scrolling back through the thread is exactly what fails.
 Each is a name for something, not the thing. Write the thing itself: the five
 candidates as five lines, question 2 as the question, the earlier point as
 one sentence. Or link it, when it lives in a file, a pull request or a page.
+
+**A number with a unit is a measure, not a set.** "6 points" as a score,
+"34 cases pass" and "$0.26" ask the reader to look at nothing, and need no
+list (2026-12-09: scores on one project drew refusals that forced a
+follow-up line). Written in digits before a unit noun, or after a currency
+sign, a count is read as a measure; "three points" in words is still a set.
 
 **This holds for the whole reply**, not only The Boildown's Your next steps.
 

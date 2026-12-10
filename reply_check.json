@@ -15,6 +15,9 @@
         "reply": "Done.\n\n**Boildown**\n- The work of this session is now on: staging.\n",
         "refused": true
       }
+    ],
+    "roles_exempt": [
+      "conversation"
     ]
   },
   {
@@ -38,6 +41,9 @@
         "reply": "Done.\n\n## Boildown\n- Next: nothing.\n- The work of this session is now on: staging.\n",
         "refused": true
       }
+    ],
+    "roles_exempt": [
+      "conversation"
     ]
   },
   {
@@ -48,7 +54,10 @@
     },
     "why": "A first line that opens on a tier while some of this session's changes are still open pull requests is read as all of it being on that tier, and the open ones miss the next move. When any of this session's branches is not landed, the line says so before it names a tier. Blocking: the check reads the same branch facts the reply gate prints at the turn's start, so a refusal is never a judgment call.",
     "_story": "Morgan, 2026-10-19 (strength: decided): a first line that opened on `staging` while four of five changes were still open pull requests was read as all of it on staging, staging was produced into main, and the four missed the move. When any of this session's branches is not landed, the line says so before it names a tier. Blocking: the check reads the same branch facts the reply gate prints at the turn's start, so a refusal is never a judgment call.",
-    "checks_practice_at": "practices/the-boildown.md"
+    "checks_practice_at": "practices/the-boildown.md",
+    "roles_exempt": [
+      "conversation"
+    ]
   },
   {
     "practice": "the-boildown",
@@ -103,6 +112,9 @@
           ]
         ]
       }
+    ],
+    "roles_exempt": [
+      "conversation"
     ]
   },
   {
@@ -125,6 +137,9 @@
         "reply": "Done.",
         "refused": true
       }
+    ],
+    "roles_exempt": [
+      "conversation"
     ]
   },
   {
@@ -132,14 +147,14 @@
     "require_no_contradiction": [
       {
         "if_says": "Don't archive this session",
-        "unless_reply_matching": "^\\s*(?:[-*+]|\\d+[.)])\\s+(?:\\*\\*)?What(?:'|\u2019)?s blocking\\b",
+        "unless_reply_matching": "^\\s*(?:[-*+]|\\d+[.)])\\s+(?:\\*\\*)?What(?:'|’)?s (?:blocking|running)\\b",
         "must_not_say_matching": "\\bno[\\w\\s]{0,20}?blocking\\b(?!\\s+(?:there\\b|on (?:it|that|this)\\b|for (?:it|that|this)\\b))|\\bnothing[\\w\\s]{0,15}?(?:blocking|outstanding|pending|left to do)\\b(?!\\s+(?:there\\b|on (?:it|that|this)\\b|for (?:it|that|this)\\b))"
       },
       {
         "if_says": "You can archive this session",
         "unless_sentence_matching": "\\b(?:(?:another|other|a different|that|your)\\s+(?:[\\w'-]+\\s+){0,2}|the\\s+(?!this\\b|current\\b|same\\b)(?:[\\w'-]+\\s+){1,2})(?:session|window|repo|repository)\\b",
         "unless_line_matching": "^\\s*(?:[-*+]\\s+|\\d+\\.\\s+)?(?:\\*\\*)?A reminder you asked for\\b",
-        "must_not_say_matching": "\\bstill (?:open|pending|blocking|waiting)\\b(?!\\s+(?:there\\b|on (?:it|that|this)\\b|for (?:it|that|this)\\b|upstream\\b|(?:in|on) (?:another|a different|the other) (?:repo|repository)\\b))|\\bwaiting on (?:you|your)\\b(?!\\s+(?:there\\b|on (?:it|that|this)\\b|for (?:it|that|this)\\b))|\\bblocked on\\b(?!\\s+(?:there\\b|on (?:it|that|this)\\b|for (?:it|that|this)\\b))|\\bneeds? your (?:approval|input|answer|review)\\b(?!\\s+(?:there\\b|on (?:it|that|this)\\b|for (?:it|that|this)\\b))|\\bnot yet (?:pushed|merged|committed)\\b(?!\\s+(?:there\\b|on (?:it|that|this)\\b|for (?:it|that|this)\\b))"
+        "must_not_say_matching": "\\bstill (?:open|pending|blocking|waiting)\\b(?!\\s+(?:there\\b|on (?:it|that|this)\\b|for (?:it|that|this)\\b|upstream\\b|(?:in|on) (?:another|a different|the other) (?:repo|repository)\\b))|\\bwaiting on (?:you|your)\\b(?!\\W{0,6}(?:nothing|none)\\b)(?!\\s+(?:there\\b|on (?:it|that|this)\\b|for (?:it|that|this)\\b))|\\bblocked on\\b(?!\\s+(?:there\\b|on (?:it|that|this)\\b|for (?:it|that|this)\\b))|\\bneeds? your (?:approval|input|answer|review)\\b(?!\\s+(?:there\\b|on (?:it|that|this)\\b|for (?:it|that|this)\\b))|\\bnot yet (?:pushed|merged|committed)\\b(?!\\s+(?:there\\b|on (?:it|that|this)\\b|for (?:it|that|this)\\b))"
       }
     ],
     "why": "A reply never asserts both halves of a contradiction: that nothing is blocking beside \"Don't archive this session\", or that work is still waiting beside \"You can archive this session\". Blocking, unlike the archive verdict itself, which stays a judgment call (the-boildown's Install section says why). Narrow on purpose: it does not verify the verdict is correct, only that the reply does not talk itself out of its own answer. A phrase scoped away from the whole session (there / on it, that, this / for it, that, this), a double-quoted citation, and work waiting upstream or in another repository do not assert the opposite of the verdict.",
@@ -219,6 +234,9 @@
           ]
         ]
       }
+    ],
+    "roles_exempt": [
+      "conversation"
     ]
   },
   {
@@ -288,8 +306,8 @@
     "core": "A Your next steps bullet that asks for an answer states the question in that bullet: what is decided, what yes and no each do, and your pick.",
     "require_ask_states_its_question": {
       "heading": "boildown",
-      "item": "^\\W*your next steps\\b",
-      "unless_matches": "^\\W*(?:your next steps\\W+)?nothing\\b[^?]*$",
+      "item": "^\\W*(?:your next steps|waiting on you)\\b",
+      "unless_matches": "^\\W*(?:(?:your next steps|waiting on you)\\W+)?nothing\\b[^?]*$",
       "if_matches": "\\byes\\s*(?:or|/)\\s*no\\b|\\bgo[- ]ahead\\b|\\b(?:decide|decision|approve|approval|answer|question|your call|say the word)\\b|\\?",
       "must_also_match": {
         "what each answer does": "\\b(?:yes|no|go|approv(?:e|al|ing))\\b[^.;?]{0,40}?\\b(?:means?|would|will|keeps?|lets?|leaves?|lands?|starts?|stops?|moves?|sends?|drops?|adds?|changes?|does|runs?|puts?|ships?|goes)\\b|\\bif (?:you )?(?:say |answer )?(?:yes|no|so|not|go)\\b|\\bif you (?:agree|approve|want|decline|okay|ok|go ahead)\\b|\\bsaying (?:yes|no)\\b|\\b(?:on|with|after) (?:a|your) (?:yes|no|go-ahead)\\b|\\b(?:a|your) (?:yes|no|go-ahead)\\b|\\b(?:yes|no)\\s*(?:->|→|=)",
@@ -324,6 +342,9 @@
         "reply": "Done.\n\n## The Boildown\n- The work of this session is now on: staging\n- **Your next steps:** Nothing for you to decide right now.\n- You can archive this session.\n",
         "refused": false
       }
+    ],
+    "roles_exempt": [
+      "conversation"
     ]
   },
   {
@@ -334,7 +355,8 @@
       "numbered_nouns": "question|candidate|option|item|point|proposal|idea|suggestion|finding|decision|choice|rule|concern|issue",
       "named_nouns": "question",
       "thread_pointers": "\\bas (?:discussed|mentioned|agreed)\\b|\\b(?:mentioned|discussed|raised|listed|asked|said) (?:earlier|before|previously)(?=\\s*[.,;:)!?]|\\s*$|\\s+(?:in|on) (?:the|this|that|our) (?:thread|conversation|session|chat)\\b)|\\bfrom (?:last night|earlier today|earlier|yesterday)\\b|\\bthe (?:earlier|previous) (?:questions?|list|options?|candidates?|items?|reply)\\b",
-      "in_reply_pointers": "\\b(?:as|see) (?:above|below)\\b|\\b(?:questions?|items?|list|options?|candidates?|points?|reasons?) (?:above|below)\\b|\\blisted (?:above|below)\\b"
+      "in_reply_pointers": "\\b(?:as|see) (?:above|below)\\b|\\b(?:questions?|items?|list|options?|candidates?|points?|reasons?) (?:above|below)\\b|\\blisted (?:above|below)\\b",
+      "unit_nouns": "points"
     },
     "why": "A reply that points at something shows it or links it, because the person may not have it in view: it may be in a linked document, or dozens of messages back. boildown-ask-states-its-question checks that an ask gives stakes and a pick, not that what it points at is shown. Blocking, on the whole reply's prose: a counted set needs a list of that many somewhere else in the reply (a list is a different list from the one the line sits in) or an inline listing; a numbered item needs that item shown; a named question needs a question asked; a pointer into the thread needs a link. A link on the line always counts. Fenced blocks, blockquotes, code spans and double-quoted citations are not read.",
     "_story": "Morgan, 2026-11-20 (strength: decided): \"how do we solve the general problem that you keep on referencing things that I have no idea what you're referencing since you don't put it there or link it (sometimes its in docs linked, sometimes it's mentioned dozens of messages from hours earlier etc).\" A reply's Your next steps said \"Five new rule and process candidates from last night: keep marks each in force ... My pick is keep all five\" and never listed the five; it passed, because boildown-ask-states-its-question checks that an ask gives stakes and a pick, not that what it points at is shown. Raised before on 2026-10-29 (the voice pack question). Blocking, on the whole reply's prose: a counted set needs a list of that many somewhere else in the reply (a list is a different list from the one the line sits in) or an inline listing; a numbered item needs that item shown; a named question needs a question asked; a pointer into the thread needs a link. A link on the line always counts. Fenced blocks, blockquotes, code spans and double-quoted citations are not read.",
@@ -397,18 +419,21 @@
         "reply": "Done.\n\n## The Boildown\n- The work of this session is now on: `2026-10-30-x` in BestPractice\n- **Your next steps:** Nothing for you to do now.\n- **What's blocking:** **Plan:** [the plan](spec/X_PLAN.md), steps 2 and 3 left; I'm acting on this plan: step 2 is running in [the test session](https://claude.ai/code/session_x) and I start step 3 when it reports back, about 06:10 Buenos Aires time.\n- Don't archive this session.\n",
         "refused": false
       }
+    ],
+    "roles_exempt": [
+      "conversation"
     ]
   },
   {
     "practice": "the-boildown",
     "id": "boildown-hold-names-what-runs",
-    "core": "With \"Don't archive this session\", a line starting \"**What's blocking:**\" names the blocker: what is unlanded, running or waited on, where, and when this session next acts.",
+    "core": "With \"Don't archive this session\", a line starting \"**What's blocking:**\" names what is stopped, or one starting \"**What's running:**\" names what runs, where, and when this session next acts.",
     "require_hold_names_what_runs": {
       "if_says": "Don't archive this session",
       "heading": "boildown",
-      "item": "^\\W*your next steps\\b",
+      "item": "^\\W*(?:your next steps|waiting on you)\\b",
       "item_says_nothing": "\\bnothing\\b|\\bno (?:action|decision|answer|step)s?\\b",
-      "line": "^\\W*What(?:'|’)?s blocking\\b",
+      "line": "^\\W*What(?:'|’)?s (?:blocking|running)\\b",
       "must_also_match": {
         "what is running": "\\b(?:running|runs|carrying (?:it |this |them )?out|building|working on|in progress|under way|waiting (?:on|for))\\b",
         "where it runs (the session or job, linked, or this session's background)": "https?://|\\]\\(|\\bin the background\\b|\\bbackground (?:task|job|command|run)\\b",
@@ -417,10 +442,10 @@
       "blockers": {
         "(1) work that exists only in this container": "\\bonly (?:here|in (?:this|the) container)\\b|\\bnot (?:yet )?pushed\\b|\\bunpushed\\b|\\buncommitted\\b",
         "(2) a scheduled task bound to this session": "\\bscheduled task\\b|\\broutine\\b",
-        "(3) an action you owe that the work cannot finish or be made safe without": "\\b(?:cannot|can't|can\u2019t) (?:be )?(?:finish(?:ed)?|land(?:ed)?|made safe|go on|continue)\\b[^.]{0,60}\\bwithout\\b|\\bstopped on your\\b|\\buntil you (?:push|merge|approve|answer|attach|grant)\\b",
+        "(3) an action you owe that the work cannot finish or be made safe without": "\\b(?:cannot|can't|can’t) (?:be )?(?:finish(?:ed)?|land(?:ed)?|made safe|go on|continue)\\b[^.]{0,60}\\bwithout\\b|\\bstopped on your\\b|\\buntil you (?:push|merge|approve|answer|attach|grant)\\b",
         "(4) something still running or waited on": "\\b(?:running|in progress|under way|waiting (?:on|for))\\b",
         "(5) a plan with steps left": "\\*\\*Plan:\\*\\*|\\bPlan:|\\bsteps? left\\b",
-        "(6) this session's own work not yet on its landing branch, pushed or not": "\\bnot (?:yet )?(?:on|in|landed on|merged into) `?(?:staging|the landing branch)\\b|\\bnot (?:yet )?landed\\b|\\bunlanded\\b|\\b(?:your|says?|until|waits? (?:on|for)|on|lands? (?:on|at|when you say|once you say)) [\"\u201c`*]*Booked\\b"
+        "(6) this session's own work not yet on its landing branch, pushed or not": "\\bnot (?:yet )?(?:on|in|landed on|merged into) `?(?:staging|the landing branch)\\b|\\bnot (?:yet )?landed\\b|\\bunlanded\\b|\\b(?:your|says?|until|waits? (?:on|for)|on|lands? (?:on|at|when you say|once you say)) [\"“`*]*Booked\\b"
       }
     },
     "why": "\"Don't archive this session\" beside \"nothing for you to do\" leaves the person unable to tell whether anything is happening. When the archive line holds and Your next steps gives the person nothing, the What's blocking line names what is running, where (linked), and when the session next acts. The \"nothing blocking\" contradiction pair steps aside for a reply that carries the line, and this requirement judges it.",
@@ -436,7 +461,7 @@
         "refused": true
       },
       {
-        "reply": "Done.\n\n## The Boildown\n- The work of this session is now on: staging in BestPractice\n- **Your next steps:** Nothing for you to do now.\n- **What's blocking:** step 3 of the plan is running in [the vendor session](https://claude.ai/code/session_x); I start step 4 when it reports back, about 06:10 Buenos Aires time.\n- Don't archive this session.\n",
+        "reply": "Done.\n\n## The Boildown\n- The work of this session is now on: staging in BestPractice\n- **Your next steps:** Nothing for you to do now.\n- **What's running:** step 3 of the plan is running in [the vendor session](https://claude.ai/code/session_x); I start step 4 when it reports back, about 06:10 Buenos Aires time.\n- Don't archive this session.\n",
         "refused": false
       },
       {
@@ -444,9 +469,12 @@
         "refused": false
       },
       {
-        "reply": "Done.\n\n## The Boildown\n- The work of this session is now on: staging in BestPractice\n- **Your next steps:** Nothing for you to do now.\n- **What's blocking:** the full test suite is running in the background; I report when it finishes, about 05:50 Buenos Aires time.\n- Don't archive this session.\n",
+        "reply": "Done.\n\n## The Boildown\n- The work of this session is now on: staging in BestPractice\n- **Your next steps:** Nothing for you to do now.\n- **What's running:** the full test suite is running in the background; I report when it finishes, about 05:50 Buenos Aires time.\n- Don't archive this session.\n",
         "refused": false
       }
+    ],
+    "roles_exempt": [
+      "conversation"
     ]
   },
   {
@@ -596,27 +624,22 @@
     "require_paired_with": [
       {
         "if_matches": "^\\s*(?:[-*]\\s+)?\\*\\*Coordinator landed:\\*\\*",
-        "must_also_match": "^\\s*(?:[-*]\\s+)?\\*\\*Coordinator size:\\*\\*\\s*(?:[\\d,]+|unknown) of [\\d,]+ tokens",
-        "why": "a reply that relays a coordinator's landing carries the coordinator's context size as `python3 tools/coordination_status.py --size N` printed it -- read the size from outside, run the tool, paste its line; \"hand over now\" is acted on in this turn"
-      },
-      {
-        "if_matches": "^\\s*(?:[-*]\\s+)?\\*\\*Coordinator landed:\\*\\*",
         "must_also_match": "^\\s*(?:[-*]\\s+)?\\*\\*Spend today:\\*\\*\\s*\\S",
         "why": "a reply that relays a coordinator's landing carries the day's spend on a line opening \"**Spend today:**\" -- the total, or \"unknown\" and which part was not read; never an estimate"
-      },
-      {
-        "if_matches": "^\\s*(?:[-*]\\s+)?\\*\\*Coordinator landed:\\*\\*",
-        "must_also_match": "^\\s*(?:[-*]\\s+)?\\*\\*Thread size:\\*\\*\\s*(?:[\\d,]+|unknown) of [\\d,]+ tokens",
-        "why": "a reply that relays a coordinator's landing carries this thread's OWN context size beside the coordinator's, as `python3 tools/coordination_status.py --size N --own-size M` printed it -- read both from the session record, run the tool once, paste both lines"
       },
       {
         "if_matches": "^\\s*(?:[-*]\\s+)?\\*\\*Thread size:\\*\\*[^\\n]*hand over now",
         "must_also_match": "\\A\\s*\\*\\*This thread is full\\.\\*\\*[^\\n]*(?:https?://|could not start)",
         "why": "a conversation thread past its own size mark hands itself over in this turn: land its section of the handover file, start the successor, tell the coordinator the address, and open the reply with one line -- \"**This thread is full.**\", continue in the new one, and its link (or, where the successor could not be started, \"could not start\" and what refused)"
+      },
+      {
+        "if_matches": "^\\s*(?:[-*]\\s+)?\\*\\*(?:Coordinator|Thread) size:\\*\\*\\s*unknown\\b",
+        "refused": true,
+        "why": "a size that was not read is left out of the reply, never printed as \"unknown\": the line told the person nothing (Alex, 2026-12-09). The thread still reads both sizes where the handover file says, and a seat past its mark still says \"hand over now\""
       }
     ],
-    "why": "The conversation thread reads the coordinator's context size and reports the day's spend each time it relays landings, once for a batch of them however many it names. Both rested on memory. The reply's own opening line for a landing, \"**Coordinator landed:**\", is what marks such a reply here; the checker cannot see the message it answers, so a landing relayed without that line is not caught. The thread's own size sits beside the coordinator's, and a size line that says \"hand over now\" needs the reply to open with the line that sends the person to the new thread.",
-    "_story": "Alex, 2026-12-01 (strength: assented): on the first project the size reading was missed twice, with coordinators running to 316,000 and 318,000 tokens against a 250,000 mark, and the spend line rested on the rule alone. \"Yes, I like your ideas here too.\" The thread's own size was added the same day: on that project the conversation thread held its coordinators to the mark and never read its own, and reached about 450,000 tokens. Alex, 2026-12-01 (strength: decided): \"Can we make starting a fresh thread automatic when its context gets too long as part of the bestpractice?\"",
+    "why": "The conversation thread reports the day's spend each time it relays landings, once for a batch, and a size line when it read one. A size it could not read is left out, never printed as \"unknown\". The reply's own opening line for a landing, \"**Coordinator landed:**\", is what marks such a reply here; a size line that says \"hand over now\" needs the reply to open with the line that sends the person to the new thread.",
+    "_story": "Alex, 2026-12-01 (strength: assented): on the first project the size reading was missed twice, with coordinators running to 316,000 and 318,000 tokens against a 250,000 mark, and the spend line rested on the rule alone. \"Yes, I like your ideas here too.\" The thread's own size was added the same day: on that project the conversation thread held its coordinators to the mark and never read its own, and reached about 450,000 tokens. Alex, 2026-12-01 (strength: decided): \"Can we make starting a fresh thread automatic when its context gets too long as part of the bestpractice?\" Alex, 2026-12-09 (strength: assented), relayed by the two_am conversation thread, which quoted him: \"Yes on your picks and the fixes to BestPractice\", after \"This is likely a major best practice update.\" Between two of his messages about 70 minutes apart that thread printed 18 replies, and he wrote: \"You keep doing these commentaries on responses from other threads that are hard to understand without context. You have suggestions for me embedded here that should really be in a suggested for me at the bottom. Then a summary of coordinator and thread size that is repeatedly unknown of 1m tokens which is a pointless response. Then a few whats blocking that are really just status updates of other work underway and not actually blocking. So they are labeled wrong. And what we don't have is a clear section of anything waiting on me which we should also have.\" What was adopted, amended and refused: practices/coordinator-setup.md, \"A conversation thread's reply\", and decisions/2026-12-09-managing-thread-reply-pattern.md. The two size lines stopped being required: on that project both read \"unknown of 1,000,000 tokens\" in reply after reply.",
     "checks_practice_at": "practices/coordinator-setup.md",
     "_examples": [
       {
@@ -629,7 +652,7 @@
       },
       {
         "reply": "**Coordinator landed:** the count, [commit](https://example.com/c1).\n\n**Coordinator size:** 212,000 of 250,000 tokens; carry on.\n**Spend today:** unknown: one worker's total was not read.\n",
-        "refused": true
+        "refused": false
       },
       {
         "reply": "**Coordinator landed:** the count, [commit](https://example.com/c1).\n\n**Coordinator size:** 212,000 of 250,000 tokens; carry on.\n**Thread size:** 180,000 of 250,000 tokens; carry on.\n**Spend today:** unknown: one worker's total was not read.\n",
@@ -653,6 +676,176 @@
       },
       {
         "reply": "The coordinator landed the count this morning.\n",
+        "refused": false
+      },
+      {
+        "reply": "**Coordinator landed:** the count, [commit](https://example.com/c1).\n\n**Coordinator size:** unknown of 1,000,000 tokens; not read.\n**Spend today:** $12.\n",
+        "refused": true
+      },
+      {
+        "reply": "**Coordinator landed:** the count, [commit](https://example.com/c1).\n\n**Spend today:** $12.\n",
+        "refused": false
+      }
+    ]
+  },
+  {
+    "practice": "coordinator-setup",
+    "id": "conversation-thread-four-sections",
+    "roles_only": [
+      "conversation"
+    ],
+    "core": "A session whose opening prompt says \"Role: conversation\" replies in four `## ` sections, in order: Waiting on you (required; \"Nothing.\" when empty), Suggested for you, Decided for you, Machines and spending. No Boildown.",
+    "require_sections_in_order": {
+      "role": "conversation",
+      "sections": [
+        {
+          "name": "Waiting on you",
+          "matching": "^waiting on you\\b",
+          "required": true
+        },
+        {
+          "name": "Suggested for you",
+          "matching": "^suggested for you\\b"
+        },
+        {
+          "name": "Decided for you",
+          "matching": "^decided for you\\b"
+        },
+        {
+          "name": "Machines and spending",
+          "matching": "^machines and spend(?:ing)?\\b"
+        }
+      ],
+      "why": "a thread that manages others answers the person, not the workers: what waits on them, what is suggested, what was decided for them with the words that reverse it, and what is running and spending"
+    },
+    "why": "A conversation thread that manages a coordinator, readers and rented-machine renters writes for one reader, the person, and its reply is the changed lines of what it keeps for them. The closing section written for a session that does its own work fits it badly, so that section's requirements step aside for this role (roles_exempt) and these bind it alone. A wake with nothing for the person still gets the one-line short note.",
+    "_story": "Alex, 2026-12-09 (strength: assented), relayed by the two_am conversation thread, which quoted him: \"Yes on your picks and the fixes to BestPractice\", after \"This is likely a major best practice update.\" Between two of his messages about 70 minutes apart that thread printed 18 replies, and he wrote: \"You keep doing these commentaries on responses from other threads that are hard to understand without context. You have suggestions for me embedded here that should really be in a suggested for me at the bottom. Then a summary of coordinator and thread size that is repeatedly unknown of 1m tokens which is a pointless response. Then a few whats blocking that are really just status updates of other work underway and not actually blocking. So they are labeled wrong. And what we don't have is a clear section of anything waiting on me which we should also have.\" What was adopted, amended and refused: practices/coordinator-setup.md, \"A conversation thread's reply\", and decisions/2026-12-09-managing-thread-reply-pattern.md.",
+    "checks_practice_at": "practices/coordinator-setup.md",
+    "_examples": [
+      {
+        "role": "conversation",
+        "reply": "## Waiting on you\n- Nothing.\n\n## Machines and spending\n- One rented machine runs the gap 3 cases at $0.26 an hour, stopping by itself at 02:00; stop it with \"stop gap 3\".\n",
+        "refused": false
+      },
+      {
+        "role": "conversation",
+        "reply": "The gap 3 renter reported back.\n\n## Machines and spending\n- One machine runs.\n",
+        "refused": true
+      },
+      {
+        "role": "conversation",
+        "reply": "## Decided for you\n- Gap 14 runs first; reverse with \"gap 3 first\".\n\n## Waiting on you\n- Nothing.\n",
+        "refused": true
+      },
+      {
+        "role": "conversation",
+        "reply": "(Nothing for you.)",
+        "refused": false,
+        "wake": {
+          "quiet_owed": false
+        }
+      },
+      {
+        "reply": "Done.\n",
+        "refused": false
+      }
+    ]
+  },
+  {
+    "practice": "coordinator-setup",
+    "id": "conversation-thread-asks-state-their-question",
+    "roles_only": [
+      "conversation"
+    ],
+    "require_ask_states_its_question": {
+      "heading": "^waiting on you\\b",
+      "every_bullet": true,
+      "unless_matches": "^\\W*nothing\\b[^?]*$",
+      "if_matches": "\\byes\\s*(?:or|/)\\s*no\\b|\\bgo[- ]ahead\\b|\\b(?:decide|decision|approve|approval|answer|question|your call|say the word)\\b|\\?",
+      "must_also_match": {
+        "what each answer does": "\\b(?:yes|no|go|approv(?:e|al|ing))\\b[^.;?]{0,40}?\\b(?:means?|would|will|keeps?|lets?|leaves?|lands?|starts?|stops?|moves?|sends?|drops?|adds?|changes?|does|runs?|puts?|ships?|goes)\\b|\\bif (?:you )?(?:say |answer )?(?:yes|no|so|not|go)\\b|\\bif you (?:agree|approve|want|decline|okay|ok|go ahead)\\b|\\bsaying (?:yes|no)\\b|\\b(?:on|with|after) (?:a|your) (?:yes|no|go-ahead)\\b|\\b(?:a|your) (?:yes|no|go-ahead)\\b|\\b(?:yes|no)\\s*(?:->|→|=)",
+        "your pick": "\\bmy (?:pick|vote|recommendation|choice|suggestion)\\b|\\bI(?:'d| would)\\b|\\bI (?:recommend|suggest|lean)\\b|\\bI'll\\b[^.]{0,60}\\bunless\\b"
+      }
+    },
+    "why": "Each line under a conversation thread's \"Waiting on you\" is a choice put in plain words: what yes and no each do, and the pick, as the Boildown's Waiting on you item already is for every other session.",
+    "_story": "Alex, 2026-12-09 (strength: assented), relayed by the two_am conversation thread, which quoted him: \"Yes on your picks and the fixes to BestPractice\", after \"This is likely a major best practice update.\" Between two of his messages about 70 minutes apart that thread printed 18 replies, and he wrote: \"You keep doing these commentaries on responses from other threads that are hard to understand without context. You have suggestions for me embedded here that should really be in a suggested for me at the bottom. Then a summary of coordinator and thread size that is repeatedly unknown of 1m tokens which is a pointless response. Then a few whats blocking that are really just status updates of other work underway and not actually blocking. So they are labeled wrong. And what we don't have is a clear section of anything waiting on me which we should also have.\" What was adopted, amended and refused: practices/coordinator-setup.md, \"A conversation thread's reply\", and decisions/2026-12-09-managing-thread-reply-pattern.md.",
+    "checks_practice_at": "practices/coordinator-setup.md",
+    "_examples": [
+      {
+        "role": "conversation",
+        "reply": "## Waiting on you\n- Yes or no on the gap 14 run?\n",
+        "refused": true
+      },
+      {
+        "role": "conversation",
+        "reply": "## Waiting on you\n- Start the gap 14 run ($1.02, about 1.4 hours)? Yes starts it now; no leaves it parked. My pick is yes. Answer with \"run gap 14\".\n",
+        "refused": false
+      },
+      {
+        "role": "conversation",
+        "reply": "## Waiting on you\n- Nothing.\n",
+        "refused": false
+      }
+    ]
+  },
+  {
+    "practice": "the-boildown",
+    "id": "asks-sit-in-one-place",
+    "core": "A question put to the person (\"Should I ...?\", \"Do you want ...?\") sits under Your next steps (or Waiting on you) or Suggested for you, never in the prose above.",
+    "require_asks_in_section": {
+      "ask": "(?:^|[.!;:]\\s+|^\\W*)(?:should I|shall I|do you want|want me to|would you like|can you|could you|will you|are you (?:ok|okay|happy) with|is (?:it|that) (?:ok|okay) (?:if|to))\\b[^?]*\\?",
+      "section": "boildown|^waiting on you\\b|^suggested for you\\b",
+      "where": "Your next steps or Waiting on you (an answer their work waits on), or Suggested for you (optional)",
+      "why": "the person reads one place for what waits on them"
+    },
+    "why": "Asks scattered through a reply are asks the person misses. Every question put to them goes under Your next steps (or Waiting on you), or Suggested for you when nothing waits on it: the Boildown's items 1 and 5 for most sessions, the first two sections for a conversation thread. Quoted lines and fenced blocks are not asks, and a short note to a wake is short enough to find.",
+    "_story": "Alex, 2026-12-09 (strength: assented), relayed by the two_am conversation thread, which quoted him: \"Yes on your picks and the fixes to BestPractice\", after \"This is likely a major best practice update.\" Between two of his messages about 70 minutes apart that thread printed 18 replies, and he wrote: \"You keep doing these commentaries on responses from other threads that are hard to understand without context. You have suggestions for me embedded here that should really be in a suggested for me at the bottom. Then a summary of coordinator and thread size that is repeatedly unknown of 1m tokens which is a pointless response. Then a few whats blocking that are really just status updates of other work underway and not actually blocking. So they are labeled wrong. And what we don't have is a clear section of anything waiting on me which we should also have.\" What was adopted, amended and refused: practices/coordinator-setup.md, \"A conversation thread's reply\", and decisions/2026-12-09-managing-thread-reply-pattern.md.",
+    "checks_practice_at": "practices/the-boildown.md",
+    "_examples": [
+      {
+        "reply": "I fixed the check. Should I also widen it to the deck engine?\n\n## The Boildown\n- The work of this session is now on: main in BestPractice\n- **Waiting on you:** Nothing.\n",
+        "refused": true
+      },
+      {
+        "reply": "I fixed the check.\n\n## The Boildown\n- The work of this session is now on: main in BestPractice\n- **Waiting on you:** Nothing.\n- **Suggested for you:** Optionally, should I widen it to the deck engine? Yes adds a day's work; my pick is no.\n",
+        "refused": false
+      },
+      {
+        "reply": "He asked:\n\n> Should I keep the old name?\n\n## The Boildown\n- The work of this session is now on: main in BestPractice\n",
+        "refused": false
+      },
+      {
+        "role": "conversation",
+        "reply": "The renter asked whether to retry.\n\n## Waiting on you\n- Retry gap 3 ($0.40)? Yes retries now; no drops it. My pick is yes.\n",
+        "refused": false
+      }
+    ]
+  },
+  {
+    "practice": "the-boildown",
+    "id": "blocking-means-stopped",
+    "core": "A \"What's blocking\" line names something stopped; work that is only running goes on \"What's running\".",
+    "require_blocking_names_a_stop": {
+      "heading": "boildown",
+      "line": "^\\W*What(?:'|’)?s blocking\\b",
+      "running": "\\b(?:running|runs|in progress|under way|building|working on|carrying (?:it |this |them )?out)\\b",
+      "stopped": "\\b(?:stopped|stops?|refus\\w*|blocked|cannot|can't|can’t|until you|waiting (?:on|for) (?:you|your)|needs? your|only (?:here|in (?:this|the) container)|not (?:yet )?(?:pushed|landed|merged|committed|on)|unpushed|unlanded|uncommitted|scheduled task|plan:|steps? left|without (?:that|your|the|a)|failed|broken)\\b|\\bBooked\\b",
+      "why": "work merely running is not a blocker, and a line that calls it one sends the person looking for something to unblock"
+    },
+    "why": "\"What's blocking\" was filled with status: other work under way, nothing stopped. The line keeps its name for what is stopped -- a refusal, an action the person owes, unlanded or unpushed work, a plan with steps left -- and running work goes on a \"What's running\" line, which the hold requirement accepts in its place.",
+    "_story": "Alex, 2026-12-09 (strength: assented), relayed by the two_am conversation thread, which quoted him: \"Yes on your picks and the fixes to BestPractice\", after \"This is likely a major best practice update.\" Between two of his messages about 70 minutes apart that thread printed 18 replies, and he wrote: \"You keep doing these commentaries on responses from other threads that are hard to understand without context. You have suggestions for me embedded here that should really be in a suggested for me at the bottom. Then a summary of coordinator and thread size that is repeatedly unknown of 1m tokens which is a pointless response. Then a few whats blocking that are really just status updates of other work underway and not actually blocking. So they are labeled wrong. And what we don't have is a clear section of anything waiting on me which we should also have.\" What was adopted, amended and refused: practices/coordinator-setup.md, \"A conversation thread's reply\", and decisions/2026-12-09-managing-thread-reply-pattern.md.",
+    "checks_practice_at": "practices/the-boildown.md",
+    "_examples": [
+      {
+        "reply": "Done.\n\n## The Boildown\n- The work of this session is now on: main in BestPractice\n- **What's blocking:** the gap 16 run is under way in [the renter](https://claude.ai/code/session_x).\n",
+        "refused": true
+      },
+      {
+        "reply": "Done.\n\n## The Boildown\n- The work of this session is now on: main in BestPractice\n- **What's running:** the gap 16 run, in [the renter](https://claude.ai/code/session_x); I read it when it reports back.\n",
+        "refused": false
+      },
+      {
+        "reply": "Done.\n\n## The Boildown\n- The work of this session is now on: claude/x in BestPractice, 2 changes not yet landed\n- **What's blocking:** the merge is refused until you approve the pull request, while the suite is running.\n",
         "refused": false
       }
     ]

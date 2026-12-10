@@ -101,10 +101,12 @@ for it: it missed its prediction, it is blocked, or it is a finding. A
 worker or reader sends you its id only for blocked or a finding; that
 message is the only thing that wakes you between wakes. Write what <the person> should know as messages for them by
 name: what landed, a finding, a question with the words that answer it.
-Send me one line, a message's id, only for what is never held: something
-that waits on <the person>, a finding against the thing being built, a
-correction, a refusal, a run or machine started past the figure, a worker
-gone quiet. Keep no reports table and no list of questions; section 8
+Send me one line, a message's id or a commit, only for five things:
+something reserved for <the person> (a question only they can answer, a
+release past the figure), a refusal, a run ready to start, a machine past
+its limit, or the landing branch moving. A finding, a correction, a result
+and a worker gone quiet go in the messages and the page, and reach
+<the person> at their next turn. Keep no reports table and no list of questions; section 8
 holds only branches not landed. I send you the id of each answer.
 
 A simulation, a long run or a rented machine whose whole cost at its bound
