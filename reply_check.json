@@ -245,12 +245,11 @@
     "require_quiet_while_background_runs": {
       "why": "a batch reports once, when it is done or something fails",
       "short_note": {
-        "max_lines": 3,
-        "max_chars": 400
+        "any_length": true
       }
     },
-    "why": "A reply to a job finishing carries no Boildown unless the job is done, and a batch reports once. Blocking, and the refusal asks for one waiting line, never nothing, because an empty turn makes the harness ask for visible output: the reply is already on screen, and what the refusal buys is the next wake handled right. tools/precedent_reply_check.py's turn_wake() reads what woke the turn and which background commands are still running from the transcript. `short_note`: a turn something other than a person started, with no batch still running, may answer in a few plain lines with no closing section. Only the heading is waived: an archive line in a short note is still judged.",
-    "_story": "Morgan, 2026-10-05 (strength: decided): four Debuts run one after another reported themselves one at a time, each reply with its own Boildown -- 'Note that you have sent me 4 boildowns in this session.' Agreed the same day: a reply to a job finishing carries no Boildown unless the job is done, and a batch reports once ('#1 and #2 are GREAT'). Blocking, and the refusal asks for one waiting line, never nothing (2026-10-06: an empty turn makes the harness ask for visible output): the reply is already on screen, and what the refusal buys is the next wake handled right. tools/precedent_reply_check.py's turn_wake() reads what woke the turn and which background commands are still running from the transcript. Extended 2026-11-24 (Alex, strength: decided: 'yes to 1,2, and 4'): `short_note` -- a turn something other than a person started, with no batch still running, may answer in a few plain lines with no closing section. A project's coordinator had measured the closing section, and the refusals demanding it, as the largest piece of what its automatic checks printed. Only the heading is waived: an archive line in a short note is still judged.",
+    "why": "A reply to a job finishing carries no Boildown unless the job is done, and a batch reports once. Blocking, and the refusal asks for one waiting line, never nothing, because an empty turn makes the harness ask for visible output: the reply is already on screen, and what the refusal buys is the next wake handled right. tools/precedent_reply_check.py's turn_wake() reads what woke the turn and which background commands are still running from the transcript. `short_note`: a turn something other than a person started (a scheduled task, another session's message, a notification), with no batch still running, owes no closing section at any length (`any_length`); work it left unlanded is named in one plain sentence, and the full section is owed on the next turn the person starts. Only the section is waived: an archive line in a wake's reply is still judged.",
+    "_story": "Morgan, 2026-10-05 (strength: decided): four Debuts run one after another reported themselves one at a time, each reply with its own Boildown -- 'Note that you have sent me 4 boildowns in this session.' Agreed the same day: a reply to a job finishing carries no Boildown unless the job is done, and a batch reports once ('#1 and #2 are GREAT'). Blocking, and the refusal asks for one waiting line, never nothing (2026-10-06: an empty turn makes the harness ask for visible output): the reply is already on screen, and what the refusal buys is the next wake handled right. tools/precedent_reply_check.py's turn_wake() reads what woke the turn and which background commands are still running from the transcript. Extended 2026-11-24 (Alex, strength: decided: 'yes to 1,2, and 4'): `short_note` -- a turn something other than a person started, with no batch still running, may answer in a few plain lines with no closing section. A project's coordinator had measured the closing section, and the refusals demanding it, as the largest piece of what its automatic checks printed. Only the heading is waived: an archive line in a short note is still judged. Widened 2026-12-10 (Alex, strength: decided: 'Yes update BestPractice', after 'I'm still seeing a run of boildowns'): a conversation thread woken by its own timer about every half hour was refused on each wake that ran past three lines, so any length now (`any_length`), and a turn a scheduled task or another session started counts as a wake, not only a job's notification.",
     "checks_practice_at": "practices/the-boildown.md",
     "_examples": [
       {
@@ -271,6 +270,14 @@
           "running": [
             "b1"
           ]
+        }
+      },
+      {
+        "reply": "Worker one landed the parser fix.\nWorker two is still on the tests.\nWorker three reported a finding.\nIt is recorded as an open item.\nNothing waits on you.\nThe next wake is in half an hour.",
+        "refused": false,
+        "wake": {
+          "quiet_owed": false,
+          "running": []
         }
       }
     ]

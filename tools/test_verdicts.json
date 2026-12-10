@@ -8400,6 +8400,15 @@
       "seconds": 0.0,
       "leads": [],
       "importance": "low"
+    },
+    "check_record_branch_is_never_unlanded_work": {
+      "verdict": "keep",
+      "why": "A record branch counted as unlanded work refuses every wake of a coordinating thread (Alex, 2026-12-10, decided); a miss is a second visible message per wake.",
+      "date": "2026-12-10",
+      "by": "agent",
+      "seconds": 0.7,
+      "leads": [],
+      "importance": "low"
     }
   }
 }

@@ -60,7 +60,9 @@ Run:
   python3 tools/precedent_data_branches.py --migrate    # copy old ones to data- now (ladder only)
 """
 import argparse
+import functools
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -117,6 +119,39 @@ def is_data_branch(name):
     """True for any branch this convention marks as a live record."""
     name = str(name or '')
     return name.startswith(PREFIX) or name in LEGACY.values()
+
+
+# A SHIPPED TOOL'S OWN RECORD BRANCH (2026-12-10, Alex, strength: decided:
+# "Yes update BestPractice", on a conversation thread refused, wake after
+# wake, for the message board's branch as unlanded work). A tool that keeps
+# its records on a branch of its own -- the message board, the lease board,
+# the result cache -- declares it at module level as
+#     RECORD_BRANCH = "<name>"
+# and the engine reads that branch as a record, never as work waiting to
+# land. Read from the tools' source, not imported, so a tool that fails to
+# import still declares its branch, and a new tool needs no edit here.
+_RECORD_DECL_RE = re.compile(r'^RECORD_BRANCH\s*=\s*["\']([^"\'\s]+)["\']', re.M)
+
+
+@functools.lru_cache(maxsize=None)
+def declared_record_branches(tools_dir=None):
+    """-> frozenset of the branch names this engine's tools declare as
+    RECORD_BRANCH. Never raises: an unreadable file declares nothing."""
+    out = set()
+    for f in sorted(pathlib.Path(tools_dir or HERE).glob('*.py')):
+        try:
+            out.update(_RECORD_DECL_RE.findall(f.read_text(encoding='utf-8')))
+        except (OSError, UnicodeDecodeError):
+            continue
+    return frozenset(out)
+
+
+def is_record_branch(name, tools_dir=None):
+    """True for a branch that holds records and never lands: an engine data
+    branch (is_data_branch) or one a shipped tool declares as its
+    RECORD_BRANCH. Never counted as unlanded work."""
+    name = str(name or '')
+    return is_data_branch(name) or name in declared_record_branches(tools_dir)
 
 
 def _git(root, *args, timeout=60):

@@ -758,7 +758,16 @@ def turn_wake(transcript):
     wake = rows[wake_at]
     wake_text = _row_text(wake)
     origin = wake.get('origin') if isinstance(wake.get('origin'), dict) else {}
+    # ANY TURN NOBODY TYPED (2026-12-10, Alex: a conversation thread's own
+    # timer woke it about every half hour and each wake was refused for a
+    # closing section the person never asked for). The harness marks a
+    # prompt it sent rather than a person typed -- a scheduled task firing,
+    # another session's message, a job's notification -- with
+    # `textNotTyped` or `promptSource: "system"`; the same marks
+    # precedent_role._sent_by_a_session reads. practice: the-boildown
     if not (origin.get('kind') == 'task-notification'
+            or wake.get('textNotTyped') is True
+            or wake.get('promptSource') == 'system'
             or wake_text.lstrip().startswith('<task-notification>')):
         return None
 
@@ -1832,6 +1841,10 @@ SHORT_NOTE_MAX_LINES = 3
 SHORT_NOTE_MAX_CHARS = 400
 
 
+def _has_heading(text):
+    return any(re.match(r'^\s*#{1,6}\s+\S', l) for l in (text or '').splitlines())
+
+
 def _is_short_note(text, limits=None):
     """-> True for the short answer a wake may get in place of a closing
     section: a few plain lines, no heading.
@@ -1848,6 +1861,16 @@ def _is_short_note(text, limits=None):
     the section's own rules apply to it.
     """
     limits = limits if isinstance(limits, dict) else {}
+    # AT ANY LENGTH (Alex, 2026-12-10, strength: decided: "Yes update
+    # BestPractice"): a turn the person did not start owes no closing
+    # section however long it runs. A thread woken by its own timer every
+    # half hour wrote one piece of news per wake, and the full section on
+    # each -- and the refusals demanding it -- were the noise he saw. The
+    # full section is owed on the next turn the person starts, which
+    # restates anything still waiting. A source that declares `any_length`
+    # gets this; one that declares only line limits keeps them.
+    if limits.get('any_length') is True:
+        return bool((text or '').strip()) and not _has_heading(text)
     max_lines = limits.get('max_lines') or SHORT_NOTE_MAX_LINES
     max_chars = limits.get('max_chars') or SHORT_NOTE_MAX_CHARS
     body = (text or '').strip()
@@ -2003,6 +2026,23 @@ def violations(text, reqs, timeline=None, wake=None, prompt=None, turn=None,
     _short = _short_note_limits(reqs, wake)
     short_note = _short is not None and _is_short_note(text, _short)
     out = []
+    # A wake's note names unlanded work in one plain sentence (2026-12-10).
+    # Advisory, never a refusal: the full section, with its unlanded count,
+    # is owed on the next turn the person starts, and a refusal here would
+    # put a second message on a screen the person did not ask to look at.
+    # Only on a live turn (`turn` comes from the transcript), so a check
+    # running examples asks git nothing.
+    if short_note and turn is not None:
+        _missing = [b for b in _unlanded_names()
+                    if b not in text and b not in given_up_branches()]
+        if _missing:
+            out.append({'kind': 'wake_unlanded', 'advisory': True, 'message': (
+                "this turn was not started by the person, so it owed no "
+                "closing section, but it left work unlanded and did not "
+                "name it: one plain sentence naming "
+                + ', '.join(_missing[:6])
+                + " was enough. The full section is owed on the next turn "
+                  "the person starts (practice: the-boildown)")})
     headings = [re.sub(r'^#{1,6}\s+', '', l).strip()
                 for l in text.splitlines() if re.match(r'^#{1,6}\s+\S', l)]
     for r in reqs:
@@ -3068,6 +3108,20 @@ def _is_landed(repo, ref, base):
          *files], capture_output=True).returncode == 0
 
 
+def _is_record_branch(name):
+    """True for a branch that holds records and never lands -- an engine data
+    branch, or one a shipped tool declares as its RECORD_BRANCH (the message
+    board's coordination-messages among them). Never unlanded work: a
+    conversation thread was refused wake after wake for the message board's
+    branch (Alex, 2026-12-10). practice: the-boildown"""
+    try:
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+        import precedent_data_branches as _pdb
+        return _pdb.is_record_branch(name)
+    except Exception:                                         # noqa: BLE001
+        return str(name or '').startswith('data-')
+
+
 def _own_unlanded_branches(root=None, siblings=True):
     """-> [(repo, branch, landing)] for each branch on origin that this
     session made whose work is on none of its repository's bases yet -- an
@@ -3142,7 +3196,8 @@ def _own_branches(root=None, siblings=True):
             for ref in refs:
                 name = ref[len('refs/remotes/origin/'):]
                 if (name in ('HEAD', 'main', 'staging', 'precedent-beta-v01')
-                        or name in bases or name.startswith(('data-', 'precedent-'))):
+                        or name in bases or name.startswith(('data-', 'precedent-'))
+                        or _is_record_branch(name)):
                     continue
                 mine = bool(tag) and tag in name.replace('/', '-').split('-')
                 if not mine and sid:
@@ -3505,6 +3560,9 @@ def main():
                 _sn = _sn.get('short_note') if isinstance(_sn, dict) else None
                 if isinstance(_sn, dict):
                     bits.append(
+                        "a turn a wake started (not a person) owes no closing "
+                        "section at any length" if _sn.get('any_length') is True
+                        else
                         f"a turn a wake started (not a person) may answer in "
                         f"up to {_sn.get('max_lines') or SHORT_NOTE_MAX_LINES} "
                         f"plain lines with no closing section")

@@ -631,6 +631,16 @@ def _unlanded_work(root, siblings=True):
         head = _git(repo, 'rev-parse', '--abbrev-ref', 'HEAD')
         if not head or head == 'HEAD':
             continue
+        # A branch that holds records and never lands -- an engine data
+        # branch, or a shipped tool's declared RECORD_BRANCH such as the
+        # message board's -- is never work waiting to land (Alex,
+        # 2026-12-10). practice: the-boildown
+        try:
+            import precedent_data_branches as _pdb
+            if _pdb.is_record_branch(head):
+                continue
+        except Exception:                                     # noqa: BLE001
+            pass
         # ONLY THE FLOW THIS SESSION WORKED ON. A line below is printed only
         # when the commits it would name carry this session's trailer --
         # in this checkout as much as in a sibling clone. Another session's
@@ -1119,12 +1129,22 @@ def _print_hard_requirements(root):
             _sn = r['require_quiet_while_background_runs']
             _sn = _sn.get('short_note') if isinstance(_sn, dict) else None
             if isinstance(_sn, dict):
-                print(f"- [{src}] a turn that only answers a wake -- another "
-                      f"session's message, a notification, a job that "
-                      f"finished -- may be a short note: up to "
-                      f"{_sn.get('max_lines') or 3} plain lines, no heading, "
-                      f"no Boildown. Anything longer, and every turn a person "
-                      f"started, closes with the full section.")
+                if _sn.get('any_length') is True:
+                    print(f"- [{src}] a turn the person did not start -- a "
+                          f"scheduled task, another session's message, a "
+                          f"notification, a job that finished -- owes no "
+                          f"Boildown and no heading, at any length. Work it "
+                          f"left unlanded gets one plain sentence naming it; "
+                          f"the full section is owed on the next turn the "
+                          f"person starts. Every turn a person started "
+                          f"closes with the full section.")
+                else:
+                    print(f"- [{src}] a turn that only answers a wake -- another "
+                          f"session's message, a notification, a job that "
+                          f"finished -- may be a short note: up to "
+                          f"{_sn.get('max_lines') or 3} plain lines, no heading, "
+                          f"no Boildown. Anything longer, and every turn a person "
+                          f"started, closes with the full section.")
         # require_plan_done_if_says (2026-10-19): the session has to know to
         # name its plan before the reply is written, or the check never sees
         # it.
