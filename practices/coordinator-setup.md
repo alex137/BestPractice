@@ -548,6 +548,15 @@ reports are kept. Where they say "as messages":
   on what they asked, and points to the page for the rest. It writes each
   answer of theirs as a message of status "answer", their words quoted and
   dated, naming the question, and sends the coordinator the id.
+- **A page a running seat works from is read again when it changes.** A
+  vendor update can change the thread card or the coordinator's pages
+  while both seats are running on their own summaries of the old ones.
+  The thread's `--reply --since-rev REV`, run before every reply, compares
+  those pages against REV and prints a line for the thread naming each
+  that changed: it reads its own card again, whole, and sends the
+  coordinator one line to read its pages again. After a compaction the
+  thread reads its card again with its first read. A worker starts fresh
+  from the landing branch, so it already reads the current rules.
 - **A session the thread creates itself reports the same way:** a
   machine renter, a successor, a one-job session. Its prompt says to write
   each report as a message for the thread and to send one line with the id
@@ -1587,6 +1596,14 @@ summary of the thread's context, and the thread also started a second
 reports folder before finding the shipped one. Alex approved the proposal
 for a check ("Yes", relayed by that project's thread), and the seat hook
 and the card's paragraph on sessions the thread creates came from it.
+
+**2026-12-10: the card changed under a running thread.** The vendor update
+of 2026-12-07 delivered the card's paragraph saying that where reports
+are kept as messages the thread relays nothing. That project's thread was
+already running, worked from its own carried-over summary, and never read
+the card again, because nothing told it to. Alex approved adding a
+re-read ("Yes", relayed by the same thread), and the role-page line in
+`--reply` came from it.
 
 ## Install
 The starter files arrive with the practice
