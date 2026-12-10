@@ -4974,6 +4974,7 @@ def check_coordinator_tools_hold_their_cases():
     import tempfile
     cases = []
     for tool in ('coordination_open_check.py', 'coordination_status.py', 'coordination_messages.py',
+                 'coordination_stalls.py',
                  'precedent_role.py',
                  'role_package_measure.py'):
         r = subprocess.run([sys.executable, f'tools/{tool}', '--self-test'],

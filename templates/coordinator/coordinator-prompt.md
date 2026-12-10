@@ -93,8 +93,17 @@ finding against the thing being built; a price or a result; a correction
 of something <the person> was already told; a refusal; a machine started
 or found running; a worker past its ceiling.
 
+**Read the stall list first, at every wake, before any message:**
+`python3 tools/coordination_stalls.py`. It lists each ranked open item with
+when work on it last landed, its next step and what it waits on, and flags
+a top-ranked item idle past section 4's limit that waits on nothing, and one
+with no worker. The top items section 4 names (starter: 3) always have a
+worker: give the next worker to the highest-ranked item without one, not to
+whichever is mid-flight, or write in that item's `no_worker_because:` why
+not. A silent item is not a fine one.
+
 **Where section 4 says reports are kept as messages, nothing is relayed.**
-At each wake, on the interval section 4 declares, run
+At each wake, after the stall list, on the interval section 4 declares, run
 `python3 tools/coordination_messages.py digest --for coordinator --since MOMENT`,
 the moment being your last wake, which you keep at the end of section 7:
 one line per new report, from its header. Read a report whole
