@@ -408,8 +408,7 @@ reply opens with one "**Coordinator landed:**" line and under it what
 landed, one line each with a link, and carries "**Spend today:**" with the
 day's total or "unknown" and which part was not read. A size line appears
 only when the size was read, as the size tool printed it; one reading
-"unknown" is refused (2026-12-09: until then both size lines were required,
-and read "unknown of 1,000,000 tokens" in reply after reply). The check
+"unknown" is refused: it tells the person nothing. The check
 looks for each line once in the reply, so ten landings need one set.
 
 **Two decision lists, from the first day.** The handover file's standing
@@ -563,9 +562,8 @@ reports are kept. Where they say "as messages":
   machine past its limit, or the landing branch moving. The coordinator
   sends one line with the message's id or the commit. A finding, a
   correction, a result and a worker gone quiet go into the files and the
-  page, and reach the person in the thread's next reply to them (until
-  2026-12-09 each of those woke the thread, and each woken turn printed a
-  reply).
+  page, and reach the person in the thread's next reply to them: each one
+  that woke the thread got a reply printed for it.
 - **A blocked worker writes a message of status "blocked" and tells the
   coordinator.** The coordinator clears what it can; what needs a person
   goes on to that person's thread as above.
@@ -1186,7 +1184,7 @@ the closing section written for a session that does its own work fits it
 badly: it has no branch of its own worth a line, nothing of its own to
 block, and its "work" is other sessions'. So its reply has its own shape,
 and the reply check holds it there by the role its opening prompt declares
-(`Role: conversation`, read by [`tools/precedent_role.py`](https://github.com/alex137/BestPractice/blob/main/tools/precedent_role.py)'s `declared`, which
+(`Role: conversation`, read by [`tools/precedent_role.py`](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_role.py)'s `declared`, which
 a person typing in does not undo).
 
 - **Four `## ` sections, in this order.** "Waiting on you" is required,
@@ -1556,7 +1554,7 @@ don't have is a clear section of anything waiting on me which we should
 also have." The thread proposed a reply in four sections, and he answered
 "Yes on your picks and the fixes to BestPractice". The proposal's eight
 parts, and which were adopted, amended or refused, are in
-[decisions/2026-12-09-managing-thread-reply-pattern.md](https://github.com/alex137/BestPractice/blob/main/decisions/2026-12-09-managing-thread-reply-pattern.md).
+[decisions/2026-12-09-managing-thread-reply-pattern.md](https://github.com/alex137/BestPractice/blob/staging/decisions/2026-12-09-managing-thread-reply-pattern.md).
 
 ## Install
 The starter files arrive with the practice

@@ -942,7 +942,7 @@ def self_test():
     linked = build_page(text.replace("R2: which of two", "R2: [which of two](notes/q.md)"), "a-repository",
                         "then", there)[0]
     assert f'<a href="{there}notes/q.md">which of two</a>' in linked
-    reply_file = ("## 8. Open for the Person\n\n- Start the gap 14 run? since 2026-12-09; answer with \"run gap 14\"; "
+    reply_file = ("## 8. Open for the Person\n\n- Start the gap 14 run? since `2026-12-09`; answer with \"run gap 14\"; "
                   "waits on the person.\n\n## 9. Working Calls, Open to Overruling\n\n- **Gap 3 first** (coordinator, "
                   "2026-12-09 21:40; small). Open to overruling; overrule with \"gap 14 first\".\n\n"
                   "## 13. For the Person's Reply\n\n### Suggested for the Person\n\n- Optionally, a longer relay "
