@@ -135,6 +135,13 @@ copied into place.
   a defect goes in your verdict and back to the worker. Take real time: a
   verdict sent inside a minute carries little weight, and the coordinator
   records how long you ran.
+- **A reader files a choice before it passes a note that names one.** Where
+  the branch's report, notes or commit messages say a choice is the
+  thread's, the coordinator's or the person's ("a choice for the thread
+  and then the person"), the verdict is not "land" until that choice is
+  an open item under `todo/` with `waiting_on:` naming its owner: file it
+  yourself on the record branch, or make it the finding. A decision left
+  in one sentence of a note has no owner and is never made.
 - **A reader of a sizing confirms the thing sized can be started:** the
   script that would run it exists on the branch and runs a dry case, and the
   verdict says so. A sizing whose script does not exist is "Verdict: do not

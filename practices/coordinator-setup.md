@@ -9,7 +9,7 @@ occasion:    "a person says \"Set up a coordinator\", or plainly asks for one se
 gates:       []
 index_clause: "one thread talks, one coordinator tasks one-task workers; starter files in place"
 checked_by:  null
-ships:       ["tools/coordination_open_check.py", "tools/coordination_status.py", "tools/coordination_messages.py", "templates/coordinator/COORDINATION.md", "templates/coordinator/worker-rules.md", "templates/coordinator/coordinator-prompt.md", "templates/coordinator/successor-prompt.md", "templates/coordinator/thread-successor-prompt.md", "templates/coordinator/INTRODUCTION.md", "templates/coordinator/thread-card.md", "templates/coordinator/hourly-page-prompt.md", "templates/coordinator/setup-prompt.md", "templates/coordinator/agent-products.md"]
+ships:       ["tools/coordination_open_check.py", "tools/coordination_status.py", "tools/coordination_messages.py", "tools/coordination_stalls.py", "templates/coordinator/COORDINATION.md", "templates/coordinator/worker-rules.md", "templates/coordinator/coordinator-prompt.md", "templates/coordinator/successor-prompt.md", "templates/coordinator/thread-successor-prompt.md", "templates/coordinator/INTRODUCTION.md", "templates/coordinator/thread-card.md", "templates/coordinator/hourly-page-prompt.md", "templates/coordinator/setup-prompt.md", "templates/coordinator/agent-products.md"]
 hooks:       [{"event": "PreToolUse", "matcher": "mcp__.*__create_session|mcp__.*__create_trigger|mcp__.*__update_trigger|mcp__.*__send_message", "run": "tools/coordination_messages.py", "args": ["--seat-hook"]}]
 defines:     ["Set up a coordinator", "Stop the page", "Keep a page for me", "Start a fresh thread", "conversation thread", "coordinator", "paper worker", "reader", "lander"]
 command:     {"Set up a coordinator": "Explain the arrangement, gather the threads already open into one list, put the coordinator's files into this repository and start one session that hands out the work, has it checked and landed, and reports to the thread you talk with.", "Stop the page": "Stop rebuilding the page of what needs your attention, which a coordinator setup keeps from the start; the address stays, with the last page on it.", "Keep a page for me": "Turn that page back on: one private page, for this repository only, rebuilt each time work lands; say what a rebuild costs.", "Start a fresh thread": "Have the thread you talk with write down what it was holding, start a new thread from the repository and give you its link, where a coordinator setup is on; you open the link yourself."}
@@ -159,6 +159,16 @@ person,** and every change of seat sweeps for the ones missed. A session
 the arrangement did not create, or one with unpushed work or a question
 still open, stays the person's to archive. A refusal is reported with the
 list, never worked around.
+
+**The stall list is read first, and the top-ranked items always have a
+worker.** `python3 tools/coordination_stalls.py` computes, from the ranked
+open items and git, when work on each last landed, its next step and what
+it waits on, and flags a top-ranked item idle past a declared limit that
+waits on nothing, and one with no worker and no written reason. The
+coordinator and the conversation thread read it at every wake or check,
+before any message; the page carries it. A reader passes no note that names
+a choice as the thread's or the person's until that choice is an open item
+with an owner.
 
 ## Detail
 **Who does the setup.** The session the person says it to, or a fresh
@@ -747,6 +757,31 @@ to the coordinator's and the page's addresses, and what the thread itself
 had open: a question it was about to put, a ruling it was holding. **A
 fresh thread must be able to start from the repository alone.**
 
+**The stall list.** A seat woken by messages sees only what speaks, so a
+first-ranked item nobody writes about looks fine for as long as nobody
+writes. The list is computed at each run and never written by hand. What
+the project declares, in each open item's frontmatter under `todo/`:
+`rank:` (1 first; an unranked item is not on the list), `next_step:` (one
+line), `waiting_on:` (empty for nothing, or naming a ruling, the person, an
+outside figure, or a design that does not exist yet) and, where the
+coordinator leaves a top-ranked item without a worker, `no_worker_because:`.
+The handover file's Limits declare how many top items always have a worker
+(starter 3) and how long one waiting on nothing may sit with nothing landed
+(starter 24 hours). "Last landed" is the newest commit on the checked-out
+branch that touched the item's file or names its slug. A worker counts when
+a row of "Workers Running Now" names the slug. **Work goes to the highest
+ranked item with no worker, not to whichever is mid-flight;** the
+coordinator either starts one or writes why not in the item, and the list
+stops flagging it. `coordination_status.py --brief` opens with the list and
+`--page` shows it under "Stalled".
+
+**A note that names a choice is filed before it passes.** A reader's
+verdict is not "pass" while the branch's report or notes say a choice is
+the thread's, the coordinator's or the person's ("a choice for the thread
+and then the person") and no open item records it with its owner. The
+reader files it under `todo/`, with `waiting_on:` naming whose it is, or
+returns the branch with that as the finding.
+
 **The model each seat runs on.** The starter file's model table is a
 working pick, offered as starter values and open to the person's
 overruling: the conversation thread and the
@@ -1260,6 +1295,17 @@ paraphrase of "yes" drifts toward whatever the paraphraser was hoping for.
 
 ## Story
 
+**The first-ranked item nobody touched (2026-12-10).** In one project with a
+ranked list of open items, the first-ranked one sat untouched for a day
+while every coordinator seat worked a noisier one, and a decision that was
+the person's sat in one sentence of a note with no owner. Nothing computed
+what was idle: the ranking was a hand-written page and the status page
+showed only what waited on the person; the seats were woken by messages,
+so a silent item looked fine; work went to whatever was mid-flight; and the
+reader passed a note that named a decision without filing it. Alex approved
+the stall list, its section on the page and the top-three rule as a
+proposal to this repository: "Yes".
+
 **The landing that stopped for twelve hours (2026-12-08).** In one project a
 single session landed checked work. It reached its size limit and was
 replaced; its replacement's first landing was refused by the permission
@@ -1623,8 +1669,8 @@ The starter files arrive with the practice
 | [agent-products.md](https://github.com/alex137/BestPractice/blob/staging/templates/coordinator/agent-products.md) | read at setup on a product other than the one this has run on |
 
 **Every file named here is in the adopting repository at the same path**
-once the practice is in force: `templates/coordinator/` and the two tools
-under `tools/`. A session that cannot open the links above, which lead to
+once the practice is in force: `templates/coordinator/` and the tools
+under `tools/` that the practice ships. A session that cannot open the links above, which lead to
 the source's copy, opens the file at that path in its own checkout.
 
 **A repository with work already under way** turns it on the same way, and
@@ -1650,6 +1696,12 @@ copied in from the starter file, and the open check says the section was
 not checked. The conversation thread copies both in, has the person confirm
 the mark, and moves each standing instruction it holds only in its own
 history to its home, or into the section, before it next relays a landing.
+
+**A handover file without the two stall rows** ("always have a worker",
+"idle longer than") predates the stall list (2026-12-10). The tool uses the
+starter values, 3 and 24 hours, until the rows are copied in, and lists
+nothing until the open items under `todo/` carry `rank:`; it says so on its
+first line rather than reporting nothing stalled.
 
 **A handover file without the Limits rows that say "read from the
 provider"** predates that rule (2026-12-01). The rows are copied in from the
