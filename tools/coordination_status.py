@@ -12,8 +12,8 @@ head come from the file instead. It reads this repository's handover file and no
 --size takes the coordinator's context size as the conversation thread just read it from outside, sets it
 against the mark the Limits table declares on its "hands over at" row, and prints the line the reply carries:
 "**Coordinator size:** 212,000 of 250,000 tokens; carry on." Past the mark the line ends "hand over now." and
-the exit is 1. A size that was not read is passed as "unknown", printed as unknown, and exits 1: an unread
-size is never a pass.
+the exit is 1. A size that was not read is passed as "unknown" and exits 1: an unread size is never a pass. Its
+line is in parentheses and is not a reply line: the reply leaves an unread size out (2026-12-09).
 
     python3 tools/coordination_status.py --own-size 180000    # or --own-size unknown
 
@@ -134,8 +134,10 @@ PAGE_CODE = re.compile(r'data-build="([0-9a-f]+)"')
 def size_line(read, mark):
     """(the reply's line, True when the coordinator hands over). `read` is a count or None for unread."""
     if read is None:
-        return (f"**Coordinator size:** unknown of {mark:,} tokens; not read, so read it before the next "
-                "message to the coordinator.", True)
+        # Never a reply line (2026-12-09): "unknown of 1,000,000 tokens" in reply after reply told the
+        # person nothing. The reply leaves the size out; this line is for the thread, and still exits 1.
+        return (f"(Coordinator size not read, against a mark of {mark:,} tokens: leave the size line out of "
+                "the reply, and read it before the next message to the coordinator.)", True)
     over = read >= mark
     return (f"**Coordinator size:** {read:,} of {mark:,} tokens; "
             + ("hand over now." if over else "carry on."), over)
@@ -146,8 +148,8 @@ def own_size_line(read, mark, compacted=False):
     the file declares the size the thread is compacted at, not one it hands over at, so it is never replaced
     at a size and a thread past the mark is one the product has not compacted."""
     if read is None:
-        return (f"**Thread size:** unknown of {mark:,} tokens; not read, so read it before the next reply.",
-                True)
+        return (f"(Thread size not read, against a mark of {mark:,} tokens: leave the size line out of the "
+                "reply, and read it before the next one.)", True)
     over = read >= mark
     if compacted:
         return (f"**Thread size:** {read:,} of {mark:,} tokens; "
@@ -715,13 +717,47 @@ def brief(text, role, days=RECENT_DAYS):
     return body + f"\n\n(This read: about {round(len(body.split()) * 1.3):,} tokens, words x 1.3.)"
 
 
+SUGGESTED_HEADING = re.compile(r"^#+\s*suggested for the person\b", re.I)
+MACHINES_HEADING = re.compile(r"^#+\s*machines and spending\b", re.I)
+REPLY_PARTS = ("Waiting on you", "Suggested for you", "Decided for you", "Machines and spending")
+
+
+def reply_sections(text, before=None):
+    """The conversation thread's reply, printed from the handover file it keeps (practice: coordinator-setup,
+    "A conversation thread's reply"; 2026-12-09): four `## ` sections in order. "Waiting on you" is every
+    line of section 8 still asked, each with its answering words, restated until answered. The other three
+    are the lines new since `before`, the file as it was at the last reply: section 13's "Suggested for the
+    Person" and "Machines and Spending", and section 9's calls. A part with nothing new is left out;
+    "Waiting on you" never is."""
+    try:
+        stands = [row[1:4] for row in check.stands(text)]
+    except LookupError:
+        stands = None
+    waiting = (["- the file has no section 8: say so, and ask for a session to mend it"] if stands is None else
+               ["- " + now + (f' Answer with "{words}".' if words and words not in now else "")
+                + (" (NO answering words recorded: ask for them.)" if kind == "unworded" else "")
+                for now, kind, words in stands if kind != "closed"])
+
+    def lines(of, heading):
+        return check.entries(check.section(of, heading)) if of is not None else []
+    out = ["## Waiting on you", *(waiting or ["- Nothing."])]
+    for title, heading in (("Suggested for you", SUGGESTED_HEADING), ("Decided for you", check.CALLS_HEADING),
+                           ("Machines and spending", MACHINES_HEADING)):
+        old = set(lines(before, heading))
+        new = [e for e in lines(text, heading) if e not in old]
+        if new:
+            out += ["", f"## {title}", *("- " + e for e in new)]
+    return "\n".join(out)
+
+
 def self_test():
     assert size_line(212000, 250000) == ("**Coordinator size:** 212,000 of 250,000 tokens; carry on.", False)
     assert size_line(316000, 250000)[0].endswith("hand over now.") and size_line(250000, 250000)[1]
-    assert size_line(None, 250000)[1] and "unknown of 250,000" in size_line(None, 250000)[0]
+    assert size_line(None, 250000)[1] and "not read, against a mark of 250,000" in size_line(None, 250000)[0]
+    assert not size_line(None, 250000)[0].startswith("**")                       # never a reply line
     assert own_size_line(180000, 250000) == ("**Thread size:** 180,000 of 250,000 tokens; carry on.", False)
     assert own_size_line(450000, 250000)[1] and "hand over now: land your" in own_size_line(450000, 250000)[0]
-    assert own_size_line(None, 250000)[1] and "unknown of 250,000" in own_size_line(None, 250000)[0]
+    assert own_size_line(None, 250000)[1] and "not read, against a mark of 250,000" in own_size_line(None, 250000)[0]
     assert own_size_line(180000, 400000, True) == ("**Thread size:** 180,000 of 400,000 tokens; carry on.", False)
     pinned = own_size_line(450000, 400000, True)             # a pinned thread is never told to hand over
     assert pinned[1] and "has not compacted this thread" in pinned[0] and "hand over now" not in pinned[0]
@@ -906,6 +942,20 @@ def self_test():
     linked = build_page(text.replace("R2: which of two", "R2: [which of two](notes/q.md)"), "a-repository",
                         "then", there)[0]
     assert f'<a href="{there}notes/q.md">which of two</a>' in linked
+    reply_file = ("## 8. Open for the Person\n\n- Start the gap 14 run? since 2026-12-09; answer with \"run gap 14\"; "
+                  "waits on the person.\n\n## 9. Working Calls, Open to Overruling\n\n- **Gap 3 first** (coordinator, "
+                  "2026-12-09 21:40; small). Open to overruling; overrule with \"gap 14 first\".\n\n"
+                  "## 13. For the Person's Reply\n\n### Suggested for the Person\n\n- Optionally, a longer relay "
+                  "interval.\n\n### Machines and Spending\n\n- One machine, $0.26 an hour, stops by itself at 02:00; "
+                  "stop it with \"stop gap 3\".\n")
+    whole = reply_sections(reply_file)
+    assert [l for l in whole.splitlines() if l.startswith("## ")] == ["## " + t for t in REPLY_PARTS], whole
+    assert 'Answer with "run gap 14"' in whole or '"run gap 14"' in whole
+    later = reply_file.replace("stop gap 3\".", "stop gap 3\".\n- A second machine, $0.40 an hour.")
+    changed = reply_sections(later, reply_file)
+    assert "## Waiting on you" in changed and "A second machine" in changed and "One machine" not in changed
+    assert "## Decided for you" not in changed and "## Suggested for you" not in changed
+    assert reply_sections("## 8. Open for the Person\n\n", "").startswith("## Waiting on you\n- Nothing.")
     print("coordination_status self-test: a size under, at and past the mark and an unread one each read as "
           "written, for the coordinator and for the conversation thread's own, each against its own row; a quiet past the declared minutes starts a successor; calls since the person last wrote "
           "come largest first with their overruling words, and a call with no time is counted, never shown as new; "
@@ -914,7 +964,7 @@ def self_test():
           "every ask in section 8 wherever it sits, an answered one off the waiting list and one with no words flagged, and the page check fails a page missing an ask, its words, or showing a settled one; "
           "what landed since and what runs, newest ask first as a card with a copy button, a paste-all block for two or more, the documents wanted with an open-all button, the build time at the top and 'last wrote' from the person's newest quoted words; it carries one inline script and no outside file, and its build code moves with its content "
           "and not with the clock; the first read gives each seat its parts, the person's recent rules in "
-          "their words and older ones by label, limits as values, and a full section on request")
+          "their words and older ones by label, limits as values, and a full section on request; the conversation thread's reply is its four sections, what waits restated and the rest only what is new since the last reply")
     return 0
 
 
@@ -942,6 +992,11 @@ def main(argv=None):
     parser.add_argument("--days", type=int, default=RECENT_DAYS,
                         help="with --brief: how many days of the person's rules and the calls are given whole")
     parser.add_argument("--section", type=int, metavar="N", help="print section N of the file in full")
+    parser.add_argument("--reply", action="store_true",
+                        help="the conversation thread's reply: its four sections from the file; with --since-rev, "
+                             "only what is new since the file at that commit")
+    parser.add_argument("--since-rev", metavar="REV",
+                        help="with --reply: the commit the last reply was printed from")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
     if args.self_test:
@@ -957,6 +1012,17 @@ def main(argv=None):
             print(f"coordination_status: no section {args.section} in {args.file}", file=sys.stderr)
             return 2
         print(found)
+        return 0
+    if args.reply:
+        before = None
+        if args.since_rev:
+            try:
+                before = check.git("show", f"{args.since_rev}:{args.file}")
+            except (RuntimeError, OSError) as err:
+                print(f"coordination_status: could not read {args.file} at {args.since_rev}, so nothing is "
+                      f"printed as new: {err}", file=sys.stderr)
+                return 2
+        print(reply_sections(text, before))
         return 0
     worst = 0
     for given, label, name, line_for in ((args.size, r"hands over at", "--size", size_line),
@@ -1054,7 +1120,8 @@ def main(argv=None):
         worst = max(worst, bad)
     if args.size is None and args.own_size is None and args.quiet is None and not args.away and not args.page \
             and not args.check_page:
-        parser.error("say one of --size, --own-size, --quiet, --away, --page, --check-page, --brief or --section")
+        parser.error("say one of --size, --own-size, --quiet, --away, --page, --check-page, --brief, --section "
+                     "or --reply")
     return worst
 
 

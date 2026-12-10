@@ -10,12 +10,12 @@ other.** The rule behind it is the practice
 
 Replace every `<...>` and delete this paragraph. A coordinator keeps each
 section true as it works, and a successor is pointed at sections by number,
-so the twelve numbers and headings stay as they are. A new seat reads
+so the thirteen numbers and headings stay as they are. A new seat reads
 this file through `python3 tools/coordination_status.py --brief thread` or
 `--brief coordinator`, which lifts each section's parts by its heading, its
 bullets and its tables; a section kept to that shape is read whole by
 neither, and need not be. A repository may keep
-sections of its own after section 12, and subsections inside a fixed one;
+sections of its own after section 13, and subsections inside a fixed one;
 the checks pass over them.
 
 ## 1. Who Talks to Whom
@@ -115,7 +115,7 @@ open, never in a task.
 | A coordinator quiet longer than | 60 minutes is replaced, not woken | starter value, 2026-12-01, the harness keeping a session's context ready for about an hour as of that date; `<confirm or change>` |
 | Current state is at most | 120 words, in one paragraph | starter value, 2026-12-01; `<confirm or change>` |
 | The digest of calls is owed when the person has been away | 4 hours | starter value, 2026-12-01; `<confirm or change>` |
-| Reports, questions and answers are kept | as messages, one file each on the branch `coordination-messages` (`python3 tools/coordination_messages.py`); nothing is relayed. Sent to the conversation thread at once, as one line with the message's id: what waits on the person, a finding against the thing being built, a correction, a refusal, a run or machine started past the figure, a worker gone quiet | starter value; `<confirm or change>` |
+| Reports, questions and answers are kept | as messages, one file each on the branch `coordination-messages` (`python3 tools/coordination_messages.py`); nothing is relayed. Sent to the conversation thread at once, as one line with the message's id or a commit, and only for: something reserved for the person, a refusal, a run ready to start, a machine past its limit, the landing branch moving | starter value, 2026-12-09, narrowed from six kinds after a thread woken for each printed 18 replies in about 70 minutes; `<confirm or change>` |
 | The page is rebuilt | each hour, by a small fresh session started from a scheduled task, unless the person has stopped it; one rebuild cost `<what the first was read to cost, or "not read yet">` | starter value; `<confirm or change>` |
 | Paper workers at one time | 2 | starter value, 2026-11-30; the coordinator's call, never put to the person |
 | Readers at one time | 3, each on its own branch | starter value, 2026-12-07 (Alex, relayed quoted: "build all three"); four finished branches waited overnight behind one reader in a project that ran one; the coordinator's call, never put to the person |
@@ -372,3 +372,24 @@ answer it had not yet passed down. A question already put is in section 8
 and is not repeated here.
 
 - `<what it is>`: `<what the successor does with it>`
+
+## 13. For the Person's Reply
+
+What the conversation thread's reply prints besides section 8's open
+questions and section 9's calls. Each line is one thing, added in the turn
+it happens; `python3 tools/coordination_status.py --reply --since-rev REV`
+prints the lines new since the commit the last reply was printed from.
+
+### Suggested for the Person
+
+Optional things nothing waits on, each with what taking it up would do.
+
+- `<the suggestion>`: `<what taking it up does, and what it costs>`
+
+### Machines and Spending
+
+What runs and what it costs: each machine or long run with its price, its
+limit and the words that stop it; the day's spend when it changes; a seat
+past its size mark.
+
+- `<what runs, where>`: `<price>`, limit `<limit>`; stop with "`<the words>`"

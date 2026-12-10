@@ -917,6 +917,8 @@ def core_block(root):
         reqs, _notes = prc.declared_requirements(root)
         if getattr(prc, 'standing_session', None) and prc.standing_session(root):
             reqs = prc.for_this_session(reqs, root)
+        if getattr(prc, 'reqs_for_role', None):
+            reqs = prc.reqs_for_role(reqs, prc._declared_role(None))
     except Exception:                                        # noqa: BLE001
         return ''
     lines = [f"- [{r.get('_source', 'a source')}] {str(r['core']).strip()}"
@@ -986,6 +988,15 @@ def _print_hard_requirements(root):
         reqs = prc.for_this_session(reqs, root)
         print("\nThis is a standing session the repository names: the "
               "reply-format requirements do not apply to it.")
+    # A session whose opening prompt declared a role is held to that role's
+    # reply shape (reqs_for_role; a conversation thread's four sections,
+    # 2026-12-09), so only those print.
+    if getattr(prc, 'reqs_for_role', None):
+        _role = prc._declared_role(None)
+        if _role and prc.reqs_for_role(reqs, _role) != reqs:
+            reqs = prc.reqs_for_role(reqs, _role)
+            print(f"\nThis session declared role {_role}: only the reply "
+                  f"requirements for that role are below.")
     if not reqs and not notes:
         return
     if not _is_code_owner(root):
