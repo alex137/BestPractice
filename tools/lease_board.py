@@ -70,7 +70,10 @@ import precedent_time  # noqa: E402  one module for every emitted moment
 import branch_store    # noqa: E402  the branch plumbing, shared with result_cache
 
 REMOTE = "origin"
-BRANCH = "coord"
+# The branch this tool keeps its records on. Declared as RECORD_BRANCH so the engine reads it as a
+# record that never lands, never as unlanded work (precedent_data_branches.declared_record_branches).
+RECORD_BRANCH = "coord"
+BRANCH = RECORD_BRANCH
 DIR = "leases"
 REPO = None
 RETRIES = 5

@@ -71,7 +71,10 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import branch_store                                         # noqa: E402  the one piece of side-branch plumbing
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BRANCH = "coordination-messages"
+# The branch this tool keeps its records on. Declared as RECORD_BRANCH so the engine reads it as a
+# record that never lands, never as unlanded work (precedent_data_branches.declared_record_branches).
+RECORD_BRANCH = "coordination-messages"
+BRANCH = RECORD_BRANCH
 DIRECTORY = "messages"
 STATUSES = ("landed", "blocked", "finding", "question", "answer", "note")
 ROLES = ("worker", "reader", "coordinator", "thread", "person")
