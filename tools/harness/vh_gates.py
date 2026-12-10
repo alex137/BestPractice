@@ -4991,8 +4991,10 @@ def check_coordinator_tools_hold_their_cases():
         r = subprocess.run([sys.executable, 'tools/coordination_status.py', '--file', starter,
                             '--page', str(page), '--own-size', '0', '--first-turn'],
                            capture_output=True, text=True, cwd=str(ROOT), env=env)
-        cases.append(('a size of 0 is unread, for the size and for the first turn',
-                      r.stdout.count('unknown of') == 2 and r.returncode == 1))
+        cases.append(('a size of 0 is unread: the size line is left out, said only to the thread, '
+                      'and the first turn reads unknown',
+                      'size not read' in r.stdout and r.stdout.count('unknown of') == 1
+                      and r.returncode == 1))
         g = subprocess.run(
             [sys.executable, '-c',
              'import sys; sys.path.insert(0, "tools"); import artifact_publish_gate as g; '
