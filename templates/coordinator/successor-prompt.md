@@ -49,6 +49,11 @@ it, with `--section N`, and read a rule's entry that way before acting on
 one named only by its label. Read the worker rules at the path section 1
 names. Read section 3 (`--section 3`) before your first landing. Do not
 read your predecessor's transcript; what it knew is in the file.
+At every wake, read the stall list first, before any message
+(`python3 tools/coordination_stalls.py`): the top items section 4 names
+always have a worker, or a reason you wrote in the item's
+`no_worker_because:`, and the next worker goes to the highest-ranked item
+without one.
 
 Update section 1 with your own address and start time and land that. In this
 first turn read the spend of every worker in section 2, set it against the

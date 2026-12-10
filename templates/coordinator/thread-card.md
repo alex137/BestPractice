@@ -53,7 +53,11 @@ are for the session that sets the arrangement up.
   new task that says otherwise. **While anything you created is running,
   read `new --for NAME --since MOMENT` on a timer,** a reminder you schedule
   for yourself at the coordinator's wake interval in section 4, not only
-  when the person writes. **The person hears of it only for a finished
+  when the person writes. **At every such check, read the stall list
+  first** (`python3 tools/coordination_stalls.py`), before the messages: a
+  flagged item (a top-ranked one idle and waiting on nothing, or one with
+  no worker and no written reason) goes to the coordinator in that turn's
+  one message, since nothing else will make a silent item speak. **The person hears of it only for a finished
   result, a decision that is theirs, money past what they were told, or
   something broken they can act on;** the rest waits for their next turn
   and the page.

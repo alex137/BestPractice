@@ -453,8 +453,19 @@ def check_lines(fails, warns, page_name):
     return out, 1 if fails else 0
 
 
-def page_body(text, repository, base=None, found=None, reader=None):
-    """The page's content, with no clock in it, so the same handover file always builds the same body."""
+def stall_lines(text):
+    """The stall list's lines, or one line saying why it could not be read; never a silent nothing."""
+    try:
+        import coordination_stalls as stalls
+        import datetime as dt
+        return stalls.report(stalls.rows(text, ROOT / "todo", dt.datetime.now(dt.timezone.utc)))
+    except Exception as err:                               # could not read is an answer, said as one
+        return [f"**Stalled:** the stall list could not be read ({err}); nothing is confirmed idle or worked."]
+
+
+def page_body(text, repository, base=None, found=None, reader=None, stalls=None):
+    """The page's content, with no clock in it, so the same handover file always builds the same body.
+    `stalls` is the stall list's lines, computed by the caller (it reads the clock); None leaves it off."""
     plain, inline = globals()["inline"], (lambda t: plain(t, base))
     since = last_wrote(text)
     waits, unasked, closed = [], [], []
@@ -513,6 +524,8 @@ def page_body(text, repository, base=None, found=None, reader=None):
             f"<p class=q>This repository only. You last wrote: {html.escape(since or 'not recorded')}.</p>"
             + block("Waiting on your answer", waits, "Nothing waits on your answer.")
             + approve + wanted
+            + (block("Stalled", [inline(s[2:] if s.startswith("- ") else s) for s in stalls], "")
+               if stalls else "")
             + (block("News since you last wrote", news, "Nothing reported since.") if news is not None else "")
             + folded("Open, with no answer asked of you", unasked)
             + block("Calls made while you were away", away, "None since you last wrote.")
@@ -547,9 +560,9 @@ SCRIPT = ("<script>document.addEventListener('click',function(e){var b=e.target;
           "window.open(u,'_blank')})}});</script>")
 
 
-def build_page(text, repository, as_of, base=None, found=None, reader=None):
+def build_page(text, repository, as_of, base=None, found=None, reader=None, stalls=None):
     """(the whole page, its build code). The code is taken from the body alone, never from the clock."""
-    body = page_body(text, repository, base, found, reader)
+    body = page_body(text, repository, base, found, reader, stalls)
     try:
         import typography
         body = typography.smarten_html(body)
@@ -1041,6 +1054,8 @@ def main(argv=None):
         if found is None:
             print(f"coordination_status: no section {args.section} in {args.file}", file=sys.stderr)
             return 2
+        if args.brief:                                     # the stall list comes first (practice: coordinator-setup)
+            print("\n".join(stall_lines(text)) + "\n")
         print(found)
         return 0
     if args.reply:
@@ -1120,7 +1135,7 @@ def main(argv=None):
                       file=sys.stderr)
                 return 2
         page, code = build_page(text, ROOT.name, f"{precedent_time.stamp(ROOT)} ({getattr(zone, 'key', zone)})",
-                                base, found, args.reader)
+                                base, found, args.reader, stall_lines(text))
         out = pathlib.Path(args.page)
         before = PAGE_CODE.search(out.read_text(encoding="utf-8")) if out.exists() else None
         out.write_text(page, encoding="utf-8")
