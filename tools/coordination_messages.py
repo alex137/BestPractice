@@ -47,6 +47,16 @@ sums what that day's messages say they spent, and says how many said "unknown" o
 unread parts is given as at least that much, never as the day's spend (practice:
 check-says-what-it-could-not-read).
 
+    python3 tools/coordination_messages.py --seat-hook      # a PreToolUse hook (practice: coordinator-setup)
+
+refuses a prompt that seats a session (create_session, create_trigger, update_trigger) or a send_message that
+gives one a task, when it tells the receiver to report by direct message to the sender ("report to this
+thread", "by send_message", "reply to me") and the repository's COORDINATION.md says in section 4 that reports
+are kept as messages. The receiver obeys the prompt it was given, so a prompt from an older hand-written
+pattern undoes the declared channel one session at a time. A prompt that names `coordination_messages.py write`
+passes (its one-line send of an id is the declared nudge), as does a stop, a ruling with no task in it, and
+anything in a repository that has not declared the channel. Fails open on anything it cannot read.
+
     python3 tools/coordination_messages.py --self-test      # against a scratch remote, never the real one
 """
 import argparse
@@ -267,6 +277,90 @@ def digest(found, reader=None, since=None):
     return out
 
 
+# The guard on the channel a seated session is told to report by (--seat-hook). Read for intent: each pattern
+# is an instruction to send the report straight to the sender, and a negation just before it ("never by
+# send_message") or a prompt that also names the message tool is not one.
+DECLARED = re.compile(r"^\|\s*Reports[^|\n]*\bkept\s*\|\s*as messages\b", re.I | re.M)
+DIRECT = [re.compile(p, re.I) for p in (
+    r"\b(?:by|via|with|using|through|over)\s+`?send_message\b",
+    r"\bsend_message\s+(?:me|back|to\s+(?:me|this|my|the\s+(?:thread|session|conversation)))\b",
+    r"\b(?:report|reply|respond|write|answer|message)\s+(?:back\s+)?(?:only\s+|directly\s+)?to\s+"
+    r"(?:this|my|the\s+(?:calling|sending|parent))\s+(?:thread|session|conversation|chat)\b",
+    r"\b(?:reply|respond|report)\s+back\s+to\s+me\b",
+    r"\breply\s+to\s+me\b",
+    r"\bmessage\s+me\b",
+    r"\bsend\s+me\s+(?:your|the|a)\s+(?:report|results?|findings|summary|update)\b",
+    r"\breport\s+(?:back\s+)?(?:only\s+)?to\s+(?:https://claude\.ai/code/)?session_[A-Za-z0-9]{6,}",
+)]
+NEGATED = re.compile(r"\b(?:not|never|no longer|don't|do not|instead of|rather than)\b[^.\n]{0,40}$", re.I)
+USES_MESSAGES = re.compile(r"coordination_messages\.py`?\s+write\b")
+TASKS = re.compile(r"\b(?:your\s+(?:new\s+|next\s+)?(?:task|job|work)\b|task\s*:|new\s+task|re-?task|"
+                   r"take\s+over|you\s+are\s+(?:now\s+)?the\b|start\s+(?:on|work)\b|next\s+unit\b)", re.I)
+STOP = re.compile(r"^\W*(?:stop|halt|pause|cancel|land your state and stop)\b", re.I)
+SEATING = ("create_session", "create_trigger", "update_trigger")
+
+
+def declared(handover_text):
+    """True when the handover file's section 4 says reports are kept as messages."""
+    return bool(DECLARED.search(handover_text or ""))
+
+
+def direct_report(text):
+    """-> the words that tell the receiver to report by direct message to the sender, or None."""
+    flat = re.sub(r"\s+", " ", text or "")
+    if USES_MESSAGES.search(flat):
+        return None
+    for pattern in DIRECT:
+        for m in pattern.finditer(flat):
+            if not NEGATED.search(flat[max(0, m.start() - 60):m.start()]):
+                return m.group(0)
+    return None
+
+
+def seat_refusal(tool, text, handover_text):
+    """-> why this call is refused, or None. `tool` is the tool's name, any server prefix."""
+    kind = tool.rsplit("__", 1)[-1]
+    if kind not in SEATING + ("send_message",) or not declared(handover_text):
+        return None
+    if kind == "send_message":
+        body = [l for l in (text or "").splitlines() if l.strip() and not l.startswith("Sent automatically by")]
+        if not body or STOP.match(body[0]) or not TASKS.search(text):
+            return None                                     # a stop or a ruling sent down is not a seat
+    words = direct_report(text)
+    if not words:
+        return None
+    return (f'coordinator-setup: this tells the session to report by direct message ("{words}"), but '
+            "COORDINATION.md section 4 says reports, questions and answers are kept as messages here, and each "
+            "direct report wakes the sender and reaches the person as a relay. Tell it instead to write each "
+            "report as a message for you:\n  python3 tools/coordination_messages.py write --from <its name> "
+            "--role worker --for <your name> --task <the task> --status <landed|blocked|finding|question> "
+            "--spent <amount> --slowed-by <one line> --body-file <file>\nand to send you one line with the "
+            "message's id only for what section 4 lists (something reserved for the person, a refusal, a run "
+            "ready to start, a machine past its limit, the landing branch moving). Read what it wrote with "
+            "`coordination_messages.py new --for <your name> --since <moment>` on a timer while it runs. A stop "
+            "or a ruling with no task in it is not refused.")
+
+
+def seat_hook():
+    """The PreToolUse hook: exit 2 with the reason on a refused call, 0 on everything else."""
+    import json
+    import os
+    try:
+        payload = json.load(sys.stdin)
+        tool = str(payload.get("tool_name") or "")
+        given = payload.get("tool_input") or {}
+        text = str(given.get("prompt") or given.get("message") or "")
+        root = pathlib.Path(os.environ.get("CLAUDE_PROJECT_DIR") or ROOT)
+        handover = (root / "COORDINATION.md").read_text(encoding="utf-8")
+    except (ValueError, OSError, AttributeError):
+        return 0
+    why = seat_refusal(tool, text, handover)
+    if why:
+        print(why, file=sys.stderr)
+        return 2
+    return 0
+
+
 def self_test():
     def git(*args, cwd=None):
         return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True).stdout
@@ -361,6 +455,31 @@ def self_test():
         whole = digest(messages(st), "ana")
         assert any('answer with "Yes, run it"' in l for l in whole)
     assert parse("no header")[0] == {} and amount("$1,5") == 1.5 and amount("unknown") is None
+    row = "| Reports, questions and answers are kept | as messages, one file each on the branch |\n"
+    relayed = "| Reports, questions and answers are kept | relayed by the coordinator |\n"
+    header = "Sent automatically by the session \"t\" (session_01AbCdEfGh). Nobody typed this.\n"
+    refused = [
+        ("mcp__S__create_session", header + "Rent the machine. Report to this thread only, by send_message."),
+        ("mcp__any__create_session", header + "When it is done, reply to me with the figure."),
+        ("mcp__S__create_trigger", header + "Rebuild the page and send_message me the link."),
+        ("mcp__S__send_message", header + "Your new task: count gap 3. Report back to me when done."),
+        ("mcp__S__create_session", header + "You take the seat. Report to session_01AbCdEfGh when landed."),
+    ]
+    for tool, text in refused:
+        assert seat_refusal(tool, text, row), (tool, text)
+        assert seat_refusal(tool, text, relayed) is None, ("no declared channel, nothing refused", text)
+    assert "coordination_messages.py write" in seat_refusal(*refused[0], row)
+    passed = [
+        ("mcp__S__create_session", header + "Write each report with coordination_messages.py write --for thread, "
+                                            "and send_message me its id only if blocked."),
+        ("mcp__S__create_session", header + "Never report to this thread by send_message: write a message."),
+        ("mcp__S__send_message", header + "Stop. Land your state and reply to me when stopped."),
+        ("mcp__S__send_message", header + "Ruling: gap 3 goes first. Reply to me if that conflicts."),
+        ("mcp__S__send_later", header + "Report to this thread by send_message."),
+        ("mcp__S__create_session", header + "Role: coordinator. You report to me and to nobody else."),
+    ]
+    for tool, text in passed:
+        assert seat_refusal(tool, text, row) is None, (tool, text)
     print("coordination_messages self-test: a message is one new file on its own branch, written without "
           "touching the checkout; a reader gets only what is theirs and later than a moment; a question is "
           "open until an answer names it; a day's spend is a sum that says what it could not read; a question "
@@ -368,13 +487,18 @@ def self_test():
           "worker's report over its length are each refused, every reason at once; the same message twice is "
           "one file; two checkouts writing at once both land; a worker's or reader's result without --predicted "
           "or --figure is refused; and the digest gives one line per new message from its header, the misses "
-          "named, and the day's spend")
+          "named, and the day's spend; and where section 4 declares messages, a seating prompt or a re-tasking "
+          "message that says to report by direct message is refused, while one naming the message tool, a "
+          "negated one, a stop, a ruling, a self-reminder, a bare \"report to me\" and any repository without "
+          "the declared row pass")
     return 0
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--seat-hook", action="store_true", help="run as a PreToolUse hook on create_session, "
+                        "create_trigger, update_trigger and send_message")
     parser.add_argument("--branch", default=BRANCH)
     parser.add_argument("--remote", default="origin")
     sub = parser.add_subparsers(dest="command")
@@ -404,6 +528,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.self_test:
         return self_test()
+    if args.seat_hook:
+        return seat_hook()
     if not args.command:
         parser.error("say write, new, open, digest or spend, or --self-test")
     st = store(str(ROOT), args.remote, args.branch)

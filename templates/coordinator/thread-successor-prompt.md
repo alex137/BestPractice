@@ -68,6 +68,11 @@ was not told, because it has been quiet <minutes> minutes: start its
 successor from the handover file when work resumes, never wake it>. Send it
 one message a turn, complete in itself.
 
+A session you start yourself, a machine renter or your own successor, is
+told to write its reports as messages for you, with the line the card
+gives, never to report to you by direct message; while one runs, read what
+is new for you on a timer, not only when <the person> writes.
+
 Landings reach <the person> in batches, as the card says: one reply for
 each message of landings the coordinator sends, and at once whatever the
 card says is never held.
