@@ -15,7 +15,7 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-12-14"
-approved_by: "Alex, 2026-12-14, relayed by a session in a dependent repository and not heard in this one: asked \"Want me to send these five points to BestPractice as a proposed practice for every project that rents machines?\", he answered \"yes.\" That is a yes to proposing it. The wording here is this repository's, and landing it is his."
+approved_by: "Alex, 2026-12-14, relayed by a session in a dependent repository and not heard in this one: asked \"Want me to send these five points to BestPractice as a proposed practice for every project that rents machines?\", he answered \"yes.\" The wording here is this repository's. Asked later that day, at about 18:32 New York time, \"Do you want the two new rules moved up in BestPractice so every project gets them?\", he answered \"yes on your picks.\""
 strength:    assented
 ---
 ## Rule

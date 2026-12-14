@@ -4,7 +4,7 @@ title:       A report of a fix says whether it fixes the cause or this instance 
 tier:        resident
 severity:    default
 applies_to:  ["**"]
-applies_to_why: "Resident; its applies_to is not this file's business. Proposed resident 2026-12-14 because the on-demand rules it condenses did not reach the sessions that needed them."
+applies_to_why: "Resident; its applies_to is not this file's business. Made resident 2026-12-14 because the on-demand rules it condenses did not reach the sessions that needed them."
 occasion:    "reporting, reviewing or receiving a fix"
 gates:       ["review"]
 gates_why:   "A reviewer is one of the three it names: the one who returns a fix that does not say which."
@@ -16,7 +16,8 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-12-14"
-approved_by: "Proposed on a feature branch, 2026-12-14; not approved as worded. Alex, the same day, relayed by a session in a dependent repository and not heard in this one: \"we have ask why five times sort of rule.  Why didn't that get applied here?  Can we make that stronger?\" That asks for a stronger rule; this design, and making it resident, are this session's answer and are his to accept."
+approved_by: "Alex, 2026-12-14, both times relayed by a session in a dependent repository and not heard in this one. First: \"we have ask why five times sort of rule.  Why didn't that get applied here?  Can we make that stronger?\" Then, at about 18:32 New York time, asked \"Do you want the two new rules moved up in BestPractice so every project gets them?\" with yes said to mean the cause-or-instance rule always on: \"yes on your picks. Why are you asking me about BestPractice rules?\""
+strength:    assented
 ---
 ## Rule
 **A report that something was fixed ends with one of two phrases: "fixes
