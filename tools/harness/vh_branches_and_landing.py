@@ -5281,6 +5281,153 @@ print(json.dumps(out))
           f'pull request ({len(cases)} stated cases)', not bad,
           '; '.join(f'{n} ({d})' for n, d in bad))
 
+def check_land_takes_the_pull_request_route_off_staging():
+    """--land lands wherever this person's work lands: where that is not
+    straight onto staging, it opens and merges the pull request into the
+    landing branch itself and reads the result back from origin.
+
+    Alex, 2026-12-06 (strength: decided, "yes on both"). Until then --land
+    said "land there as usual" and stopped in any repository that does not
+    land straight on staging. An Update Vendors run in a repository landing
+    on main met that with its output piped through another command and took
+    the refusal for a landing.
+
+    The fixture: a bare origin with main only, no landing setting, and a
+    stub GitHub API on localhost that merges by moving main on the origin.
+
+    Negative controls: with the automatic pull request off nothing moves
+    and the exit is 1; a branch with unpushed work is refused with 2; an
+    API that will not merge leaves main where it was."""
+    import tempfile
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix='precedent-land-pr-'))
+    cases = []
+    try:
+        script = tmp / 'run.py'
+        script.write_text(f"""
+import http.server, json, os, pathlib, subprocess, sys, threading
+sys.path.insert(0, {str(ROOT / 'tools')!r})
+td = pathlib.Path({str(tmp)!r})
+(td / 'gitconfig').write_text('')
+os.environ.update(GIT_AUTHOR_NAME='T', GIT_AUTHOR_EMAIL='t@example.com',
+                  GIT_COMMITTER_NAME='T', GIT_COMMITTER_EMAIL='t@example.com',
+                  PRECEDENT_USER_CONFIG=str(td / 'no-config.json'),
+                  GIT_CONFIG_GLOBAL=str(td / 'gitconfig'))
+import precedent_branches as pb
+origin, work = td / 'o.git', td / 'w'
+g = lambda *a: subprocess.run(['git', '-C', str(work), *a], capture_output=True, text=True)
+subprocess.run(['git', 'init', '-q', '--bare', '-b', 'main', str(origin)])
+subprocess.run(['git', 'clone', '-q', str(origin), str(work)], capture_output=True)
+g('checkout', '-q', '-B', 'main')
+(work / 'precedent.json').write_text('{{}}\\n')
+g('add', '-A'); g('commit', '-qm', 'base'); g('push', '-q', 'origin', 'main')
+out = {{'landing': pb.landing_branch(work)[0]}}
+
+def pr_branch(name, push=True):
+    g('checkout', '-q', '-B', name, 'origin/main')
+    (work / (name + '.md')).write_text(name + '\\n'); g('add', '-A'); g('commit', '-qm', name)
+    if push:
+        g('push', '-q', '-f', 'origin', name)
+    return name
+
+def pr_land(name):
+    said = []
+    rc = pb.land(work, name, said.append)
+    return rc, '\\n'.join(said)
+
+def pr_main_tip():
+    return subprocess.run(['git', '-C', str(origin), 'rev-parse', 'main'],
+                          capture_output=True, text=True).stdout.strip()
+
+merges = {{'ok': True}}
+class PrApi(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+    def reply(self, code, body):
+        data = json.dumps(body).encode()
+        self.send_response(code); self.send_header('Content-Length', str(len(data)))
+        self.end_headers(); self.wfile.write(data)
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get('Content-Length') or 0))
+        self.reply(201, {{'number': 9}})
+    def do_PUT(self):
+        body = json.loads(self.rfile.read(int(self.headers.get('Content-Length') or 0)))
+        if not merges['ok']:
+            return self.reply(405, {{'message': 'not mergeable'}})
+        r = subprocess.run(['git', '-C', str(origin), 'update-ref', 'refs/heads/main',
+                            body['sha']], capture_output=True)
+        self.reply(200, {{'merged': r.returncode == 0, 'sha': body['sha']}})
+srv = http.server.HTTPServer(('127.0.0.1', 0), PrApi)
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+pb._github_repo = lambda root: ('o', 'r')
+os.environ.update(GITHUB_TOKEN='fixture-token',
+                  PRECEDENT_GITHUB_API=f'http://127.0.0.1:{{srv.server_port}}')
+start = pr_main_tip()
+os.environ['PRECEDENT_LAND_AUTO_PR'] = '0'
+rc, said = pr_land(pr_branch('b1'))
+out['off'] = dict(rc=rc, moved=pr_main_tip() != start, said=said[-500:])
+os.environ['PRECEDENT_LAND_AUTO_PR'] = '1'
+merges['ok'] = False
+rc, said = pr_land('b1')
+out['refused'] = dict(rc=rc, moved=pr_main_tip() != start, said=said[-500:])
+merges['ok'] = True
+rc, said = pr_land('b1')
+one = pr_main_tip()
+out['landed'] = dict(rc=rc, moved=one != start, said=said[-500:])
+rc, said = pr_land('b1')
+out['again'] = dict(rc=rc, moved=pr_main_tip() != one, said=said[-300:])
+rc, said = pr_land(pr_branch('b2', push=False))
+out['unpushed'] = dict(rc=rc, moved=pr_main_tip() != one, said=said[-300:])
+rc, said = pr_land('main')
+out['trunk'] = dict(rc=rc, said=said[-300:])
+srv.shutdown()
+print(json.dumps(out))
+""", encoding='utf-8')
+        p = subprocess.run([sys.executable, str(script)], capture_output=True,
+                           text=True, cwd=str(tmp), timeout=300)
+        try:
+            out = json.loads(p.stdout.strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            out = {}
+        why = (p.stdout + p.stderr)[-2500:]
+        get = lambda k: out.get(k) or {}
+        landed, again, off = get('landed'), get('again'), get('off')
+        refused, unpushed, trunk = get('refused'), get('unpushed'), get('trunk')
+        cases.append(('the fixture lands on main', out.get('landing') == 'main',
+                      str(out.get('landing')) if out else why))
+        cases.append(('THE DISCRIMINATING CASE: --land opens and merges the pull '
+                      'request into main, and the result line names main',
+                      landed.get('rc') == 0 and landed.get('moved')
+                      and '#9' in (landed.get('said') or '')
+                      and 'LAND RESULT: main <- b1: LANDED' in (landed.get('said') or ''),
+                      str(landed) if landed else why))
+        cases.append(('...and a second run says there is nothing to land',
+                      again.get('rc') == 0 and not again.get('moved')
+                      and 'NOTHING TO LAND' in (again.get('said') or ''),
+                      str(again) if again else why))
+        cases.append(('NEGATIVE CONTROL: with the automatic pull request off, main '
+                      'does not move, the steps are printed and the exit is 1',
+                      off.get('rc') == 1 and not off.get('moved')
+                      and 'By hand' in (off.get('said') or '')
+                      and 'LAND REFUSED' in (off.get('said') or ''),
+                      str(off) if off else why))
+        cases.append(('NEGATIVE CONTROL: a pull request GitHub will not merge '
+                      'leaves main where it was, exit 1',
+                      refused.get('rc') == 1 and not refused.get('moved')
+                      and 'LAND REFUSED' in (refused.get('said') or ''),
+                      str(refused) if refused else why))
+        cases.append(('NEGATIVE CONTROL: a branch that is not pushed is refused '
+                      'with 2', unpushed.get('rc') == 2 and not unpushed.get('moved')
+                      and 'not pushed' in (unpushed.get('said') or ''),
+                      str(unpushed) if unpushed else why))
+        cases.append(('...and so is the landing branch itself',
+                      trunk.get('rc') == 2, str(trunk) if trunk else why))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    bad = [(n, d) for n, ok, d in cases if not ok]
+    check(f'--land takes the pull request route where work does not land '
+          f'straight on staging ({len(cases)} stated cases)', not bad,
+          '; '.join(f'{n} ({d})' for n, d in bad))
+
 def check_branch_name_counts_local_branches():
     """A branch name a local branch already has is taken, as one origin has
     is.
