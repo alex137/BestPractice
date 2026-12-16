@@ -119,6 +119,9 @@ CLI:
   precedent_branches.py --land [BRANCH]     for a person who lands on staging: BRANCH
                                             (default HEAD) onto staging, composed
                                             with main's direct work, quick checks
+                                            Anywhere else: the pushed BRANCH into
+                                            the landing branch, by a pull request
+                                            this opens and merges
   precedent_branches.py --land-confirm COMMIT
                                             after a landing's pull request merged
                                             by hand: did staging take COMMIT, the
@@ -3850,18 +3853,92 @@ def landed_branch_line(root, label, staging, landed):
 
 
 def land(root, work=None, say=print, fixing=None):
-    """Land `work` (a branch or commit; HEAD when None) on staging for a
-    person who lands there, and end with one LAND RESULT line.
+    """Land `work` (a branch or commit; HEAD when None) where this person's
+    work lands, and end with one LAND RESULT line: straight on staging for a
+    person who lands there, by a pull request it opens and merges anywhere
+    else (_land_by_pull_request).
     -> 0 landed or nothing to land; 1 refused (a conflict, a failing quick
-    check, staging moved); 2 not this person's route, or no such work."""
+    check, staging moved, a pull request that did not merge); 2 no such
+    work, or work that is not pushed."""
     staging = staging_branch(root)
     label = work or (_git(root, 'symbolic-ref', '--short', '-q', 'HEAD') or 'HEAD')
     verdict = ['LAND REFUSED: see the lines above']
+    # The result line names where the work was to land, which is staging
+    # only for a person who lands there.
+    target = staging
+    try:
+        if not unknown_landing(root) and not lands_on_staging(root)[0]:
+            target = landing_branch(root)[0]
+    except Exception:                                        # noqa: BLE001
+        pass
     try:
         rc, verdict[0] = _land(root, work, label, staging, say, fixing)
         return rc
     finally:
-        say(f'{LAND_RESULT}: {staging} <- {label}: {verdict[0]}')
+        say(f'{LAND_RESULT}: {target} <- {label}: {verdict[0]}')
+
+
+# --land LANDS WHEREVER THIS PERSON'S WORK LANDS (Alex, 2026-12-06, strength:
+# decided: "Why not have bestpractice have something that copes with
+# whatever is the gap", then "yes on both" to making the command work in
+# every repository). Until then --land served one route only: a person who
+# lands straight on staging with promote_only on. Anywhere else it said
+# "land there as usual" and stopped, so an instruction written as "run
+# --land" was right in some repositories and a dead end in the rest. On
+# 2026-12-06 an Update Vendors run in a repository that lands on main met
+# that refusal with its output piped through another command, read the
+# pipe's exit status, and took the refusal for a landing. Now the ordinary
+# route is taken here: the pushed branch goes into the landing branch by a
+# pull request this opens and merges, and the result is read back from
+# origin (practice: verify-postcondition). The quick checks are the ones
+# the push already ran. With no token it prints the two steps and exits 1.
+def _land_by_pull_request(root, work, label, landing, why, say):
+    name = work or _git(root, 'symbolic-ref', '--short', '-q', 'HEAD') or ''
+    if name.startswith('origin/'):
+        name = name[len('origin/'):]
+    if not name or name in (landing, MAIN, staging_branch(root)):
+        say(f'Name the branch to land on {landing}: '
+            f'--land BRANCH. {name or "A detached HEAD"} is not one.')
+        return 2, f'LAND REFUSED: {name or "HEAD"} is not a branch to land'
+    _run(root, 'fetch', '-q', 'origin', name)
+    tip = _remote_tip(root, name)
+    if not tip:
+        say(f'{name} is not on origin. Push it, then run this again.')
+        return 2, f'LAND REFUSED: {name} is not pushed'
+    local = _git(root, 'rev-parse', '--verify', '--quiet',
+                 f'refs/heads/{name}^{{commit}}')
+    if local and local != tip:
+        say(f'{name} here ({local[:12]}) is not what origin has ({tip[:12]}). '
+            f'Push it, then run this again.')
+        return 2, f'LAND REFUSED: {name} has work that is not pushed'
+    _run(root, 'fetch', '-q', 'origin', landing)
+    ltip = _remote_tip(root, landing)
+    if not ltip:
+        say(f'origin has no {landing} branch, so there is nowhere to land.')
+        return 1, f'LAND REFUSED: origin has no {landing}'
+    if _run(root, 'merge-base', '--is-ancestor', tip, ltip).returncode == 0:
+        say(f'nothing to land: {landing} already has {label} ({tip[:12]}).')
+        return 0, f'NOTHING TO LAND: {landing} already has {label} ({tip})'
+    say(f'Your work lands on {landing} ({why}), by pull request.')
+    number = auto_pull_request(
+        root, name, landing, tip, [], say,
+        body=(f'Opened and merged by `precedent_branches.py --land`: '
+              f'{landing} is where this work lands, and the push checks '
+              f'passed on {tip[:12]}, the commit this merges.'))
+    if not number:
+        say(f'NOT LANDED, and {landing} did not move. By hand: open a pull '
+            f'request from {name} into {landing}, merge it, then run this '
+            f'again to confirm.')
+        return 1, (f'LAND REFUSED: the pull request into {landing} was not '
+                   f'opened and merged here')
+    _run(root, 'fetch', '-q', 'origin', landing)
+    now = _remote_tip(root, landing)
+    if not now or _run(root, 'merge-base', '--is-ancestor', tip,
+                       now).returncode != 0:
+        say(f'NOT LANDED: pull request #{number} reported merged, and '
+            f'{landing} on origin does not contain {tip[:12]}.')
+        return 1, f'LAND REFUSED: {landing} does not contain {tip}'
+    return 0, f'LANDED at {now} by pull request #{number}'
 
 
 def _land(root, work, label, staging, say, fixing=None):
@@ -3872,10 +3949,7 @@ def _land(root, work, label, staging, say, fixing=None):
     on, why = lands_on_staging(root)
     if not on:
         landing, lwhy = landing_branch(root)
-        say(f'--land is the route for a person who lands work straight on '
-            f'{staging} with {PROMOTE_ONLY_SETTING} on. Yours is {landing} '
-            f'({lwhy}): land there as usual.')
-        return 2, f'LAND REFUSED: your landing branch is {landing}'
+        return _land_by_pull_request(root, work, label, landing, lwhy, say)
     refusal, notes, reach_since = reach_gate(root, fixing)
     for note in notes:
         say(note)
@@ -4393,7 +4467,7 @@ def _github_call(method, url, token, body=None):
         return None, {'message': f'{type(e).__name__}: {e}'}
 
 
-def auto_pull_request(root, branch, base, head, paths, say):
+def auto_pull_request(root, branch, base, head, paths, say, body=None):
     """-> the pull request's number once GitHub has merged it at `head`, or
     None (said why) so the caller prints the steps by hand."""
     if os.environ.get(AUTO_PR_ENV, '1') == '0':
@@ -4409,7 +4483,7 @@ def auto_pull_request(root, branch, base, head, paths, say):
     pulls = f'{api}/repos/{owner}/{name}/pulls'
     code, body = _github_call('POST', pulls, token, {
         'title': f'Land {branch} on {base}', 'head': branch, 'base': base,
-        'body': (f'Opened and merged by `precedent_branches.py --land`: it '
+        'body': body or (f'Opened and merged by `precedent_branches.py --land`: it '
                  f'changes {", ".join(paths)}, code other work is judged by, so '
                  f'it lands by pull request. The quick checks passed on '
                  f'{head[:12]}, the commit this merges.')})
@@ -4428,7 +4502,8 @@ def auto_pull_request(root, branch, base, head, paths, say):
     if code != 200 or not (merged or {}).get('merged'):
         say(f'(Opened pull request #{number}, and could not merge it: GitHub '
             f'answered {code}: {str((merged or {}).get("message", ""))[:160]}. '
-            f'Merge it at {head[:12]}, then --land-confirm {head[:12]}.)')
+            f'Merge it at {head[:12]}'
+            + ('' if body else f', then --land-confirm {head[:12]}') + '.)')
         return None
     say(f'Opened pull request #{number} into {base} and merged it at '
         f'{head[:12]} ({str(merged.get("sha", ""))[:12]}).')
