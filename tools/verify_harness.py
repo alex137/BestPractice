@@ -4990,6 +4990,7 @@ def main():
     check_land_sent_to_a_pull_request_carries_mains_work()
     check_land_skips_a_push_the_pull_request_guard_would_refuse()
     check_land_holds_while_its_reached_tests_are_red()
+    check_land_takes_the_pull_request_route_off_staging()
     check_reach_run_is_handed_to_a_claude_code_session()
     check_one_fix_mends_two_red_landings_in_a_row()
     check_land_confirm_says_whether_what_landed_was_checked()
