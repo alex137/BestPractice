@@ -44,7 +44,8 @@ addition to this one, not a new practice.
 
 **What it does not change.** [findings-return-through-repo](findings-return-through-repo.md)
 still covers a finding meant for another session; this covers the work a
-session was asked for. "Was asked to make" is deliberate: a conversation
+session was asked for. [conclusion-reaches-the-deliverable](conclusion-reaches-the-deliverable.md)
+covers a conclusion that belongs in a document someone decides from. "Was asked to make" is deliberate: a conversation
 that has not authorized work yet writes nothing, and this clause does not
 make it. The archive line's container check in [the-boildown](the-boildown.md)
 still decides whether a session may be archived, and it

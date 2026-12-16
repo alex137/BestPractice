@@ -9,7 +9,7 @@ Run from a clone of Precedent (this repository), pointed at the project:
       [--about "one sentence, used only if the project has no README yet"] \\
       [--base-branch main] [--visibility private|public] \\
       [--output-paths docs,site] [--content-paths notes/,TODO.md] \\
-      [--admin github-handle] [--team NAME=PATH ...] [--no-terminal] [--force]
+      [--admin github-handle] [--team NAME=PATH ...] [--codex] [--no-terminal] [--force]
       [--copy-in NAME=yes|no ... --answered-by 'Name, YYYY-MM-DD: "..."']
 
 --copy-in records the person's answer to "copy this set into this
@@ -987,7 +987,7 @@ def _copy_in(dest, answers, answered_by):
 
 def install(dest, project, about=None, base_branch=None, visibility=None,
             output_paths=None, admin=None, teams=(), force=False, quiet=False,
-            content_paths=None, no_terminal=False, copy_in=None, answered_by=''):
+            content_paths=None, no_terminal=False, copy_in=None, answered_by='', codex=False):
     dest = pathlib.Path(dest).resolve()
     say = (lambda *a: None) if quiet else print
     rc, top, _ = _git(dest, 'rev-parse', '--show-toplevel')
@@ -1000,6 +1000,17 @@ def install(dest, project, about=None, base_branch=None, visibility=None,
                              f'engine is already vendored here. This is an '
                              f'UPDATE, not an install: INSTALL.md §2. Pass '
                              f'--force to reinstall over it anyway.')
+    codex_hooks = dest / '.codex/hooks.json'
+    codex_template = TEMPLATES / 'harness/codex/hooks.json'
+    if codex and codex_hooks.exists() and codex_hooks.read_bytes() != codex_template.read_bytes():
+        raise InstallRefused('Existing .codex/hooks.json has custom settings. Merge the Codex template manually or omit --codex.')
+    agents = dest / 'AGENTS.md'
+    begin = '<!-- BEGIN GENERATED: precedent-loader -->'
+    end = '<!-- END GENERATED -->'
+    if agents.exists() and not force:
+        lines = agents.read_text().splitlines()
+        if begin in lines and (lines.count(begin) != 1 or end not in lines[lines.index(begin)+1:]):
+            raise InstallRefused('Repair the existing precedent-loader markers in AGENTS.md first.')
     # A shared set that is not on disk makes the sync refuse AFTER everything
     # else is written, and the engine it just seeded makes a re-run refuse
     # as "already installed" -- so check before writing anything.
@@ -1073,6 +1084,12 @@ def install(dest, project, about=None, base_branch=None, visibility=None,
         say(f'  {line}')
     written, skipped = _instantiate_root_files(dest, project, owner_repo, admin, branch, ci_enabled, force)
     say(f'  instantiated: {", ".join(written)}' + (f' (kept existing: {", ".join(skipped)})' if skipped else ''))
+    if 'AGENTS.md' in skipped and begin not in agents.read_text().splitlines():
+        with agents.open('a', encoding='utf-8') as instructions:
+            instructions.write(f'\n\n{begin}\n{end}\n')
+    if codex:
+        codex_hooks.parent.mkdir(exist_ok=True)
+        shutil.copyfile(codex_template, codex_hooks)
     lp_written, lp_skipped = _instantiate_local_practices(dest, force)
     say(f'  instantiated: {", ".join(lp_written)}' + (f' (kept existing: {", ".join(lp_skipped)})' if lp_skipped else ''))
     say(f'  {_readme(dest, project, about)}')
@@ -1136,7 +1153,7 @@ def install(dest, project, about=None, base_branch=None, visibility=None,
             'refuses the first write while it cannot reach one).')
     say('  still a conversation, not a step: does the team or the person have a '
         'practices repo to wire in? (INSTALL.md section 0 step 3)')
-    say(f'  {OTHER_ASSISTANTS_NOTE}')
+    say('  Codex adapter installed. Trust hooks in the client and verify dispatch.' if codex else f'  {OTHER_ASSISTANTS_NOTE}')
     return lint_ok
 
 
@@ -1149,12 +1166,15 @@ def main(argv=None):
     opts = {'--project-name': None, '--about': None, '--base-branch': None,
             '--visibility': None, '--output-paths': None, '--admin': None,
             '--content-paths': None}
+    codex = False
     teams, force, no_terminal, copy_in_args, answered_by = [], False, False, [], ''
     i = 1
     while i < len(argv):
         a = argv[i]
         if a == '--force':
             force = True
+        elif a == '--codex':
+            codex = True
         elif a == '--no-terminal':
             no_terminal = True
         elif a == '--team':
@@ -1199,7 +1219,7 @@ def main(argv=None):
                      output_paths=paths or None, admin=opts['--admin'],
                      teams=teams, force=force, content_paths=content or None,
                      no_terminal=no_terminal, copy_in=copy_in,
-                     answered_by=answered_by)
+                     answered_by=answered_by, codex=codex)
     except InstallRefused as e:
         print(f'precedent_install FAIL: {e}', file=sys.stderr)
         return 1

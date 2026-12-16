@@ -4490,6 +4490,8 @@ def main():
           *check_reply_check_keeps_practice_ideas_at_the_close())
     check('the reply check keeps quiet while a batch of background jobs runs',
           *check_reply_check_keeps_quiet_while_a_batch_runs())
+    check("a shipped tool's record branch is never this session's unlanded work",
+          *check_record_branch_is_never_unlanded_work())
     check('the reply rules at the start of a turn are a pointer after the first turn',
           *check_turn_start_rules_are_a_pointer_after_the_first_turn())
     check_turn_start_print_opens_with_what_every_reply_is_refused_without()
@@ -4988,6 +4990,7 @@ def main():
     check_land_sent_to_a_pull_request_carries_mains_work()
     check_land_skips_a_push_the_pull_request_guard_would_refuse()
     check_land_holds_while_its_reached_tests_are_red()
+    check_land_takes_the_pull_request_route_off_staging()
     check_reach_run_is_handed_to_a_claude_code_session()
     check_one_fix_mends_two_red_landings_in_a_row()
     check_land_confirm_says_whether_what_landed_was_checked()

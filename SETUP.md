@@ -120,7 +120,7 @@ nothing to choose here — this page installs §0, always.
        [--no-terminal]
    ```
 
-   Leave `--output-paths` out when they said "none yet", and
+   For a Codex project, add `--codex` to install its repository hook file alongside the Claude adapter. Leave `--output-paths` out when they said "none yet", and
    `--content-paths` when they said "none". Add `--no-terminal` when the
    assistant they named has no terminal (ChatGPT connected to GitHub, or
    anything else with no local shell): GitHub then checks every push to
@@ -173,8 +173,8 @@ nothing to choose here — this page installs §0, always.
    templates' near-empty skeletons and **stay that way** — filling them in
    is not part of an install (see "What an install does not do" below).
    **Now use their answer about which AI Assistant will work in the
-   repo.** The command sets the project up for Claude Code only. If they
-   named Codex, Gemini CLI or another assistant that runs in a terminal,
+   repo.** The default command installs the Claude adapter and `--codex` adds Codex. If they
+   named Gemini CLI or another assistant that runs in a terminal,
    add that assistant's setup too, from
    [templates/harness/README.md](templates/harness/README.md): it lists
    one page per assistant, and each page says which files to copy where.

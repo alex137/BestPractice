@@ -129,6 +129,42 @@ def resolve(root=ROOT, environ=None, transcript=None):
     return (line, str(FILE)) if line in ROLES else (FULL, f"{FILE} names no known role")
 
 
+def declared(transcript=None, environ=None):
+    """The role this session's OPENING PROMPT declared ("Role: <role>" on its first non-empty line), or
+    PRECEDENT_ROLE; '' when neither names a known role or the transcript cannot be read.
+
+    Unlike resolve(), a person typing into the session does not undo it. resolve() decides which practices
+    are LOADED, and a person-facing session gets all of them; this decides which reply SHAPE the reply check
+    holds a session to, and a conversation thread is the session a person types into by design
+    (practice: coordinator-setup, "A conversation thread's reply"; 2026-12-09)."""
+    import json
+    environ = os.environ if environ is None else environ
+    given = (environ.get("PRECEDENT_ROLE") or "").strip().lower()
+    if given in ROLES:
+        return given
+    transcript = transcript_for(environ) if transcript is None else transcript
+    try:
+        lines = pathlib.Path(transcript).read_text(encoding="utf-8").splitlines() if transcript else []
+    except (OSError, UnicodeDecodeError, TypeError):
+        return ""
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(row, dict) or row.get("type") != "user" or row.get("isMeta"):
+            continue
+        content = (row.get("message") or {}).get("content") if isinstance(row.get("message"), dict) else None
+        if isinstance(content, list):
+            if content and all(isinstance(b, dict) and b.get("type") == "tool_result" for b in content):
+                continue
+            content = "\n".join(b.get("text", "") for b in content if isinstance(b, dict))
+        first = next((l for l in str(content or "").splitlines() if l.strip()), "")
+        m = ROLE_LINE.match(first)
+        return m.group(1).lower() if m and m.group(1).lower() in ROLES else ""
+    return ""
+
+
 def record_from_prompt(root, payload):
     """The prompt hook. Writes .precedent/ROLE when this session has none yet and the prompt's first
     non-empty line is "Role: <known role>"; writes "full" once the transcript shows a person typed into
@@ -212,6 +248,13 @@ def self_test():
         assert record_from_prompt(tmp, hook) == "full"
         assert resolve(tmp, {"CLAUDE_CODE_SESSION_ID": "s1", "PRECEDENT_ROLE": "worker"})[0] == FULL
         assert typed_by_person(str(root / "missing.jsonl")) is None
+        conv = dict(sent, message={"content": "Role: conversation\nYou talk with the person."})
+        tr.write_text("\n".join(json.dumps(r) for r in (conv, tool, typed)), encoding="utf-8")
+        assert declared(str(tr), {}) == "conversation"                          # typing does not undo it
+        assert declared(str(tr), {"PRECEDENT_ROLE": "worker"}) == "worker"
+        tr.write_text("\n".join(json.dumps(r) for r in (typed, conv)), encoding="utf-8")
+        assert declared(str(tr), {}) == ""                                      # only the opening prompt
+        assert declared(str(root / "missing.jsonl"), {}) == ""
     assert applies(None, "worker") and applies([], "worker") and applies("null", "reader")
     assert applies(["conversation"], FULL) and applies(["conversation"], "boss")
     assert applies("[conversation, coordinator]", "coordinator")
@@ -221,7 +264,8 @@ def self_test():
     print("precedent_role self-test: no role, an unknown role, an empty file and another session's file each "
           "give the full set; the hook writes a first-line Role: once a session; a person's typed prompt "
           "restores the full set over PRECEDENT_ROLE and the file; a conversation thread gets every practice; "
-          "a practice with no roles applies to every role; unknown names are listed")
+          "a practice with no roles applies to every role; unknown names are listed; the opening prompt's "
+          "Role: line is still declared after a person types")
     return 0
 
 

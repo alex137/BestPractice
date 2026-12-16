@@ -26,6 +26,17 @@ lists what was written for that reader after that moment, oldest first, one line
 whole. A message is for a reader when its "for" names them or says "all". The moment is the time in the
 message's own header, which is in the repository's zone (tools/precedent_time.py).
 
+    python3 tools/coordination_messages.py digest --for coordinator --since "2026-01-02 21:40"
+
+is the coordinator's read at each scheduled wake: one line per message written for it since that moment,
+from the header and the body's first line (status, sender, task, held or missed against its prediction, the
+figure, spend, answering words), then the count of each status, any that missed their prediction, how many
+questions for the person are open, and the day's spend. No session reads the bodies unless a line calls for
+it. A worker or reader sends the coordinator a message only for status blocked (a refusal, a ceiling
+reached) or finding; everything else waits for the digest. A worker's or reader's result (landed, finding,
+blocked) carries --predicted (held, missed or none) and --figure (the one number, or "none"), and is refused
+without them.
+
     python3 tools/coordination_messages.py open --for alex
 
 lists the questions put to that reader that no answer names yet, each with the words that answer it.
@@ -35,6 +46,16 @@ lists the questions put to that reader that no answer names yet, each with the w
 sums what that day's messages say they spent, and says how many said "unknown" or nothing: a total with
 unread parts is given as at least that much, never as the day's spend (practice:
 check-says-what-it-could-not-read).
+
+    python3 tools/coordination_messages.py --seat-hook      # a PreToolUse hook (practice: coordinator-setup)
+
+refuses a prompt that seats a session (create_session, create_trigger, update_trigger) or a send_message that
+gives one a task, when it tells the receiver to report by direct message to the sender ("report to this
+thread", "by send_message", "reply to me") and the repository's COORDINATION.md says in section 4 that reports
+are kept as messages. The receiver obeys the prompt it was given, so a prompt from an older hand-written
+pattern undoes the declared channel one session at a time. A prompt that names `coordination_messages.py write`
+passes (its one-line send of an id is the declared nudge), as does a stop, a ruling with no task in it, and
+anything in a repository that has not declared the channel. Fails open on anything it cannot read.
 
     python3 tools/coordination_messages.py --self-test      # against a scratch remote, never the real one
 """
@@ -50,13 +71,19 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import branch_store                                         # noqa: E402  the one piece of side-branch plumbing
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BRANCH = "coordination-messages"
+# The branch this tool keeps its records on. Declared as RECORD_BRANCH so the engine reads it as a
+# record that never lands, never as unlanded work (precedent_data_branches.declared_record_branches).
+RECORD_BRANCH = "coordination-messages"
+BRANCH = RECORD_BRANCH
 DIRECTORY = "messages"
 STATUSES = ("landed", "blocked", "finding", "question", "answer", "note")
 ROLES = ("worker", "reader", "coordinator", "thread", "person")
 SHORT_ROLES = ("worker", "reader")                         # the roles whose reports are held to a length
 MOST_WORDS = 150
-FIELDS = ("at", "from", "role", "for", "task", "status", "answers", "answer_with", "spent", "slowed_by")
+FIELDS = ("at", "from", "role", "for", "task", "status", "answers", "answer_with", "predicted", "figure", "spent",
+          "slowed_by")
+PREDICTED = ("held", "missed", "none")
+RESULTS = ("landed", "finding", "blocked")                 # a worker's or reader's result: carries the two fields
 README = ("# Coordination messages\n\nOne file for each report, question and answer, written by "
           "`tools/coordination_messages.py` and never edited. Nothing here is landed anywhere: this branch is "
           "the record.\n")
@@ -108,6 +135,13 @@ def checked(fields, body, most_words=MOST_WORDS):
         wrong.append('a question needs --answer-with, the words that answer it')
     if fields.get("status") == "answer" and not fields.get("answers"):
         wrong.append("an answer needs --answers, the id of the question it answers")
+    if fields.get("role") in SHORT_ROLES and fields.get("status") in RESULTS:
+        if not str(fields.get("predicted") or "").strip():
+            wrong.append('no --predicted: whether the result held or missed the task\'s prediction, or "none"')
+        if not str(fields.get("figure") or "").strip():
+            wrong.append('no --figure: the one number the work produced, or "none"')
+    if fields.get("predicted") and fields["predicted"] not in PREDICTED:
+        wrong.append(f"--predicted is not one of {', '.join(PREDICTED)}")
     if fields.get("status") != "question" and fields.get("answer_with"):
         wrong.append("--answer-with belongs to a question")
     spent = str(fields.get("spent") or "")
@@ -210,12 +244,132 @@ def one_line(m):
     return f'- {m["at"]} {m["status"]} from {m["from"]} ({m["task"]}), id {m["id"]}: {first}{words}'
 
 
+def digest(found, reader=None, since=None):
+    """The coordinator's read at a wake: one line per message for `reader` since `since`, oldest first, from
+    the headers and each body's first line alone, then the count of each status, the questions still open
+    and the day's spend. A script, not a session, because the header is fixed: it prints the same digest
+    every time and costs nothing (todo-2026-12-07-coordinator-reads-worker-reports-as-a-digest-not-one-
+    message-each; Alex, 2026-12-07, relayed quoted by the thread that heard it: "build all three")."""
+    mine = [m for m in found if is_for(m, reader) and (not since or m.get("at", "") > since)]
+    out = [f"{len(mine)} message(s) for {reader or 'everyone'}"
+           + (f" since {since}" if since else "") + (", oldest first:" if mine else ".")]
+    for m in mine:
+        first = (m["body"].splitlines() or [""])[0]
+        first = first if len(first) <= 110 else first[:107] + "..."
+        bits = [f"predicted {m['predicted']}" if m.get("predicted") else "",
+                f"figure {m['figure']}" if m.get("figure") and m["figure"] != "none" else "",
+                f"spent {m.get('spent', 'unknown')}",
+                f'answer with "{m["answer_with"]}"' if m.get("answer_with") else ""]
+        out.append(f"- {m['at'][11:] or m['at']} {m['status'].upper()} {m['from']} ({m['task']}): {first} "
+                   f"[{'; '.join(b for b in bits if b)}] id {m['id']}")
+    if mine:
+        counts = {}
+        for m in mine:
+            counts[m["status"]] = counts.get(m["status"], 0) + 1
+        out.append("By status: " + ", ".join(f"{n} {k}" for k, n in sorted(counts.items())))
+        missed = [m["id"] for m in mine if m.get("predicted") == "missed"]
+        if missed:
+            out.append(f"Missed their prediction: {', '.join(missed)}; read these in full.")
+    asked = open_questions(found, None)
+    if asked:
+        out.append(f"{len(asked)} question(s) for the person still open; they are on the page, not yours to "
+                   "answer.")
+    day = (mine[-1]["at"] if mine else (found[-1]["at"] if found else ""))[:10]
+    if day:
+        out.append(spend_line(found, day))
+    return out
+
+
+# The guard on the channel a seated session is told to report by (--seat-hook). Read for intent: each pattern
+# is an instruction to send the report straight to the sender, and a negation just before it ("never by
+# send_message") or a prompt that also names the message tool is not one.
+DECLARED = re.compile(r"^\|\s*Reports[^|\n]*\bkept\s*\|\s*as messages\b", re.I | re.M)
+DIRECT = [re.compile(p, re.I) for p in (
+    r"\b(?:by|via|with|using|through|over)\s+`?send_message\b",
+    r"\bsend_message\s+(?:me|back|to\s+(?:me|this|my|the\s+(?:thread|session|conversation)))\b",
+    r"\b(?:report|reply|respond|write|answer|message)\s+(?:back\s+)?(?:only\s+|directly\s+)?to\s+"
+    r"(?:this|my|the\s+(?:calling|sending|parent))\s+(?:thread|session|conversation|chat)\b",
+    r"\b(?:reply|respond|report)\s+back\s+to\s+me\b",
+    r"\breply\s+to\s+me\b",
+    r"\bmessage\s+me\b",
+    r"\bsend\s+me\s+(?:your|the|a)\s+(?:report|results?|findings|summary|update)\b",
+    r"\breport\s+(?:back\s+)?(?:only\s+)?to\s+(?:https://claude\.ai/code/)?session_[A-Za-z0-9]{6,}",
+)]
+NEGATED = re.compile(r"\b(?:not|never|no longer|don't|do not|instead of|rather than)\b[^.\n]{0,40}$", re.I)
+USES_MESSAGES = re.compile(r"coordination_messages\.py`?\s+write\b")
+TASKS = re.compile(r"\b(?:your\s+(?:new\s+|next\s+)?(?:task|job|work)\b|task\s*:|new\s+task|re-?task|"
+                   r"take\s+over|you\s+are\s+(?:now\s+)?the\b|start\s+(?:on|work)\b|next\s+unit\b)", re.I)
+STOP = re.compile(r"^\W*(?:stop|halt|pause|cancel|land your state and stop)\b", re.I)
+SEATING = ("create_session", "create_trigger", "update_trigger")
+
+
+def declared(handover_text):
+    """True when the handover file's section 4 says reports are kept as messages."""
+    return bool(DECLARED.search(handover_text or ""))
+
+
+def direct_report(text):
+    """-> the words that tell the receiver to report by direct message to the sender, or None."""
+    flat = re.sub(r"\s+", " ", text or "")
+    if USES_MESSAGES.search(flat):
+        return None
+    for pattern in DIRECT:
+        for m in pattern.finditer(flat):
+            if not NEGATED.search(flat[max(0, m.start() - 60):m.start()]):
+                return m.group(0)
+    return None
+
+
+def seat_refusal(tool, text, handover_text):
+    """-> why this call is refused, or None. `tool` is the tool's name, any server prefix."""
+    kind = tool.rsplit("__", 1)[-1]
+    if kind not in SEATING + ("send_message",) or not declared(handover_text):
+        return None
+    if kind == "send_message":
+        body = [l for l in (text or "").splitlines() if l.strip() and not l.startswith("Sent automatically by")]
+        if not body or STOP.match(body[0]) or not TASKS.search(text):
+            return None                                     # a stop or a ruling sent down is not a seat
+    words = direct_report(text)
+    if not words:
+        return None
+    return (f'coordinator-setup: this tells the session to report by direct message ("{words}"), but '
+            "COORDINATION.md section 4 says reports, questions and answers are kept as messages here, and each "
+            "direct report wakes the sender and reaches the person as a relay. Tell it instead to write each "
+            "report as a message for you:\n  python3 tools/coordination_messages.py write --from <its name> "
+            "--role worker --for <your name> --task <the task> --status <landed|blocked|finding|question> "
+            "--spent <amount> --slowed-by <one line> --body-file <file>\nand to send you one line with the "
+            "message's id only for what section 4 lists (something reserved for the person, a refusal, a run "
+            "ready to start, a machine past its limit, the landing branch moving). Read what it wrote with "
+            "`coordination_messages.py new --for <your name> --since <moment>` on a timer while it runs. A stop "
+            "or a ruling with no task in it is not refused.")
+
+
+def seat_hook():
+    """The PreToolUse hook: exit 2 with the reason on a refused call, 0 on everything else."""
+    import json
+    import os
+    try:
+        payload = json.load(sys.stdin)
+        tool = str(payload.get("tool_name") or "")
+        given = payload.get("tool_input") or {}
+        text = str(given.get("prompt") or given.get("message") or "")
+        root = pathlib.Path(os.environ.get("CLAUDE_PROJECT_DIR") or ROOT)
+        handover = (root / "COORDINATION.md").read_text(encoding="utf-8")
+    except (ValueError, OSError, AttributeError):
+        return 0
+    why = seat_refusal(tool, text, handover)
+    if why:
+        print(why, file=sys.stderr)
+        return 2
+    return 0
+
+
 def self_test():
     def git(*args, cwd=None):
         return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True).stdout
     day = "-".join(("2026", "01", "02"))                   # assembled: a fixture's date, not a stamp
     base = {"from": "s-w1", "role": "worker", "for": "ana", "task": "count rows", "spent": "4.21",
-            "slowed_by": "nothing"}
+            "slowed_by": "nothing", "predicted": "held", "figure": "12"}
     with tempfile.TemporaryDirectory() as td:
         remote, clone = pathlib.Path(td) / "remote.git", pathlib.Path(td) / "clone"
         git("init", "--quiet", "--bare", str(remote))
@@ -281,19 +435,73 @@ def self_test():
         write(dict(base, at=f"{day} 13:00", status="note"), "From the first checkout.", st)
         write(dict(base, at=f"{day} 13:00", status="note", **{"from": "s-w2"}), "From the second.", theirs)
         assert stale != theirs.fetch() and len(messages(theirs)) == 7      # both are there; neither was lost
+        for bad, why in ((dict(base, at=f"{day} 14:00", status="landed", predicted=None), "no --predicted"),
+                         (dict(base, at=f"{day} 14:00", status="finding", figure=""), "no --figure"),
+                         (dict(base, at=f"{day} 14:00", status="landed", predicted="maybe"), "--predicted is not")):
+            try:
+                checked(bad, "Text.")
+            except Refused as err:
+                assert why in str(err), (why, str(err))
+            else:
+                raise AssertionError(f"accepted, and it should not have been: {why}")
+        checked(dict(base, at=f"{day} 14:00", status="note", predicted=None, figure=None), "A note needs neither.")
+        checked(dict(base, at=f"{day} 14:00", status="landed", role="coordinator", predicted=None, figure=None),
+                "A coordinator's landing needs neither.")
+        write(dict(base, at=f"{day} 14:10", status="finding", predicted="missed", figure="9", **{"for": "all"}),
+              "The count came out 9, not 12.\nDetail on the second line.", st)
+        told = digest(messages(st), "coordinator", f"{day} 12:30")
+        assert told[0].startswith("1 message(s) for coordinator since") and "FINDING s-w1" in told[1]
+        assert "predicted missed; figure 9" in told[1] and "Detail on the second line" not in told[1]
+        assert any(l.startswith("Missed their prediction") for l in told) and told[-1].startswith("**Spend today:**")
+        assert digest(messages(st), "coordinator", f"{day} 23:00")[0] == "0 message(s) for coordinator since " \
+            f"{day} 23:00."
+        whole = digest(messages(st), "ana")
+        assert any('answer with "Yes, run it"' in l for l in whole)
     assert parse("no header")[0] == {} and amount("$1,5") == 1.5 and amount("unknown") is None
+    row = "| Reports, questions and answers are kept | as messages, one file each on the branch |\n"
+    relayed = "| Reports, questions and answers are kept | relayed by the coordinator |\n"
+    header = "Sent automatically by the session \"t\" (session_01AbCdEfGh). Nobody typed this.\n"
+    refused = [
+        ("mcp__S__create_session", header + "Rent the machine. Report to this thread only, by send_message."),
+        ("mcp__any__create_session", header + "When it is done, reply to me with the figure."),
+        ("mcp__S__create_trigger", header + "Rebuild the page and send_message me the link."),
+        ("mcp__S__send_message", header + "Your new task: count gap 3. Report back to me when done."),
+        ("mcp__S__create_session", header + "You take the seat. Report to session_01AbCdEfGh when landed."),
+    ]
+    for tool, text in refused:
+        assert seat_refusal(tool, text, row), (tool, text)
+        assert seat_refusal(tool, text, relayed) is None, ("no declared channel, nothing refused", text)
+    assert "coordination_messages.py write" in seat_refusal(*refused[0], row)
+    passed = [
+        ("mcp__S__create_session", header + "Write each report with coordination_messages.py write --for thread, "
+                                            "and send_message me its id only if blocked."),
+        ("mcp__S__create_session", header + "Never report to this thread by send_message: write a message."),
+        ("mcp__S__send_message", header + "Stop. Land your state and reply to me when stopped."),
+        ("mcp__S__send_message", header + "Ruling: gap 3 goes first. Reply to me if that conflicts."),
+        ("mcp__S__send_later", header + "Report to this thread by send_message."),
+        ("mcp__S__create_session", header + "Role: coordinator. You report to me and to nobody else."),
+    ]
+    for tool, text in passed:
+        assert seat_refusal(tool, text, row) is None, (tool, text)
     print("coordination_messages self-test: a message is one new file on its own branch, written without "
           "touching the checkout; a reader gets only what is theirs and later than a moment; a question is "
           "open until an answer names it; a day's spend is a sum that says what it could not read; a question "
           "with no answering words, an answer to nothing, an unknown status, a bad time or amount and a "
           "worker's report over its length are each refused, every reason at once; the same message twice is "
-          "one file; and two checkouts writing at once both land")
+          "one file; two checkouts writing at once both land; a worker's or reader's result without --predicted "
+          "or --figure is refused; and the digest gives one line per new message from its header, the misses "
+          "named, and the day's spend; and where section 4 declares messages, a seating prompt or a re-tasking "
+          "message that says to report by direct message is refused, while one naming the message tool, a "
+          "negated one, a stop, a ruling, a self-reminder, a bare \"report to me\" and any repository without "
+          "the declared row pass")
     return 0
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--seat-hook", action="store_true", help="run as a PreToolUse hook on create_session, "
+                        "create_trigger, update_trigger and send_message")
     parser.add_argument("--branch", default=BRANCH)
     parser.add_argument("--remote", default="origin")
     sub = parser.add_subparsers(dest="command")
@@ -301,6 +509,9 @@ def main(argv=None):
     for flag in ("from", "role", "for", "task", "status", "spent", "slowed-by"):
         w.add_argument(f"--{flag}", required=True, dest=flag.replace("-", "_") + ("_" if flag in ("from", "for") else ""))
     w.add_argument("--answer-with")
+    w.add_argument("--predicted", choices=PREDICTED,
+                   help="a worker's or reader's result: held or missed against its task's prediction, or none")
+    w.add_argument("--figure", help='a worker\'s or reader\'s result: the one number it produced, or "none"')
     w.add_argument("--answers")
     w.add_argument("--at", help='the time, "YYYY-MM-DD HH:MM" in the repository\'s zone; now when not given')
     w.add_argument("--body-file", required=True, help='the body\'s file, or "-" for standard input')
@@ -311,13 +522,19 @@ def main(argv=None):
     n.add_argument("--full", action="store_true")
     o = sub.add_parser("open", help="the questions no answer names yet")
     o.add_argument("--for", dest="for_")
+    d = sub.add_parser("digest", help="one line per message since a moment, from the headers: the coordinator's "
+                                      "read at each wake")
+    d.add_argument("--for", dest="for_", default="coordinator")
+    d.add_argument("--since")
     s = sub.add_parser("spend", help="what a day's messages say they spent")
     s.add_argument("--day")
     args = parser.parse_args(argv)
     if args.self_test:
         return self_test()
+    if args.seat_hook:
+        return seat_hook()
     if not args.command:
-        parser.error("say write, new, open or spend, or --self-test")
+        parser.error("say write, new, open, digest or spend, or --self-test")
     st = store(str(ROOT), args.remote, args.branch)
     import precedent_time
     try:
@@ -326,14 +543,18 @@ def main(argv=None):
                 encoding="utf-8")
             fields = {"at": args.at or precedent_time.stamp(ROOT)[:16], "from": args.from_, "role": args.role,
                       "for": args.for_, "task": args.task, "status": args.status, "spent": args.spent,
-                      "slowed_by": args.slowed_by, "answer_with": args.answer_with, "answers": args.answers}
+                      "slowed_by": args.slowed_by, "answer_with": args.answer_with, "answers": args.answers,
+                      "predicted": args.predicted, "figure": args.figure}
             print(write(fields, body, st, args.most_words))
             return 0
         if args.command == "spend":
             print(spend_line(messages(st), args.day or precedent_time.stamp(ROOT)[:10]))
             return 0
-        if args.since and not MOMENT.match(args.since):
+        if getattr(args, "since", None) and not MOMENT.match(args.since):
             parser.error('--since is "YYYY-MM-DD HH:MM"')
+        if args.command == "digest":
+            print("\n".join(digest(messages(st), args.for_, args.since)))
+            return 0
         found = messages(st, since=getattr(args, "since", None))
         found = open_questions(found, args.for_) if args.command == "open" else [m for m in found
                                                                                if is_for(m, args.for_)]

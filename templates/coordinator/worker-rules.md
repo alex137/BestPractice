@@ -28,8 +28,13 @@ copied into place.
   **Where section 4 of COORDINATION.md says reports are kept as messages,
   the report is a message:** `python3 tools/coordination_messages.py write`
   with the status that fits (landed, blocked, finding or question), who it
-  is for, what you spent, and in one line what slowed you down; then send
-  the coordinator one line, the id it printed. A question for the person
+  is for, what you spent, in one line what slowed you down, and for a
+  result `--predicted` (held, missed or none, against your task's
+  prediction) and `--figure` (the one number, or none); the tool refuses a
+  result without them. **Send the coordinator the id only for status
+  blocked (a refusal, a ceiling reached) or finding;** a landed report or
+  a note waits for its next wake, when it reads every new message in one
+  digest. A question for the person
   is its own message of status "question", for them by name, with the
   words that answer it, and the fixed closing line below is not used.
   Where section 4 says otherwise, send the report itself, opening with the
@@ -53,6 +58,10 @@ copied into place.
 - **Your task has an hour ceiling and a spend ceiling.** You cannot see your
   own spend. The coordinator reads it and, if you are past the figure,
   interrupts with "commit what you have and report". Then do exactly that.
+  **Never stop at a ceiling by your own count** of tokens or cost: the
+  figure that counts is the account's for your session, which only the
+  coordinator reads. A worker that stopped by its own count was under half
+  its ceiling by the account's.
 - **A long run is one background command whose output goes to a file.** Read
   results through a short summary; do not print logs into your context. Wait
   for the run or its next saved unit in one long command, and look for
@@ -78,11 +87,19 @@ copied into place.
   could not read. Go by what you read, never by a figure in your task or
   your memory. **Before it starts, send the coordinator one message of its
   own:** the machine's type, its price an hour, how long it is to run and
-  what that comes to. A report after the run is not that message. **Try
-  one small piece of the run in a container first,** under a time limit,
-  and set the machine's limits and shutdown timer from that measured rate
-  with a margin, never from a sizing; the run writes each piece's result
-  to a file the moment it ends. Set the
+  what that comes to, saying whether its cases run one after another or
+  side by side, with the arithmetic from one case's time to the total.
+  The price follows the order the run will actually use. A report after
+  the run is not that message. **Try one small piece of the whole path in
+  a container first,** under a time limit: start, run, write the result
+  and read it back here the way the real run's results will be read. A
+  path never run end to end does not go on a machine; on 2026-12-06 one
+  ran 26 minutes and left nothing readable. Set the machine's limits and
+  shutdown timer from that measured rate with a margin, never from a
+  sizing; the run writes each piece's result to a file the moment it
+  ends. **The brief lists what the renting session installs in its own
+  container to reach the provider, and which tool it rents through**;
+  your own environment is not theirs. Set the
   automatic shutdown when the machine starts. When its
   work ends, shut it down, read the account's list of machines where
   section 4 says, and put what the list shows in your
@@ -102,7 +119,10 @@ copied into place.
 - **Before your last push:** `<the light check and the push check, by
   command>`. Before you ask for a reader, run the landing's full check on
   your branch merged with the landing branch; a reader's verdict says
-  whether that check ran on the merged result.
+  whether that check ran on the merged result. **Where the repository's
+  build steps each list what they write, every file a step of yours
+  writes is on that list, your own note included;** a file missing from
+  it refuses the landing, which cost two round trips on 2026-12-06.
 - **A reader is a worker whose one task is somebody else's finished
   branch.** You did not write it. Fetch it and read its tip, and name the
   commit you read in your verdict; a worker can add a commit after you
@@ -115,6 +135,13 @@ copied into place.
   a defect goes in your verdict and back to the worker. Take real time: a
   verdict sent inside a minute carries little weight, and the coordinator
   records how long you ran.
+- **A reader files a choice before it passes a note that names one.** Where
+  the branch's report, notes or commit messages say a choice is the
+  thread's, the coordinator's or the person's ("a choice for the thread
+  and then the person"), the verdict is not "land" until that choice is
+  an open item under `todo/` with `waiting_on:` naming its owner: file it
+  yourself on the record branch, or make it the finding. A decision left
+  in one sentence of a note has no owner and is never made.
 - **A reader of a sizing confirms the thing sized can be started:** the
   script that would run it exists on the branch and runs a dry case, and the
   verdict says so. A sizing whose script does not exist is "Verdict: do not

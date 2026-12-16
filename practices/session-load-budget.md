@@ -156,8 +156,8 @@ per-part budgets this rule describes
 
 **A person's individual set is never charged to a repository's ceiling.**
 It is held to a budget of its own, `individual_set_tokens` in the set, and
-to 10,000 tokens where the set declares none (Alex, 2026-12-06, strength:
-decided), because no repository can shorten a rule its person brought.
+to 10,000 tokens where the set declares none, because no repository can
+shorten a rule its person brought.
 
 ### Every repo in force, and a cap on one part
 
@@ -362,6 +362,13 @@ relayed the person's words to raise an occasion-index allowance; the
 session holding the branch tried the edit and its permission check refused
 it. Minutes later the person said the same in that session's own window,
 and the edit went through.
+
+**2026-12-06: an undeclared individual set gets a default of 10,000.** A
+dependent repository failed its session check over a personal set of about
+48 tokens, because the set's own budget applied only where the set declared
+one. Alex decided the same day that a set declaring none is held to 10,000
+and never charged to a repository's ceiling (strength: decided; commit
+12002d495).
 
 ## Install
 The registry is

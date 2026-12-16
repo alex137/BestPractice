@@ -3000,6 +3000,13 @@ def check_checks_read_what_their_rules_name():
     out = added({'findings-v2.md': 'x\n'}, ['findings-v2.md'])
     cases.append(('no-version-suffix: a version token alone is still '
                   'reported', 'findings-v2.md' in out, out))
+    archived = {'old-title.html': 'archived', 'report-v2.md': 'current',
+                'precedent.json': json.dumps({'report_predecessors': {'report-v2.md': 'old-title.html'}})}
+    out = added(archived, ['report-v2.md'])
+    cases.append(('a named existing predecessor permits a retitled report', out == '', out))
+    del archived['old-title.html']
+    out = added(archived, ['report-v2.md'])
+    cases.append(('a missing archive cannot justify the suffix', 'report-v2.md' in out, out))
     out = added({'notes/note-to-alex-2026-09-22.md': 'x\n',
                  'notes/note-to-alex-2026-10-07.md': 'x\n'},
                 ['notes/note-to-alex-2026-10-07.md'])
@@ -6055,7 +6062,7 @@ def check_quick_tier_is_closed():
     import precedent_push_check as ppc
     name = 'the quick tier is closed: nothing joins it without the person\'s words'
     closed = {'build_views', 'ci_workflows', 'commit_author', 'commit_dates',
-              'doc_lint', 'generated_files', 'leak_gate', 'leak_gate_commits',
+              'doc_lint', 'doc_sync', 'generated_files', 'leak_gate', 'leak_gate_commits',
               'light_check', 'practice_export_loop', 'practice_shape',
               'rename_links', 'scrub_gate', 'session_trailer', 'views_sync'}
     import ast, textwrap

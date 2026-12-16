@@ -10,12 +10,12 @@ other.** The rule behind it is the practice
 
 Replace every `<...>` and delete this paragraph. A coordinator keeps each
 section true as it works, and a successor is pointed at sections by number,
-so the twelve numbers and headings stay as they are. A new seat reads
+so the thirteen numbers and headings stay as they are. A new seat reads
 this file through `python3 tools/coordination_status.py --brief thread` or
 `--brief coordinator`, which lifts each section's parts by its heading, its
 bullets and its tables; a section kept to that shape is read whole by
 neither, and need not be. A repository may keep
-sections of its own after section 12, and subsections inside a fixed one;
+sections of its own after section 13, and subsections inside a fixed one;
 the checks pass over them.
 
 ## 1. Who Talks to Whom
@@ -115,9 +115,14 @@ open, never in a task.
 | A coordinator quiet longer than | 60 minutes is replaced, not woken | starter value, 2026-12-01, the harness keeping a session's context ready for about an hour as of that date; `<confirm or change>` |
 | Current state is at most | 120 words, in one paragraph | starter value, 2026-12-01; `<confirm or change>` |
 | The digest of calls is owed when the person has been away | 4 hours | starter value, 2026-12-01; `<confirm or change>` |
-| Reports, questions and answers are kept | as messages, one file each on the branch `coordination-messages` (`python3 tools/coordination_messages.py`); nothing is relayed. Sent to the conversation thread at once, as one line with the message's id: what waits on the person, a finding against the thing being built, a correction, a refusal, a run or machine started past the figure, a worker gone quiet | starter value; `<confirm or change>` |
+| Reports, questions and answers are kept | as messages, one file each on the branch `coordination-messages` (`python3 tools/coordination_messages.py`); nothing is relayed. Sent to the conversation thread at once, as one line with the message's id or a commit, and only for: something reserved for the person, a refusal, a run ready to start, a machine past its limit, the landing branch moving | starter value, 2026-12-09, narrowed from six kinds after a thread woken for each printed 18 replies in about 70 minutes; `<confirm or change>` |
 | The page is rebuilt | each hour, by a small fresh session started from a scheduled task, unless the person has stopped it; one rebuild cost `<what the first was read to cost, or "not read yet">` | starter value; `<confirm or change>` |
+| Top-ranked items that always have a worker | 3: the first three by `rank:` among the open items under `todo/`; one without a worker carries the coordinator's reason in its `no_worker_because:` (`python3 tools/coordination_stalls.py`) | starter value, 2026-12-10 (Alex: "Yes", to the stall list and the top-three rule); `<confirm or change>` |
+| A top-ranked item waiting on nothing is flagged when idle longer than | 24 hours since work on it last landed | starter value, 2026-12-10; `<confirm or change>` |
 | Paper workers at one time | 2 | starter value, 2026-11-30; the coordinator's call, never put to the person |
+| Readers at one time | 3, each on its own branch | starter value, 2026-12-07 (Alex, relayed quoted: "build all three"); four finished branches waited overnight behind one reader in a project that ran one; the coordinator's call, never put to the person |
+| Branches landed together | up to 4 that share no file (`python3 tools/land_next.py --batch 4`), checked once; one at a time after a failed batch. Only where precedent.json declares a "lander" block; a repository that lands through a script of its own first adds that script's full check to the block's "gates", each word its own string, or the batch is refused | starter value, 2026-12-07; `<confirm or change>` |
+| The coordinator wakes | every 15 minutes, and reads `coordination_messages.py digest` since its last wake; between wakes only a blocked report or a finding wakes it | starter value, 2026-12-07, replacing one wake per report: each report woke a seat at a cost of its wrapping and closing check, which wore seats out within an hour in one project; `<confirm or change>` |
 | A worker's report | 150 words at most | starter value, 2026-11-30; `<confirm or change>` |
 | Spend ceiling, a long run (a simulation or a rented machine) | $1,000 | starter value; applied at setup and told to the person, theirs to change |
 | Spend ceiling, a count or a document pass (a job that only reads, counts or writes) | $25 | starter value; applied at setup and told to the person, theirs to change |
@@ -249,6 +254,14 @@ the check refuses a recorded question with no line here. Each line says
 answer it, so "What's waiting for me?" can show this section as one table.
 That question is answered from this repository's section and no other.
 
+**Every line that asks the person anything carries "answer with" and the
+quoted words in that same line, and sits above "Ready to archive".** The
+page reads the whole section, wherever a line sits, and the open check
+refuses an ask below that line or one with no words, naming it. An answer
+goes in front of the line it answers ("ANSWERED ..."), or in a later line
+that starts with the same mark or branch; either takes it off the page's
+"Waiting on your answer".
+
 A line says where it stands first. When it is added to, the new state goes
 in front and the old follows the word "Earlier:"; the page shows only the
 part in front, and offers answering words only while the question is
@@ -256,6 +269,17 @@ still asked.
 
 - `<question, or unlanded branch>`: `<report mark, session or branch, with the thread's link>`, since `<date>`; answer with "`<the words that answer it>`"; `<what an answer changes>`
 - `<a question since answered or overtaken>`: `<thread's link>`; overtaken by `<what>`, `<date>`
+
+### Documents Wanted
+
+A document the work needs and could not fetch itself goes here, one row
+each, after a plain download and a page reader were both tried and the
+row says what refused ([fetch-by-hand](../../practices/fetch-by-hand.md)).
+The page shows this table with a link each and an "open all" button.
+
+| Document | Why | Needed | Link |
+|---|---|---|---|
+| `<name>` | `<what it settles; what refused a fetch>` | `<needed or optional>` | `<address>` |
 
 **Ready to archive, on the person's word.** Sessions finished but not the
 arrangement's to archive: threads gathered at setup, which it did not
@@ -350,3 +374,24 @@ answer it had not yet passed down. A question already put is in section 8
 and is not repeated here.
 
 - `<what it is>`: `<what the successor does with it>`
+
+## 13. For the Person's Reply
+
+What the conversation thread's reply prints besides section 8's open
+questions and section 9's calls. Each line is one thing, added in the turn
+it happens; `python3 tools/coordination_status.py --reply --since-rev REV`
+prints the lines new since the commit the last reply was printed from.
+
+### Suggested for the Person
+
+Optional things nothing waits on, each with what taking it up would do.
+
+- `<the suggestion>`: `<what taking it up does, and what it costs>`
+
+### Machines and Spending
+
+What runs and what it costs: each machine or long run with its price, its
+limit and the words that stop it; the day's spend when it changes; a seat
+past its size mark.
+
+- `<what runs, where>`: `<price>`, limit `<limit>`; stop with "`<the words>`"

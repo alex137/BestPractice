@@ -23,7 +23,8 @@ reply, so the seat is not empty.
 
 **Keep the prompt's first line, `Role: conversation`.** It declares the
 session's role to the tools; a conversation thread talks with the person,
-so it always keeps the full set of rules. Tag the session
+so it always keeps the full set of rules, and the reply check holds it to
+the four-section reply its card describes. Tag the session
 `role:conversation` from the same line.
 
 ```
@@ -66,6 +67,11 @@ The coordinator is <its session address> and <has been told your address /
 was not told, because it has been quiet <minutes> minutes: start its
 successor from the handover file when work resumes, never wake it>. Send it
 one message a turn, complete in itself.
+
+A session you start yourself, a machine renter or your own successor, is
+told to write its reports as messages for you, with the line the card
+gives, never to report to you by direct message; while one runs, read what
+is new for you on a timer, not only when <the person> writes.
 
 Landings reach <the person> in batches, as the card says: one reply for
 each message of landings the coordinator sends, and at once whatever the

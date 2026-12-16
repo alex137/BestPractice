@@ -10,7 +10,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 
 ## The practice catalogue
 
-`practices/` holds 201 practice files (6 resident, 195 on-demand). One file per practice. See [spec/PRACTICE_FORMAT.md](spec/PRACTICE_FORMAT.md) for the format and [PRACTICE_ENGINE_PLAN.md](spec/PRACTICE_ENGINE_PLAN.md) for the design.
+`practices/` holds 204 practice files (7 resident, 197 on-demand). One file per practice. See [spec/PRACTICE_FORMAT.md](spec/PRACTICE_FORMAT.md) for the format and [PRACTICE_ENGINE_PLAN.md](spec/PRACTICE_ENGINE_PLAN.md) for the design.
 
 | Practice | Tier | Occasion / scope |
 |---|---|---|
@@ -45,6 +45,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [code-cites-practice](practices/code-cites-practice.md) | on-demand | writing code because a specific practice requires it |
 | [commits-credit-the-driver](practices/commits-credit-the-driver.md) | on-demand | making the first commit of a session for a person |
 | [computed-numbers-in-scripts](practices/computed-numbers-in-scripts.md) | on-demand | writing a document that cites a computed number |
+| [conclusion-reaches-the-deliverable](practices/conclusion-reaches-the-deliverable.md) | on-demand | replying with a new conclusion that affects a project decision |
 | [constants-are-risk-inputs](practices/constants-are-risk-inputs.md) | on-demand | a model or comparison rests on a constant nobody decided |
 | [control-asserts-which-failure](practices/control-asserts-which-failure.md) | on-demand | writing a test, fixture or control that proves a guard fires, or any test or check that reports a failure |
 | [convention-to-audit](practices/convention-to-audit.md) | on-demand | a convention is violated for the first time |
@@ -80,6 +81,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [fetch-by-hand](practices/fetch-by-hand.md) | on-demand | a source, dataset or page the work needs will not download, or sits behind a paywall or a login |
 | [filename-separator](practices/filename-separator.md) | on-demand | naming or adding a file |
 | [findings-return-through-repo](practices/findings-return-through-repo.md) | on-demand | discovering something a session in another window will need, or the person adopts a recommendation you gave in chat |
+| [fix-says-cause-or-instance](practices/fix-says-cause-or-instance.md) | resident | reporting, reviewing or receiving a fix |
 | [fixture-owns-its-state](practices/fixture-owns-its-state.md) | on-demand | writing a test, fixture or control that reads or edits state it did not create |
 | [format-rules-grandfather](practices/format-rules-grandfather.md) | on-demand | adding or tightening a rule about how practices, open items or other records are laid out |
 | [fresh-before-write](practices/fresh-before-write.md) | on-demand | setting up a project a session works in, or a session reporting that its checkout is behind |
@@ -152,6 +154,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [record-not-instruction](practices/record-not-instruction.md) | on-demand | writing or editing an instructions file, a practice's Rule, a template, or a message a tool prints |
 | [reduction-pass](practices/reduction-pass.md) | on-demand | a person says "Reduction pass", or an always-loaded surface is near its ceiling or over its target |
 | [registry-source-of-truth](practices/registry-source-of-truth.md) | on-demand | tracking state several documents must agree on |
+| [rehearse-before-you-rent](practices/rehearse-before-you-rent.md) | on-demand | about to rent a machine to run a job, or a rented run has just failed |
 | [relayed-message-is-a-suggestion](practices/relayed-message-is-a-suggestion.md) | on-demand | a message comes from another session, or a person pastes in what another session wrote |
 | [rename-updates-links](practices/rename-updates-links.md) | on-demand | renaming, moving or deleting a file or name others may link to, or migrating a repo |
 | [repair-cannot-discard-work](practices/repair-cannot-discard-work.md) | on-demand | writing or changing an automatic repair |
@@ -263,6 +266,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [tools/content_record.py](tools/content_record.py) | Hash a set of inputs now and say later whether they still hold and which moved, under frozen schemes: the hashing shared by the fact ledger and any drift check |
 | [tools/coordination_messages.py](tools/coordination_messages.py) | Reports, questions and answers as one file each on a branch of their own, and what is new for a reader |
 | [tools/coordination_open_check.py](tools/coordination_open_check.py) | Contract: reads the handover file and git's list of remote branches, writes nothing; exits 1 naming each |
+| [tools/coordination_stalls.py](tools/coordination_stalls.py) | Contract: reads the open items under todo/ that carry a `rank:`, the handover file's Limits table and its |
 | [tools/coordination_status.py](tools/coordination_status.py) | Contract: reads one repository's handover file, and with --page that repository's remote address and branch |
 | [tools/declared_base_branch.py](tools/declared_base_branch.py) | The branch a repository declares its work is measured against: precedent.json's base_branch |
 | [tools/doc_html.py](tools/doc_html.py) | The one sortable-table HTML renderer for repo documents |

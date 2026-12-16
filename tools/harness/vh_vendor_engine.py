@@ -7956,11 +7956,18 @@ def check_installer_produces_a_clean_install():
         (proj2 / 'README.md').write_text('# Second Notes\n', encoding='utf-8')
         git(proj2, 'add', '-A')
         git(proj2, 'commit', '-qm', 'the second project before Precedent')
+        (proj2 / 'AGENTS.md').write_text('# Existing project handoff\n', encoding='utf-8')
         env2 = dict(env, PRECEDENT_USER_CONFIG=str(user_cfg))
-        r = subprocess.run([sys.executable, tool, str(proj2), '--project-name', 'Second Notes',
+        r = subprocess.run([sys.executable, tool, str(proj2), '--codex', '--project-name', 'Second Notes',
                             '--admin', 'dana'], cwd=str(ROOT), capture_output=True, text=True, env=env2)
         # leak-gate.yml, not bestpractice-docs.yml: the Markdown workflow was
         # retired 2026-09-21 and the leak gate is what a consumer now gets.
+        cases.append(('Codex install preserves the project handoff, adds its loader and both adapters',
+                      (proj2 / 'AGENTS.md').read_text().startswith('# Existing project handoff')
+                      and bv.BEGIN_MARKER in (proj2 / 'AGENTS.md').read_text()
+                      and (proj2 / '.codex/hooks.json').is_file()
+                      and (proj2 / '.claude/settings.json').is_file()
+                      and not (proj / '.codex/hooks.json').exists(), failure_detail(r.stderr, 500)))
         wf2 = proj2 / '.github' / 'workflows' / 'leak-gate.yml'
         gs2 = (proj2 / 'GETTING_STARTED.md').read_text(encoding='utf-8') if (proj2 / 'GETTING_STARTED.md').is_file() else ''
         cases.append(('a declared github_ci_workflows: disabled installs no workflow, '

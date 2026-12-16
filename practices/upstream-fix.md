@@ -48,7 +48,8 @@ back over a whole session for causes upstream is
 **Where the cause lives:**
 
 1. **Say plainly whether the change fixes what produced the problem, or
-   only this instance of it.**
+   only this instance of it**, in the words
+   [fix-says-cause-or-instance](fix-says-cause-or-instance.md) gives.
 2. **If only the instance, look for the cause before answering**: a
    template the broken file was made from; a generator (a script, hook or
    build step, here or in another repo); something vendored in, which the

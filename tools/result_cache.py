@@ -80,7 +80,10 @@ import lease_board     # noqa: E402
 import branch_store    # noqa: E402
 
 REMOTE = "origin"
-BRANCH = "result-cache"
+# The branch this tool keeps its records on. Declared as RECORD_BRANCH so the engine reads it as a
+# record that never lands, never as unlanded work (precedent_data_branches.declared_record_branches).
+RECORD_BRANCH = "result-cache"
+BRANCH = RECORD_BRANCH
 REPO = None
 KEEP = 3
 MAX_BYTES = 40 * 1024 * 1024

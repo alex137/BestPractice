@@ -423,6 +423,14 @@ BASIC_CHECKS_APPROVED = {
     'practice_shape': ('Morgan, 2026-11-12, told it takes about 0.35 s and '
                        'urged to leave it to the full check: "yes, add it, '
                        'booked and produce"', 0.35),
+    # The generated tables against the scripts that compute them, for the
+    # engine's origin (2026-12-09). A paragraph added to a resident
+    # practice's Rule moved three tables, every quick check passed, and
+    # main's GitHub test was the first to see it (issue #1735).
+    'doc_sync': ('Alex, 2026-12-09, told it takes about 1.3 s, that '
+                 "GitHub's test catches the same thing after the merge, and "
+                 'that the rule urges leaving it there: "Yes your picks."',
+                 1.3),
 }
 BASIC_CHECKS = set(BASIC_CHECKS_APPROVED)
 BASIC, FULL = 'basic', 'full'

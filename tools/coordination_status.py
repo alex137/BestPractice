@@ -12,8 +12,8 @@ head come from the file instead. It reads this repository's handover file and no
 --size takes the coordinator's context size as the conversation thread just read it from outside, sets it
 against the mark the Limits table declares on its "hands over at" row, and prints the line the reply carries:
 "**Coordinator size:** 212,000 of 250,000 tokens; carry on." Past the mark the line ends "hand over now." and
-the exit is 1. A size that was not read is passed as "unknown", printed as unknown, and exits 1: an unread
-size is never a pass.
+the exit is 1. A size that was not read is passed as "unknown" and exits 1: an unread size is never a pass. Its
+line is in parentheses and is not a reply line: the reply leaves an unread size out (2026-12-09).
 
     python3 tools/coordination_status.py --own-size 180000    # or --own-size unknown
 
@@ -73,8 +73,12 @@ never taken off the list, none of which carries answering words (coordination_op
 --messages, the questions still open for --for NAME on the messages branch and the news written for them
 since they last wrote (tools/coordination_messages.py), a question leaving the page when an answer names it; the calls made while they were away with the words that overrule each, what landed
 since they last wrote, what is running with its ceilings and due time, the day's spend and any ceiling
-passed, and an "as of" time in the person's zone (tools/precedent_time.py). No script, no outside file, no
-network. The page is generated and never edited by hand (practice: generated-artifact-provenance): it carries
+passed, and an "as of" time in the person's zone (tools/precedent_time.py), at the top. Each ask is a card,
+newest first: the ask, the words that answer it with a copy button, when it was asked; with two or more, one
+block pastes every answer at once. A "Documents Wanted" table under section 8 becomes a section with one link
+each and an "open all" button. One inline script (copy, open all); no outside file, no
+network, and the page reads whole without the script. "You last wrote" is the newer of section 1's line and
+the newest dated entry of the person's quoted words in section 5. The page is generated and never edited by hand (practice: generated-artifact-provenance): it carries
 a build code taken from what it shows, and the tool says whether that differs from the page already at OUT,
 which is how the conversation thread knows whether its reply opens with the link. It prints the page's size
 in bytes, because a harness that makes a session read a page before publishing charges for that size.
@@ -82,6 +86,23 @@ Two things it reads besides the file, both for the page alone: the repository's 
 from git, so that a link to a file in the repository leads somewhere when the page is read outside it; and it
 notes the page it wrote with tools/artifact_publish_gate.py, which is what lets the publish check pass a
 page no document stands behind. The page is published unedited, within the hour.
+
+"Waiting on your answer" is every line of section 8 that waits on the person, wherever in the section it
+sits: an ask written below the "Ready to archive" line, or under a subheading, is read and shown and named
+as misplaced (coordination_open_check.open_entries). A line that waits on the person and carries no
+"answer with" words is shown there too, flagged, never folded away. A question the record shows answered
+(a later line about the same mark or branch that says so, a landing that names it, the person's decision
+that says it answers it) is taken off. Then --page runs the page check below on what it wrote, prints its
+lines, and exits 1 when it fails; the page is written either way, and a failed check means it is not
+published and the person is not pointed at it.
+
+    python3 tools/coordination_status.py --check-page OUT.html
+
+--check-page sets a built page against the handover file, reading the page as text: every line of section 8
+that waits on the person must be under "Waiting on your answer" with its answering words, and no line the
+record shows settled may be. It fails (exit 1) on either, naming the lines; it warns, loudly and naming
+them, on a line with no answering words and on an ask below "Ready to archive". 2026-12: a project's page
+showed one stale ask for four days while five live ones, each blocking a run, sat below that line unread.
 
     python3 tools/coordination_status.py --self-test
 """
@@ -113,8 +134,10 @@ PAGE_CODE = re.compile(r'data-build="([0-9a-f]+)"')
 def size_line(read, mark):
     """(the reply's line, True when the coordinator hands over). `read` is a count or None for unread."""
     if read is None:
-        return (f"**Coordinator size:** unknown of {mark:,} tokens; not read, so read it before the next "
-                "message to the coordinator.", True)
+        # Never a reply line (2026-12-09): "unknown of 1,000,000 tokens" in reply after reply told the
+        # person nothing. The reply leaves the size out; this line is for the thread, and still exits 1.
+        return (f"(Coordinator size not read, against a mark of {mark:,} tokens: leave the size line out of "
+                "the reply, and read it before the next message to the coordinator.)", True)
     over = read >= mark
     return (f"**Coordinator size:** {read:,} of {mark:,} tokens; "
             + ("hand over now." if over else "carry on."), over)
@@ -125,8 +148,8 @@ def own_size_line(read, mark, compacted=False):
     the file declares the size the thread is compacted at, not one it hands over at, so it is never replaced
     at a size and a thread past the mark is one the product has not compacted."""
     if read is None:
-        return (f"**Thread size:** unknown of {mark:,} tokens; not read, so read it before the next reply.",
-                True)
+        return (f"(Thread size not read, against a mark of {mark:,} tokens: leave the size line out of the "
+                "reply, and read it before the next one.)", True)
     over = read >= mark
     if compacted:
         return (f"**Thread size:** {read:,} of {mark:,} tokens; "
@@ -180,8 +203,15 @@ def table(part, key=None):
 
 
 def last_wrote(text):
+    """When the person last wrote: the newer of the hand-kept line in section 1 and the newest dated entry
+    among their own quoted words in section 5, so a line nobody updated never makes the page look days
+    old."""
     found = LAST_WROTE.search(check.section(text, WHO_HEADING) or "")
-    return found.group(1).replace("T", " ") if found else None
+    kept = found.group(1).replace("T", " ") if found else None
+    quoted = [m.group().replace("T", " ") for e in check.entries(check.section(text, check.PERSON_HEADING))
+              if check.QUOTED.search(e) for m in MOMENT.finditer(e)]
+    newest = max(quoted, default=None)
+    return max(filter(None, (kept, newest)), default=None)    # as text: a later day, or the same day timed
 
 
 def calls(text, since):
@@ -324,20 +354,136 @@ def from_messages(found, reader, since):
     return asked, news
 
 
-def page_body(text, repository, base=None, found=None, reader=None):
-    """The page's content, with no clock in it, so the same handover file always builds the same body."""
+NO_WORDS = "No answering words are recorded for this one; ask for them."
+ASKED = re.compile(r"^(?:\W*R\d+\b[,:]?\s*)?(?:`[^`]+`[,:]?\s*)*")
+TAIL = re.compile(r"[,;]?\s*since\s+`?\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2})?`?|[,;]?\s*answer with\s*[\"\u201c][^\"\u201d]+"
+                  r"[\"\u201d]\.?", re.I)
+
+
+def ask_only(now):
+    """The ask alone, for a card: its mark and branch at the head, and its date and answering words (shown
+    on the card's own lines) taken out."""
+    return " ".join(TAIL.sub("", ASKED.sub("", now)).split()).strip(" ;,") or now
+
+
+def card(now, words, when, render, mark=None):
+    """One thing asked of the person: its mark, the ask in a line, the words that answer it with a copy
+    button, and when it was asked. The line's history stays in the file. The mark stays on the card so two
+    asks worded alike are two cards, and the page check can tell them apart."""
+    ask = ask_only(now)
+    out = (f'<div class=card><p class=ask>' + (f"<span class=k>{html.escape(mark)}</span> " if mark else "")
+           + f"{render(ask)}</p>")
+    if words:
+        out += (f'<div class=a>Answer with: <q>{html.escape(words)}</q> '
+                f'<button type=button data-copy="{html.escape(words, quote=True)}">Copy</button></div>')
+    else:
+        out += f"<div class=a>{NO_WORDS}</div>"
+    return out + (f"<p class=q>Asked {html.escape(when)}</p>" if when else "") + "</div>"
+
+
+DOCS_HEADING = re.compile(r"^#+\s*(?:\d+\.\s*)?documents wanted\b", re.I)
+
+
+def documents(text, render):
+    """The documents the work wants from the person, from the "Documents Wanted" table: (rows HTML, links)."""
+    rows, links = [], []
+    for row in table(check.section(text, DOCS_HEADING)):
+        values = list(row.values()) + ["", "", "", ""]
+        name, why, need, link = values[:4]
+        address = re.search(r"https?://[^\s)>`|]+", link or "")
+        if address:
+            links.append(address.group().rstrip(CLOSING))
+        rows.append(f"<tr><td>{render(name)}</td><td>{render(why)}</td><td>{html.escape(need)}</td><td>"
+                    + (f'<a href="{html.escape(links[-1], quote=True)}">open</a>' if address else render(link))
+                    + "</td></tr>")
+    return rows, links
+WAITS_BLOCK = re.compile(r"<h2>Waiting on your answer\b.*?</section>", re.S)
+TAG = re.compile(r"<[^>]+>")
+QUOTES = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-",
+                        "\u2014": "-", "\u00a0": " "})
+
+
+def flat(markup):
+    """Text a reader sees, from page HTML: tags out, entities read, curly quotes straightened, spaces run
+    together, so a line can be looked for on the built page whatever typography did to it."""
+    return " ".join(html.unescape(TAG.sub(" ", markup)).translate(QUOTES).split())
+
+
+def page_check(text, page, base=None):
+    """(failures, warnings) from setting the built `page` against the handover file it was built from.
+
+    Fails: a line of section 8 that waits on the person and is not under "Waiting on your answer", or is
+    there without its answering words; a line the record shows settled that is still there. Warns: a line
+    waiting with no answering words (it is shown, flagged, and the person cannot answer it in their own
+    words yet); an ask below "Ready to archive" (it is shown, and belongs above that line). Reads the page
+    as text, independently of how page_body() decided what goes where (practice: coordinator-setup)."""
+    found = WAITS_BLOCK.search(page)
+    shown = flat(found.group()) if found else ""
+    fails, warns = [], []
+    for entry, now, kind, words, stray in check.stands(text):
+        mark = check.key(entry)
+        seen = flat((html.escape(mark) + " " if mark else "") + inline(ask_only(now), base))[:80]
+        short = (now[:90] + "...") if len(now) > 90 else now
+        if kind in ("asks", "unworded"):
+            if seen not in shown:
+                fails.append(f'waits on the person and is not under "Waiting on your answer": {short}')
+            elif kind == "asks" and "Answer with: " + flat(html.escape(words)) not in shown:
+                fails.append(f'is on the page without its answering words "{words}": {short}')
+            if kind == "unworded":
+                warns.append(f"waits on the person with NO answering words in its line; add them: {short}")
+            if stray:
+                warns.append(f'sits below "Ready to archive", where no ask belongs; move it up: {short}')
+        elif kind == "closed" and seen and seen in shown:
+            fails.append(f'the record shows it settled, and it is still under "Waiting on your answer": {short}')
+    if not found:
+        fails.append('the page has no "Waiting on your answer" part at all')
+    return fails, warns
+
+
+def check_lines(fails, warns, page_name):
+    """The lines the thread reads before it publishes, and the exit they add: 1 on any failure."""
+    out = [f"PAGE CHECK FAILED: {line}" for line in fails] + [f"PAGE CHECK WARNING: {line}" for line in warns]
+    if not fails:
+        out.append(f"page check: every line of section 8 that waits on the person is under \"Waiting on your "
+                   f"answer\" on {page_name}, each with the answering words its line carries, and no settled one is there"
+                   + (f"; {len(warns)} warning(s) above, read them before publishing" if warns else ""))
+    else:
+        out.append(f"page check: {len(fails)} failure(s); do not publish {page_name} or point the person at it "
+                   "for anything until the file is mended and the page rebuilt")
+    return out, 1 if fails else 0
+
+
+def stall_lines(text):
+    """The stall list's lines, or one line saying why it could not be read; never a silent nothing."""
+    try:
+        import coordination_stalls as stalls
+        import datetime as dt
+        return stalls.report(stalls.rows(text, ROOT / "todo", dt.datetime.now(dt.timezone.utc)))
+    except Exception as err:                               # could not read is an answer, said as one
+        return [f"**Stalled:** the stall list could not be read ({err}); nothing is confirmed idle or worked."]
+
+
+def page_body(text, repository, base=None, found=None, reader=None, stalls=None):
+    """The page's content, with no clock in it, so the same handover file always builds the same body.
+    `stalls` is the stall list's lines, computed by the caller (it reads the clock); None leaves it off."""
     plain, inline = globals()["inline"], (lambda t: plain(t, base))
     since = last_wrote(text)
     waits, unasked, closed = [], [], []
     news = None
     if found is not None:
         waits, news = from_messages(found, reader, since)
-    for item, _since, _link, _answer in check.waiting_rows(text):
-        now, kind, answer = check.standing(item)
-        if kind == "asks":
-            waits.append(f'{inline(now)}<div class=a>Answer with: <q>{html.escape(answer)}</q></div>')
+    cards, words_all = [], []
+    for entry, now, kind, answer, _stray in check.stands(text):
+        when = re.search(r"since\s+`?(\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2})?)", entry)
+        when = when.group(1).replace("T", " ") if when else ""
+        if kind in ("asks", "unworded"):
+            cards.append((when, card(now, answer if kind == "asks" else None, when, inline, check.key(entry))))
+            if kind == "asks":
+                words_all.append((check.key(entry) or now[:40], answer))
         else:
             (closed if kind == "closed" else unasked).append(inline(now))
+    cards.sort(key=lambda c: c[0], reverse=True)          # newest first; undated last
+    waits = [c for _w, c in cards] + waits
     shut = (f"<p class=q>{len(closed)} more line(s) on the coordinator's list say answered, landed, overtaken or "
             "done. Nothing is asked of you on them, so they are counted here and not shown.</p>") if closed else ""
     away = [f"<span class=s>{html.escape(size or 'size not said')}</span> {inline(what)} "
@@ -357,9 +503,29 @@ def page_body(text, repository, base=None, found=None, reader=None):
     passed = " ".join(passed.group(1).split()).split(":", 1)[-1].strip() if passed else ""
     if passed and not check.PLACEHOLDER.search(passed) and passed.lower().strip(" .`") != "none yet":
         spend.append("Ceilings passed: " + inline(passed))
+    approve = ""
+    if len(words_all) > 1:
+        lines = "\n".join(f"{k}: {w}" for k, w in words_all)
+        approve = ("<section><h2>Say yes to all of them at once</h2><p class=q>Paste this into the conversation "
+                   "thread to answer every item above with its words. Leave out a line to answer that one "
+                   f"differently.</p><textarea readonly rows={min(len(words_all), 12)}>{html.escape(lines)}"
+                   f'</textarea><button type=button data-copy="{html.escape(lines, quote=True)}">Copy all'
+                   "</button></section>")
+    docs, doc_links = documents(text, inline)
+    wanted = ""
+    if docs:
+        wanted = ("<section><h2>Documents wanted <span class=n>" + str(len(docs)) + "</span></h2>"
+                  "<p class=q>The work tried to fetch each of these itself first; each is here because that "
+                  "failed. Open each, save it, and attach it in the conversation thread.</p>"
+                  "<table><tr><th>Document</th><th>Why</th><th>Needed</th><th>Link</th></tr>" + "".join(docs)
+                  + "</table>" + (f'<button type=button data-open="{html.escape(" ".join(doc_links), quote=True)}">'
+                                  "Open all</button>" if doc_links else "") + "</section>")
     return (f"<h1>What needs you in {html.escape(repository)}</h1>"
             f"<p class=q>This repository only. You last wrote: {html.escape(since or 'not recorded')}.</p>"
             + block("Waiting on your answer", waits, "Nothing waits on your answer.")
+            + approve + wanted
+            + (block("Stalled", [inline(s[2:] if s.startswith("- ") else s) for s in stalls], "")
+               if stalls else "")
             + (block("News since you last wrote", news, "Nothing reported since.") if news is not None else "")
             + folded("Open, with no answer asked of you", unasked)
             + block("Calls made while you were away", away, "None since you last wrote.")
@@ -380,12 +546,23 @@ STYLE = ("<style>:root{--bg:#fff;--fg:#1a1a1a;--dim:#666;--line:#ddd;--mark:#f3f
          ".q,footer{color:var(--dim)}.a{background:var(--mark);padding:.2rem .5rem;margin:.2rem 0}"
          ".s{font-size:.8rem;text-transform:uppercase;color:var(--dim)}li{margin:.5rem 0}"
          "a{color:inherit}code{font-size:.9em}summary{cursor:pointer;border-top:1px solid var(--line);"
-         "padding-top:.8rem;font-weight:bold}</style>")
+         "padding-top:.8rem;font-weight:bold}.card{border:1px solid var(--line);border-radius:6px;"
+         "padding:.5rem .8rem}.ask{margin:.2rem 0;font-weight:600}button{font:inherit;margin-left:.4rem}"
+         "textarea{width:100%;font:inherit;box-sizing:border-box}table{border-collapse:collapse;width:100%}"
+         "td,th{border-bottom:1px solid var(--line);padding:.3rem;text-align:left;vertical-align:top}"
+         ".top{background:var(--mark);padding:.4rem .6rem}.k{color:var(--dim);font-weight:normal}</style>")
+# The page's one script, inline: copy buttons and "open all". No save button: an artifact viewer grants a
+# page no download from a plain link or a script. The page reads
+# whole without it (practice: coordinator-setup).
+SCRIPT = ("<script>document.addEventListener('click',function(e){var b=e.target;"
+          "if(b.dataset.copy!==undefined){navigator.clipboard.writeText(b.dataset.copy).then(function(){"
+          "b.textContent='Copied'})}if(b.dataset.open){b.dataset.open.split(' ').forEach(function(u){"
+          "window.open(u,'_blank')})}});</script>")
 
 
-def build_page(text, repository, as_of, base=None, found=None, reader=None):
+def build_page(text, repository, as_of, base=None, found=None, reader=None, stalls=None):
     """(the whole page, its build code). The code is taken from the body alone, never from the clock."""
-    body = page_body(text, repository, base, found, reader)
+    body = page_body(text, repository, base, found, reader, stalls)
     try:
         import typography
         body = typography.smarten_html(body)
@@ -395,8 +572,9 @@ def build_page(text, repository, as_of, base=None, found=None, reader=None):
     return ("<!doctype html><html lang=en><head><meta charset=utf-8>"
             '<meta name=viewport content="width=device-width,initial-scale=1">'
             f"<title>{html.escape(repository)}: needs you</title>{STYLE}</head>"
-            f'<body data-build="{code}">{body}<footer><p>As of {html.escape(as_of)}. Built from the '
-            f"handover file by a tool, never by hand; build {code}.</p></footer></body></html>\n", code)
+            f'<body data-build="{code}"><p class=top>Built {html.escape(as_of)}.</p>'
+            f'{body}<footer><p>As of {html.escape(as_of)}. Built from the '
+            f"handover file by a tool, never by hand; build {code}.</p></footer>{SCRIPT}</body></html>\n", code)
 
 
 # ---- the first read: one digest for a named seat, the full sections on request (practice: coordinator-setup)
@@ -489,16 +667,16 @@ def brief(text, role, days=RECENT_DAYS):
         state = (check.section(text, check.STATE_HEADING) or "").strip()
         part("Current state (section 7)", [state] if state and not check.PLACEHOLDER.fullmatch(state) else [])
     try:
-        waits = check.waiting_rows(text)
+        stands = [row[1:4] for row in check.stands(text)]
     except LookupError:
-        waits = None
-    stands = [check.standing(w[0]) for w in waits or []]
-    shut = sum(1 for _now, kind, _words in stands if kind == "closed")
+        stands = None
+    shut = sum(1 for _now, kind, _words in stands or [] if kind == "closed")
     part("Open for the person (section 8)",
          newest(["- " + now + (f' Answer with "{words}".' if words and words not in now else "")
-                 for now, kind, words in stands if kind != "closed"], NEWEST["open"],
+                 + (" (NO answering words recorded: ask for them.)" if kind == "unworded" else "")
+                 for now, kind, words in stands or [] if kind != "closed"], NEWEST["open"],
                 "all of them, with since and answering words: `python3 tools/coordination_open_check.py --waiting`"),
-         "the file has no section 8: say so, and ask for a session to mend it" if waits is None
+         "the file has no section 8: say so, and ask for a session to mend it" if stands is None
          else "nothing waits on the person")
     if shut:
         out.append(f"({shut} more line(s) there say answered, landed, overtaken or done and are not shown: "
@@ -552,13 +730,47 @@ def brief(text, role, days=RECENT_DAYS):
     return body + f"\n\n(This read: about {round(len(body.split()) * 1.3):,} tokens, words x 1.3.)"
 
 
+SUGGESTED_HEADING = re.compile(r"^#+\s*suggested for the person\b", re.I)
+MACHINES_HEADING = re.compile(r"^#+\s*machines and spending\b", re.I)
+REPLY_PARTS = ("Waiting on you", "Suggested for you", "Decided for you", "Machines and spending")
+
+
+def reply_sections(text, before=None):
+    """The conversation thread's reply, printed from the handover file it keeps (practice: coordinator-setup,
+    "A conversation thread's reply"; 2026-12-09): four `## ` sections in order. "Waiting on you" is every
+    line of section 8 still asked, each with its answering words, restated until answered. The other three
+    are the lines new since `before`, the file as it was at the last reply: section 13's "Suggested for the
+    Person" and "Machines and Spending", and section 9's calls. A part with nothing new is left out;
+    "Waiting on you" never is."""
+    try:
+        stands = [row[1:4] for row in check.stands(text)]
+    except LookupError:
+        stands = None
+    waiting = (["- the file has no section 8: say so, and ask for a session to mend it"] if stands is None else
+               ["- " + now + (f' Answer with "{words}".' if words and words not in now else "")
+                + (" (NO answering words recorded: ask for them.)" if kind == "unworded" else "")
+                for now, kind, words in stands if kind != "closed"])
+
+    def lines(of, heading):
+        return check.entries(check.section(of, heading)) if of is not None else []
+    out = ["## Waiting on you", *(waiting or ["- Nothing."])]
+    for title, heading in (("Suggested for you", SUGGESTED_HEADING), ("Decided for you", check.CALLS_HEADING),
+                           ("Machines and spending", MACHINES_HEADING)):
+        old = set(lines(before, heading))
+        new = [e for e in lines(text, heading) if e not in old]
+        if new:
+            out += ["", f"## {title}", *("- " + e for e in new)]
+    return "\n".join(out)
+
+
 def self_test():
     assert size_line(212000, 250000) == ("**Coordinator size:** 212,000 of 250,000 tokens; carry on.", False)
     assert size_line(316000, 250000)[0].endswith("hand over now.") and size_line(250000, 250000)[1]
-    assert size_line(None, 250000)[1] and "unknown of 250,000" in size_line(None, 250000)[0]
+    assert size_line(None, 250000)[1] and "not read, against a mark of 250,000" in size_line(None, 250000)[0]
+    assert not size_line(None, 250000)[0].startswith("**")                       # never a reply line
     assert own_size_line(180000, 250000) == ("**Thread size:** 180,000 of 250,000 tokens; carry on.", False)
     assert own_size_line(450000, 250000)[1] and "hand over now: land your" in own_size_line(450000, 250000)[0]
-    assert own_size_line(None, 250000)[1] and "unknown of 250,000" in own_size_line(None, 250000)[0]
+    assert own_size_line(None, 250000)[1] and "not read, against a mark of 250,000" in own_size_line(None, 250000)[0]
     assert own_size_line(180000, 400000, True) == ("**Thread size:** 180,000 of 400,000 tokens; carry on.", False)
     pinned = own_size_line(450000, 400000, True)             # a pinned thread is never told to hand over
     assert pinned[1] and "has not compacted this thread" in pinned[0] and "hand over now" not in pinned[0]
@@ -615,7 +827,8 @@ def self_test():
     again, same = build_page(text, "a-repository", "later")
     assert code == same and page != again                  # the clock moves the page, never its build code
     assert build_page(text.replace("which of two", "which of three"), "a-repository", "then")[1] != code
-    assert "<script" not in page and "http" not in STYLE and PAGE_CODE.search(page).group(1) == code
+    assert page.count("<script") == 1 and " src=" not in SCRIPT and "http" not in STYLE + SCRIPT
+    assert PAGE_CODE.search(page).group(1) == code and page.index("Built then") < page.index("<h1>")
     grown = text.replace('- R2: which of two, since', '- R1: LANDED at 10:00; nothing waits on her. Earlier: '
                          'WAITS ON HER; answer with "run the old one"\n- `b`: not landed; its reader is at '
                          'work\n- R2: which of two, since')
@@ -626,6 +839,54 @@ def self_test():
     assert "1 more line(s) there say answered" in brief(grown, "thread") and "LANDED at 10:00" not in brief(
         grown, "thread")
     assert "<details>" not in page                         # nothing folded when every line asks
+    assert page_check(text, page) == ([], [])              # every ask on the page with its words
+    assert 'data-copy="the first"' in page and "Say yes to all" not in page     # one ask: no approve-all block
+    newer = text.replace("## 9. Working", f'- R5: a newer one, since {day.replace("02", "04")}; answer with '
+                         '"the newer"\n## 9. Working')
+    both = build_page(newer, "a-repository", "then")[0]
+    assert both.index("a newer one") < both.index("which of two")          # newest first
+    assert "Say yes to all" in both and "R2: the first\nR5: the newer" in both
+    assert "<span class=k>R2</span> which of two" in both                  # the mark, then the ask alone
+    fresh = newer.replace("## 4. Limits", "## 5. Standing Rules From the Person\n- **Go (the person, "
+                          + day.replace("02", "05") + ' 09:00:** "go"**).**\n## 4. Limits')
+    assert last_wrote(fresh) == day.replace("02", "05") + " 09:00"       # newer than the hand-kept line
+    wants = text.replace("## 9. Working", "### Documents Wanted\n| Document | Why | Needed | Link |\n|---|---|---|"
+                         "---|\n| The 2024 filing | to check the count | needed | https://example.com/f.pdf |\n"
+                         "## 9. Working")
+    shown = build_page(wants, "a-repository", "then")[0]
+    assert "Documents wanted" in shown and 'data-open="https://example.com/f.pdf"' in shown
+    assert "The 2024 filing" not in shown.split("Documents wanted")[0]     # the table is not part of an ask
+    twin = text.replace("## 9. Working", f'- R6: which of two, since {day}; answer with "the first"\n## 9. Working')
+    twin_page = build_page(twin, "a-repository", "then")[0]
+    assert page_check(twin, twin_page)[0] == [] and twin_page.count("which of two") == 2
+    one_short = twin_page.replace("<span class=k>R6</span>", "<span class=k>R2</span>", 1)
+    assert any("is not under" in f for f in page_check(twin, one_short)[0])   # same words, other mark: caught
+    assert ask_only(f'R5, `b`: start run B?, since {day} 15:00; answer with "go". ') == "start run B?"
+    asks = "".join(f'- R{i}: run {i} waits on her yes, since {day}; answer with "run {i}"\n' for i in range(3, 8))
+    stale = text.replace("## 9. Working", "**Ready to archive, on the person's word.** Done ones.\n\n"
+                         "- an old thread: finished; not the arrangement's\n" + asks + "## 9. Working")
+    shown = build_page(stale, "a-repository", "then")[0]
+    assert all(f"run {i}" in shown for i in range(3, 8)) and "an old thread" not in shown
+    assert "Waiting on your answer <span class=n>6<" in shown and page_check(stale, shown)[0] == []
+    assert len(page_check(stale, shown)[1]) == 5           # each named as sitting below the archive line
+    cut = stale.split("**Ready to archive")[0] + "## 9. Working Calls, Open to Overruling\n"
+    before = build_page(cut, "a-repository", "then")[0]    # what the page showed while the reader stopped there
+    failed = page_check(stale, before)[0]
+    assert len(failed) == 5 and all("is not under" in f for f in failed) and "run 7" in failed[-1]
+    bare = page.replace("<q>the first</q>", "<q>something else</q>")   # an ask shown without its words
+    assert "without its answering words" in page_check(text, bare)[0][0]
+    wordless = text.replace('- R2: which of two, since', '- R9: the rented machine waits on her\n- R2: which of two, since')
+    told = build_page(wordless, "a-repository", "then")[0]
+    assert "the rented machine" in told.split("Open, with no answer")[0] and NO_WORDS in told
+    fails, warns = page_check(wordless, told)
+    assert fails == [] and "NO answering words" in warns[0]
+    settled = text.replace("## 9. Working", f"- R2: ANSWERED the first, {day}\n## 9. Working")
+    assert "Answer with:" not in build_page(settled, "a-repository", "then")[0]
+    assert "settled" in page_check(settled, page)[0][0]    # an answered ask left on the page is a failure
+    lines, bad = check_lines(*page_check(stale, before), "p.html")
+    assert bad == 1 and lines[0].startswith("PAGE CHECK FAILED") and "do not publish" in lines[-1]
+    lines, bad = check_lines(*page_check(wordless, told), "p.html")
+    assert bad == 0 and lines[0].startswith("PAGE CHECK WARNING") and "read them before publishing" in lines[-1]
     notes = [{"id": "q1", "status": "question", "for": "ana", "from": "s-w", "task": "count", "at": day + " 22:00",
               "body": "Run the second count?", "answer_with": "Yes, run it"},
              {"id": "q2", "status": "question", "for": "ben", "from": "s-w", "task": "count", "at": day + " 22:01",
@@ -694,15 +955,60 @@ def self_test():
     linked = build_page(text.replace("R2: which of two", "R2: [which of two](notes/q.md)"), "a-repository",
                         "then", there)[0]
     assert f'<a href="{there}notes/q.md">which of two</a>' in linked
+    reply_file = ("## 8. Open for the Person\n\n- Start the gap 14 run? since `2026-12-09`; answer with \"run gap 14\"; "
+                  "waits on the person.\n\n## 9. Working Calls, Open to Overruling\n\n- **Gap 3 first** (coordinator, "
+                  "2026-12-09 21:40; small). Open to overruling; overrule with \"gap 14 first\".\n\n"
+                  "## 13. For the Person's Reply\n\n### Suggested for the Person\n\n- Optionally, a longer relay "
+                  "interval.\n\n### Machines and Spending\n\n- One machine, $0.26 an hour, stops by itself at 02:00; "
+                  "stop it with \"stop gap 3\".\n")
+    whole = reply_sections(reply_file)
+    assert [l for l in whole.splitlines() if l.startswith("## ")] == ["## " + t for t in REPLY_PARTS], whole
+    assert 'Answer with "run gap 14"' in whole or '"run gap 14"' in whole
+    later = reply_file.replace("stop gap 3\".", "stop gap 3\".\n- A second machine, $0.40 an hour.")
+    changed = reply_sections(later, reply_file)
+    assert "## Waiting on you" in changed and "A second machine" in changed and "One machine" not in changed
+    assert "## Decided for you" not in changed and "## Suggested for you" not in changed
+    assert reply_sections("## 8. Open for the Person\n\n", "").startswith("## Waiting on you\n- Nothing.")
+    card, rules = ROLE_PAGES["thread"][0], ROLE_PAGES["coordinator"][0]
+    assert role_page_lines([]) == [] and role_page_lines(["README.md"]) == []
+    assert len(role_page_lines([card])) == 1 and card in role_page_lines([card])[0]
+    both = role_page_lines([card, rules])
+    assert len(both) == 2 and rules in both[1] and "Send the coordinator" in both[1]
     print("coordination_status self-test: a size under, at and past the mark and an unread one each read as "
           "written, for the coordinator and for the conversation thread's own, each against its own row; a quiet past the declared minutes starts a successor; calls since the person last wrote "
           "come largest first with their overruling words, and a call with no time is counted, never shown as new; "
           "a rule recorded as a paraphrase is in no digest and on the page once, with its confirming words; a "
           "first turn past its declared figure is said to be too much, and a size of 0 is unread; the page shows what waits, "
-          "what landed since and what runs, carries no script, and its build code moves with its content "
+          "every ask in section 8 wherever it sits, an answered one off the waiting list and one with no words flagged, and the page check fails a page missing an ask, its words, or showing a settled one; "
+          "what landed since and what runs, newest ask first as a card with a copy button, a paste-all block for two or more, the documents wanted with an open-all button, the build time at the top and 'last wrote' from the person's newest quoted words; it carries one inline script and no outside file, and its build code moves with its content "
           "and not with the clock; the first read gives each seat its parts, the person's recent rules in "
-          "their words and older ones by label, limits as values, and a full section on request")
+          "their words and older ones by label, limits as values, and a full section on request; the conversation thread's reply is its four sections, what waits restated and the rest only what is new since the last reply, and a role page changed since that reply is named for the thread to read again, its own card and the coordinator's pages each")
     return 0
+
+
+# The pages each long-running seat works from. A vendor update that changes one reaches a running session only
+# if something tells it to read the page again: its own carried-over summary still holds the old rules. The
+# thread's --reply --since-rev compares these against the commit of its last reply and says which changed.
+ROLE_PAGES = {
+    "thread": ("templates/coordinator/thread-card.md",),
+    "coordinator": ("templates/coordinator/worker-rules.md", "templates/coordinator/coordinator-prompt.md",
+                    "templates/coordinator/successor-prompt.md"),
+}
+
+
+def role_page_lines(changed):
+    """-> lines for the thread, in parentheses, naming each role page in `changed` and what to do about it."""
+    changed = set(changed)
+    lines = []
+    mine = [p for p in ROLE_PAGES["thread"] if p in changed]
+    if mine:
+        lines.append(f"(Your card changed since your last reply: read {', '.join(mine)} again, whole, before "
+                     "this reply, and work from it rather than from your summary of it.)")
+    theirs = [p for p in ROLE_PAGES["coordinator"] if p in changed]
+    if theirs:
+        lines.append(f"(The coordinator's pages changed since your last reply: {', '.join(theirs)}. Send the "
+                     "coordinator one line telling it to read them again before its next wake's work.)")
+    return lines
 
 
 def main(argv=None):
@@ -717,6 +1023,9 @@ def main(argv=None):
     parser.add_argument("--away", action="store_true", help="the working calls made since the person last wrote")
     parser.add_argument("--since", help='with --away: a moment other than the file\'s, as "YYYY-MM-DD HH:MM"')
     parser.add_argument("--page", metavar="OUT", help="write the one page of what needs the person to OUT")
+    parser.add_argument("--check-page", metavar="PAGE",
+                        help="set a built page against the handover file: every ask that waits on the person "
+                             "is on it with its answering words, and nothing settled is")
     parser.add_argument("--messages", action="store_true",
                         help="with --page: also read the messages branch, for the open questions and the news")
     parser.add_argument("--for", dest="reader", metavar="NAME",
@@ -726,6 +1035,11 @@ def main(argv=None):
     parser.add_argument("--days", type=int, default=RECENT_DAYS,
                         help="with --brief: how many days of the person's rules and the calls are given whole")
     parser.add_argument("--section", type=int, metavar="N", help="print section N of the file in full")
+    parser.add_argument("--reply", action="store_true",
+                        help="the conversation thread's reply: its four sections from the file; with --since-rev, "
+                             "only what is new since the file at that commit")
+    parser.add_argument("--since-rev", metavar="REV",
+                        help="with --reply: the commit the last reply was printed from")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
     if args.self_test:
@@ -740,7 +1054,30 @@ def main(argv=None):
         if found is None:
             print(f"coordination_status: no section {args.section} in {args.file}", file=sys.stderr)
             return 2
+        if args.brief:                                     # the stall list comes first (practice: coordinator-setup)
+            print("\n".join(stall_lines(text)) + "\n")
         print(found)
+        return 0
+    if args.reply:
+        before = None
+        if args.since_rev:
+            try:
+                before = check.git("show", f"{args.since_rev}:{args.file}")
+            except (RuntimeError, OSError) as err:
+                print(f"coordination_status: could not read {args.file} at {args.since_rev}, so nothing is "
+                      f"printed as new: {err}", file=sys.stderr)
+                return 2
+        if args.since_rev:
+            try:
+                changed = check.git("diff", "--name-only", args.since_rev, "--",
+                                    *[p for pages in ROLE_PAGES.values() for p in pages]).split()
+            except (RuntimeError, OSError) as err:
+                changed = []
+                print(f"(Could not tell whether the role pages changed since {args.since_rev}: {err}. Read your "
+                      "card again before this reply.)")
+            for line in role_page_lines(changed):
+                print(line)
+        print(reply_sections(text, before))
         return 0
     worst = 0
     for given, label, name, line_for in ((args.size, r"hands over at", "--size", size_line),
@@ -798,7 +1135,7 @@ def main(argv=None):
                       file=sys.stderr)
                 return 2
         page, code = build_page(text, ROOT.name, f"{precedent_time.stamp(ROOT)} ({getattr(zone, 'key', zone)})",
-                                base, found, args.reader)
+                                base, found, args.reader, stall_lines(text))
         out = pathlib.Path(args.page)
         before = PAGE_CODE.search(out.read_text(encoding="utf-8")) if out.exists() else None
         out.write_text(page, encoding="utf-8")
@@ -818,8 +1155,28 @@ def main(argv=None):
         print(f"wrote {out}: {len(page.encode('utf-8')):,} bytes, build {code}; "
               + ("changed since the page that was there, so the reply opens with its link"
                  if changed else "nothing on it changed, so the reply does not lead with it"))
-    if args.size is None and args.own_size is None and args.quiet is None and not args.away and not args.page:
-        parser.error("say one of --size, --own-size, --quiet, --away, --page, --brief or --section")
+        lines, bad = check_lines(*page_check(text, page, base), out.name)
+        print("\n".join(lines))
+        worst = max(worst, bad)
+    if args.check_page:
+        try:
+            page = pathlib.Path(args.check_page).read_text(encoding="utf-8")
+            try:
+                base = web_base(check.git("remote", "get-url", "origin"),
+                                check.git("rev-parse", "--abbrev-ref", "HEAD").strip())
+            except (RuntimeError, OSError):
+                base = None
+            lines, bad = check_lines(*page_check(text, page, base), args.check_page)
+        except (OSError, LookupError) as err:
+            print(f"coordination_status: could not check the page, so nothing is confirmed: "
+                  f"{getattr(err, 'strerror', None) or err}", file=sys.stderr)
+            return 2
+        print("\n".join(lines))
+        worst = max(worst, bad)
+    if args.size is None and args.own_size is None and args.quiet is None and not args.away and not args.page \
+            and not args.check_page:
+        parser.error("say one of --size, --own-size, --quiet, --away, --page, --check-page, --brief, --section "
+                     "or --reply")
     return worst
 
 

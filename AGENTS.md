@@ -69,6 +69,15 @@ you are not doing what was asked, the reply's first line says so, and why.
 **When obeying a rule to the letter would leave something broken or wrong,
 ask, with your pick.** Never comply or override silently.
 
+**fix-says-cause-or-instance.** **A report that something was fixed ends with one of two phrases: "fixes
+the cause" or "fixes this instance only".** Before the phrase it gives the
+whys, down to a cause that would have produced other failures than this
+one. **A reviewer returns a fix whose report lacks the phrase, and whoever
+tasked the work asks when nobody has.** **Two of a kind means a shared
+fix, never a third patch:** a failure is written where the next session
+will read it before it is patched, and a second of its kind stops the
+patching until the shared cause is fixed.
+
 **no-invented-specifics.** Being concrete makes writing better, and **it never licenses invention.** Do
 not manufacture a statistic, a date, a name, a version number or a citation
 because the sentence would be stronger with one, and do not invent
@@ -149,6 +158,8 @@ When about four or more end-user content files sit scattered around a repo:
   organize-scattered-content — name a directory and its files, ask, move nothing until yes; recheck later
 When about to download, install or run code from outside the repository, or to rent a machine:
   outside-code-needs-a-word — well-known open-source tool, official source: go; anything else, ask first
+When about to rent a machine to run a job, or a rented run has just failed:
+  rehearse-before-you-rent — run the shipped bundle's real launch line; one case first; count returns
 When about to run less-trusted outside code, in a sandbox or on a rented machine:
   sandbox-less-trusted-code — holds nothing; public inputs up, data back; shuts itself down; cost first
 When an environment or tooling trap costs real time:

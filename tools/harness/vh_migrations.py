@@ -282,6 +282,15 @@ def check_doc_lint_fires():
                       'still one shouted phrase, and a comma list is still scanned',
                       not ({'DOE', 'JANE', 'CONFIRM'} & punct) and 'ZQX' in punct))
 
+        # Quote marks alone never silence the scan: a writer could otherwise
+        # hide any acronym by quoting a sentence (a reader's finding,
+        # 2026-12-07). A quoted person's acronym is glossed outside the quote.
+        (tmp / 'quoted.md').write_text(
+            'She said "we run it all inside ZQV from now on".\n', encoding='utf-8')
+        _s, _u, quoted_flagged, *_ = dl.check_file('quoted.md', fix=False, known=set())
+        cases.append(("an acronym inside a quoted sentence is still reported",
+                      'ZQV' in {tok for _i, tok in quoted_flagged}))
+
         (tmp / 'stems.md').write_text(
             "The ledger is [templates/harness/LEDGER.md](../t/LEDGER.md).\n",
             encoding='utf-8')

@@ -12,6 +12,11 @@ same event names, the same payload fields and the same deny that Claude
 Code uses. [../PARALLELS.md](../PARALLELS.md) lists the sources and what was
 checked.
 
+Install with `--codex` on a fresh project. The shell matcher accepts Bash and
+exec_command event names and normalizes the command field for the shared gates.
+Some hosts wrap shell calls inside another tool. Use a repository CI check for
+those paths, and verify hook delivery before relying on automatic enforcement.
+
 Wiring the rest:
 
 - **Hooks: [hooks.json](hooks.json).** Copy it to `.codex/hooks.json` in the

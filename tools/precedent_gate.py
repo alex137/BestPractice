@@ -70,7 +70,7 @@ BY ROLE (spec/ROLE_PACKAGES_PROPOSAL.md). A session that declared a role
 it, and the last line counts and names the rest. No role, an unknown one, a
 conversation thread and a session a person typed into get every practice.
 """
-import json, os, pathlib, subprocess, sys
+import json, os, pathlib, re, subprocess, sys
 
 # _ENGINE_DIR (where this file itself lives) is only for the sibling-module
 # import and for routing_scope.json below -- both ship as one fixed unit
@@ -631,6 +631,16 @@ def _unlanded_work(root, siblings=True):
         head = _git(repo, 'rev-parse', '--abbrev-ref', 'HEAD')
         if not head or head == 'HEAD':
             continue
+        # A branch that holds records and never lands -- an engine data
+        # branch, or a shipped tool's declared RECORD_BRANCH such as the
+        # message board's -- is never work waiting to land (Alex,
+        # 2026-12-10). practice: the-boildown
+        try:
+            import precedent_data_branches as _pdb
+            if _pdb.is_record_branch(head):
+                continue
+        except Exception:                                     # noqa: BLE001
+            pass
         # ONLY THE FLOW THIS SESSION WORKED ON. A line below is printed only
         # when the commits it would name carry this session's trailer --
         # in this checkout as much as in a sibling clone. Another session's
@@ -917,6 +927,8 @@ def core_block(root):
         reqs, _notes = prc.declared_requirements(root)
         if getattr(prc, 'standing_session', None) and prc.standing_session(root):
             reqs = prc.for_this_session(reqs, root)
+        if getattr(prc, 'reqs_for_role', None):
+            reqs = prc.reqs_for_role(reqs, prc._declared_role(None))
     except Exception:                                        # noqa: BLE001
         return ''
     lines = [f"- [{r.get('_source', 'a source')}] {str(r['core']).strip()}"
@@ -986,6 +998,15 @@ def _print_hard_requirements(root):
         reqs = prc.for_this_session(reqs, root)
         print("\nThis is a standing session the repository names: the "
               "reply-format requirements do not apply to it.")
+    # A session whose opening prompt declared a role is held to that role's
+    # reply shape (reqs_for_role; a conversation thread's four sections,
+    # 2026-12-09), so only those print.
+    if getattr(prc, 'reqs_for_role', None):
+        _role = prc._declared_role(None)
+        if _role and prc.reqs_for_role(reqs, _role) != reqs:
+            reqs = prc.reqs_for_role(reqs, _role)
+            print(f"\nThis session declared role {_role}: only the reply "
+                  f"requirements for that role are below.")
     if not reqs and not notes:
         return
     if not _is_code_owner(root):
@@ -1108,12 +1129,22 @@ def _print_hard_requirements(root):
             _sn = r['require_quiet_while_background_runs']
             _sn = _sn.get('short_note') if isinstance(_sn, dict) else None
             if isinstance(_sn, dict):
-                print(f"- [{src}] a turn that only answers a wake -- another "
-                      f"session's message, a notification, a job that "
-                      f"finished -- may be a short note: up to "
-                      f"{_sn.get('max_lines') or 3} plain lines, no heading, "
-                      f"no Boildown. Anything longer, and every turn a person "
-                      f"started, closes with the full section.")
+                if _sn.get('any_length') is True:
+                    print(f"- [{src}] a turn the person did not start -- a "
+                          f"scheduled task, another session's message, a "
+                          f"notification, a job that finished -- owes no "
+                          f"Boildown and no heading, at any length. Work it "
+                          f"left unlanded gets one plain sentence naming it; "
+                          f"the full section is owed on the next turn the "
+                          f"person starts. Every turn a person started "
+                          f"closes with the full section.")
+                else:
+                    print(f"- [{src}] a turn that only answers a wake -- another "
+                          f"session's message, a notification, a job that "
+                          f"finished -- may be a short note: up to "
+                          f"{_sn.get('max_lines') or 3} plain lines, no heading, "
+                          f"no Boildown. Anything longer, and every turn a person "
+                          f"started, closes with the full section.")
         # require_plan_done_if_says (2026-10-19): the session has to know to
         # name its plan before the reply is written, or the check never sees
         # it.
@@ -1371,6 +1402,30 @@ def unchanged_as_pointer(text, state_file, compactions):
             f"them all.)\n")
 
 
+_SOURCE_TAG = re.compile(r'^- (?:\[([a-z][\w-]*)(?:/[^\]]*)?\]|\*\*[^*]+\*\* '
+                         r'\(([a-z][\w-]*)(?:/[^)]*)?\))')
+
+
+def _bytes_by_source(text):
+    """-> ' Of it: universal ~N, shared ~M, ...' -- the bytes of each tagged
+    line, summed by the kind of source that declared it, so the note names
+    the repository that can shorten them. A consumer was told on every turn
+    to shorten "what a source declares" while the universal set alone
+    filled most of the ceiling (two_am, 2026-12-06), which no consumer can
+    change. Untagged lines (headings, notices) are left out of the split."""
+    sums = {}
+    for line in text.splitlines():
+        m = _SOURCE_TAG.match(line)
+        if m:
+            kind = m.group(1) or m.group(2)
+            sums[kind] = sums.get(kind, 0) + len(line.encode('utf-8')) + 1
+    if not sums:
+        return ''
+    parts = ', '.join(f'{k} ~{n:,}' for k, n in
+                      sorted(sums.items(), key=lambda kv: -kv[1]))
+    return f' Of its tagged lines, by source: {parts} bytes.'
+
+
 def _pointer_run():
     """main() for `reply --brief --unchanged-as-pointer`: the same output,
     passed through unchanged_as_pointer() when the hook named a transcript.
@@ -1387,8 +1442,11 @@ def _pointer_run():
         # of it is not shown to one (see CORE_MAX_BYTES).
         text += (f"\nNOTE: this print is {len(text.encode('utf-8')):,} bytes, over the "
                  f"{BRIEF_PRINT_CEILING:,} it is held to, and a session is shown only "
-                 f"its opening. Shorten what a source declares (practice: "
-                 f"session-load-budget), never the opening block.\n")
+                 f"its opening.{_bytes_by_source(text)} Shorten what a source "
+                 f"declares, in that source's own repository: a repository "
+                 f"that uses a source shortens only its own, and hands the "
+                 f"rest upstream as a Root issue (practice: "
+                 f"session-load-budget). Never the opening block.\n")
     transcript = os.environ.get('PRECEDENT_TRANSCRIPT_PATH') or ''
     argv = sys.argv[1:]
     if rc == 0 and transcript and 'reply' in argv and '--brief' in argv:

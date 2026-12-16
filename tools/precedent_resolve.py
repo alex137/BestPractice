@@ -2369,8 +2369,10 @@ def resolve(sources, context=(), targets=()):
     `context` is sources in force for this person that the caller will not
     write: the sets a person brings, left out of a committed view
     (spec/LADDER_OPT_IN_PLAN.md D6). They are never in the result, but what
-    they provide counts for `requires`, and a rule in force in one counts as
-    in force for a deduplicated stub that points at it. Without that, a
+    they provide counts for the person's own `requires`, and settles only
+    the person's own deduplicated stubs: a stub in a source the repository
+    declares is settled by declared sources and `targets` alone, so a
+    committed view comes out the same whoever runs the sync (2026-12-06). Without that, a
     sync that left a brought set out also dropped every rule that needs the
     ladder it provides (found by a consumer rehearsal, 2026-10-03).
 
@@ -2428,11 +2430,22 @@ def resolve(sources, context=(), targets=()):
         for slug, p in (_loaded or {}).items():
             if bv._json_str(p['fm'].get('status', 'active')) == IN_FORCE_STATUS:
                 in_context.setdefault(slug, _s.get('name'))
+    # Only `targets` settle where a deduplicated stub in a DECLARED source
+    # points. A brought set in `context` used to settle it too, so a stub
+    # in a declared set whose target lives
+    # in a set one person brings was retired in that person's sync and
+    # written back in everyone else's: the committed practices/, AGENTS.md
+    # and MANIFEST.json depended on whose container ran the sync, and each
+    # kind failed the other's --check (two_am, 2026-12-05 and 2026-12-06).
+    # What a brought set holds is still reported (`in_context`), and still
+    # reaches its person through the untracked session file.
+    stub_targets = {}
     for _s in targets or ():
         _loaded, _why = load_source(_s)
         for slug, p in (_loaded or {}).items():
             if bv._json_str(p['fm'].get('status', 'active')) == IN_FORCE_STATUS:
                 in_context.setdefault(slug, _s.get('name'))
+                stub_targets.setdefault(slug, _s.get('name'))
     for _s, loaded in by_source:                      # lowest precedence first
         claims = override_claims_by_level.setdefault(_s['level'], {})
         for slug, practice in sorted(loaded.items()):
@@ -2546,9 +2559,13 @@ def resolve(sources, context=(), targets=()):
     for practice in retired:
         if bv.practice_status(practice['fm']) != bv.DEDUPLICATED_STATUS:
             continue
+        # A person's own stub may be settled by a set that person brings:
+        # both are only ever on that person's disk, so every sync that sees
+        # the stub sees its target too (2026-10-28).
+        own_stub = practice['level'] == 'individual'
         msg = bv.status_contract_violation(
             practice['fm'], practice.get('sections'),
-            slug_in_force=lambda s: (s in in_context or follow_in_force_at(
+            slug_in_force=lambda s: (s in stub_targets or (own_stub and s in in_context) or follow_in_force_at(
                 s, resolved, retired) is not None))
         if msg:
             entry = {'slug': practice['slug'], 'source': practice['source'],

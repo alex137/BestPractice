@@ -45,6 +45,10 @@ full"). Before the session ends:
 says what in the process let it happen and where the guard is going, or
 that the search found one already in force and why it did not fire.
 
+**A second mistake of the same kind is a systemic cause already shown**,
+and the next step is the shared fix
+([fix-says-cause-or-instance](fix-says-cause-or-instance.md)).
+
 **Only a systemic cause or a real cost earns a rule**, and strengthening an
 existing rule or audit beats minting a new one ("Proportionality").
 
