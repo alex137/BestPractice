@@ -32,8 +32,11 @@ is the coordinator's read at each scheduled wake: one line per message written f
 from the header and the body's first line (status, sender, task, held or missed against its prediction, the
 figure, spend, answering words), then the count of each status, any that missed their prediction, how many
 questions for the person are open, and the day's spend. No session reads the bodies unless a line calls for
-it. A worker or reader sends the coordinator a message only for status blocked (a refusal, a ceiling
-reached) or finding; everything else waits for the digest. A worker's or reader's result (landed, finding,
+it. A worker or reader sends the coordinator a message only for work held on it: status blocked (a
+refusal, a ceiling reached), a finding, or a finished piece that cannot move until the coordinator acts;
+everything else waits for the digest. The digest and `new` end with "Next --since", the moment the next
+read starts from, taken from the newest header this read covered: it is copied from there, never typed, and
+a wake that ran no read moves nothing. A worker's or reader's result (landed, finding,
 blocked) carries --predicted (held, missed or none) and --figure (the one number, or "none"), and is refused
 without them.
 
@@ -60,6 +63,7 @@ anything in a repository that has not declared the channel. Fails open on anythi
     python3 tools/coordination_messages.py --self-test      # against a scratch remote, never the real one
 """
 import argparse
+import datetime
 import hashlib
 import pathlib
 import re
@@ -244,6 +248,26 @@ def one_line(m):
     return f'- {m["at"]} {m["status"]} from {m["from"]} ({m["task"]}), id {m["id"]}: {first}{words}'
 
 
+def read_to(found, since=None):
+    """The --since the next read starts from, taken from what this read covered and never from a clock or a
+    typed moment: the newest message header at the tip, less one minute, so a message stamped in that same
+    minute after this read is shown next time rather than lost (a line repeated beats a line missed). With
+    nothing newer than `since`, it stays `since`. A wake that ran no read has no such line and moves nothing
+    (Alex, 2026-12-17, relayed by the thread that heard him: "Make the batching a BestPractice?")."""
+    newest = max((m.get("at", "") for m in found), default="")
+    if not newest or (since and newest <= since):
+        return since
+    moment = (datetime.datetime.strptime(newest, "%Y-%m-%d %H:%M") - datetime.timedelta(minutes=1)
+              ).strftime("%Y-%m-%d %H:%M")
+    return max(moment, since) if since else moment
+
+
+def next_since_line(found, since=None):
+    moment = read_to(found, since)
+    return (f'Next --since: "{moment}" (from this read; keep this line, never a typed time)' if moment else
+            "Next --since: none yet (no message at the tip; the next read starts from the beginning)")
+
+
 def digest(found, reader=None, since=None):
     """The coordinator's read at a wake: one line per message for `reader` since `since`, oldest first, from
     the headers and each body's first line alone, then the count of each status, the questions still open
@@ -277,6 +301,7 @@ def digest(found, reader=None, since=None):
     day = (mine[-1]["at"] if mine else (found[-1]["at"] if found else ""))[:10]
     if day:
         out.append(spend_line(found, day))
+    out.append(next_since_line(found, since))
     return out
 
 
@@ -452,7 +477,10 @@ def self_test():
         told = digest(messages(st), "coordinator", f"{day} 12:30")
         assert told[0].startswith("1 message(s) for coordinator since") and "FINDING s-w1" in told[1]
         assert "predicted missed; figure 9" in told[1] and "Detail on the second line" not in told[1]
-        assert any(l.startswith("Missed their prediction") for l in told) and told[-1].startswith("**Spend today:**")
+        assert any(l.startswith("Missed their prediction") for l in told) and told[-2].startswith("**Spend today:**")
+        assert told[-1] == f'Next --since: "{day} 14:09" (from this read; keep this line, never a typed time)'
+        assert read_to(messages(st), f"{day} 23:00") == f"{day} 23:00"      # nothing newer: it does not move
+        assert read_to([{"at": "2026-12-17 10:00"}]) == "2026-12-17 09:59" and read_to([]) is None
         assert digest(messages(st), "coordinator", f"{day} 23:00")[0] == "0 message(s) for coordinator since " \
             f"{day} 23:00."
         whole = digest(messages(st), "ana")
@@ -555,13 +583,15 @@ def main(argv=None):
         if args.command == "digest":
             print("\n".join(digest(messages(st), args.for_, args.since)))
             return 0
-        found = messages(st, since=getattr(args, "since", None))
+        read = found = messages(st, since=getattr(args, "since", None))
         found = open_questions(found, args.for_) if args.command == "open" else [m for m in found
                                                                                if is_for(m, args.for_)]
         if not found:
             print("nothing open" if args.command == "open" else "nothing new")
         for m in found:
             print(render(m, m["body"]) if getattr(args, "full", False) else one_line(m))
+        if args.command == "new":
+            print(next_since_line(read, getattr(args, "since", None)))
         return 0
     except Refused as err:
         print(f"coordination_messages: not written: {err}", file=sys.stderr)
