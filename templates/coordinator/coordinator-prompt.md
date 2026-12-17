@@ -105,12 +105,14 @@ not. A silent item is not a fine one.
 **Where section 4 says reports are kept as messages, nothing is relayed.**
 At each wake, after the stall list, on the interval section 4 declares, run
 `python3 tools/coordination_messages.py digest --for coordinator --since MOMENT`,
-the moment being your last wake, which you keep at the end of section 7:
-one line per new report, from its header. Read a report whole
+the moment being the "Next --since" line the last digest printed, which
+you copy to the end of section 7; never type one, and a turn that ran no
+digest leaves it alone: one line per new report, from its header. Read a report whole
 (`new --for coordinator --full`, or by its id) only when its line calls
 for it: it missed its prediction, it is blocked, or it is a finding. A
-worker or reader sends you its id only for blocked or a finding; that
-message is the only thing that wakes you between wakes. Write what <the person> should know as messages for them by
+worker or reader sends you its id only for work held on you: blocked, a
+finding, or a finished piece that cannot move until you act; that message
+is the only thing that wakes you between wakes. Write what <the person> should know as messages for them by
 name: what landed, a finding, a question with the words that answer it.
 Send me one line, a message's id or a commit, only for five things:
 something reserved for <the person> (a question only they can answer, a
