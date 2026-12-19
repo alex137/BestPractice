@@ -2445,6 +2445,48 @@ def cheap_first(checks):
         [c for c in checks if c[0] in SLOW_CHECKS]
 
 
+# Checks the kernel killed in this run, name -> signal number. A killed
+# check still blocks the push (it passed nothing), but it is reported as
+# unread, never as a finding to fix.
+KILLED = {}
+
+
+def _signal_name(num):
+    import signal
+    try:
+        return f'{signal.Signals(num).name} (signal {num})'
+    except ValueError:
+        return f'signal {num}'
+
+
+def _killed_hint(num):
+    import signal
+    if num == getattr(signal, 'SIGKILL', 9):
+        return ('A SIGKILL nobody sent is most often the out-of-memory '
+                'killer: the kernel log (`dmesg`) says so if it was.')
+    return 'Something outside the check stopped it.'
+
+
+def _failed_summary(failed, total, fix_line):
+    """The closing FAILED line. A check that was killed is named apart, as
+    unread, because there is no finding in the work to fix."""
+    killed = [n for n in failed if n in KILLED]
+    found = [n for n in failed if n not in KILLED]
+    parts = []
+    if found:
+        parts.append(f'precedent_push_check: FAILED -- {", ".join(found)} '
+                     f'({total:.0f}s). {fix_line}')
+    if killed:
+        parts.append(f'precedent_push_check: COULD NOT READ -- '
+                     f'{", ".join(f"{n} ({_signal_name(KILLED[n])})" for n in killed)} '
+                     f'was killed before it finished ({total:.0f}s), so it '
+                     f'judged nothing: this is not a finding, and there is '
+                     f'nothing in the work to fix. Find what killed it, give '
+                     f'it the room it needs, and run this again; do not push '
+                     f'past it.')
+    return '\n'.join(parts)
+
+
 def _run_streaming_stderr(argv, cwd):
     """subprocess.run(argv, capture_output=True, text=True), except that
     each line the child writes to stderr is ALSO passed through to this
@@ -2593,6 +2635,24 @@ def run(root, checks, landed=None, reported=None):
                 print(f'      | {line}')
             continue
         failed.append(name)
+        if p.returncode < 0:
+            # KILLED IS NOT A FINDING (2026-12-18; practice:
+            # check-says-what-it-could-not-read). A child the kernel kills
+            # returns minus the signal, usually with no output at all, and
+            # this used to print "FAILED (exit -9)" over an empty tail and
+            # end "Fix the finding" -- read five times in one evening as a
+            # leak or a timeout when the leak gate had run out of memory.
+            KILLED[name] = -p.returncode
+            findings[name] = []
+            print(f'      KILLED by {_signal_name(-p.returncode)} after '
+                  f'{took:.0f}s: it did not finish, so it read nothing to a '
+                  f'verdict. {_killed_hint(-p.returncode)}', flush=True)
+            if out:
+                print(f'      last {TAIL_LINES} lines it wrote before it was '
+                      f'killed:', flush=True)
+                for line in out[-TAIL_LINES:]:
+                    print(f'      | {line}')
+            continue
         found = _finding_lines(out)
         findings[name] = found
         if found:
@@ -2911,10 +2971,10 @@ def main(argv):
             for name in failed:
                 for line in findings.get(name, []):
                     print(f'  {name} | {line}')
-            print(f'\nprecedent_push_check: FAILED -- {", ".join(failed)} '
-                  f'({total:.0f}s). The files passed before, but a commit '
-                  f'here since then did not. Fix the commit and run this '
-                  f'again; do not push past it.')
+            print('\n' + _failed_summary(
+                failed, total, 'The files passed before, but a commit here '
+                'since then did not. Fix the commit and run this again; do '
+                'not push past it.'))
             note_failed_tree(root, rec.get('tree'), failed)
             return 1
         clear_failed_tree(root, rec.get('tree'))
@@ -2999,9 +3059,9 @@ def main(argv):
         for name in failed:
             for line in findings.get(name, []):
                 print(f'  {name} | {line}')
-        print(f'\nprecedent_push_check: FAILED -- {", ".join(failed)} '
-              f'({total:.0f}s). Fix the finding and run this again; do not '
-              f'push past it.')
+        print('\n' + _failed_summary(
+            failed, total, 'Fix the finding and run this again; do not push '
+            'past it.'))
         # Only a tree the run judged exactly: over uncommitted edits it
         # judged something no push sends.
         note_failed_tree(root, tree or (tree_before if not moved else None), failed)

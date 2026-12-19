@@ -2447,6 +2447,64 @@ def check_push_check_streams_a_gate_progress_live():
           not bad, '; '.join(f'{n} -- {d[:300]}' for n, d in bad))
 
 
+def check_push_check_says_a_killed_check_could_not_read():
+    """A check the kernel kills is reported as unread, never as a finding
+    (2026-12-18; practice: check-says-what-it-could-not-read). The leak gate
+    ran out of memory on a landing of 34 merges and the out-of-memory killer
+    stopped it five times in one evening; each time the push check printed
+    "FAILED (exit -9)" over an empty tail and ended "Fix the finding", which
+    read as a leak or a timeout. Planted: a gate that SIGKILLs itself.
+    Control: an ordinary failing gate is still a FAILED with a finding."""
+    import contextlib, io, shutil, signal, tempfile
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import precedent_push_check as ppc
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix='push-check-killed-'))
+    cases = []
+    try:
+        (tmp / 'gates').mkdir()
+        (tmp / 'gates' / 'killed.py').write_text(
+            'import os, signal\nos.kill(os.getpid(), signal.SIGKILL)\n',
+            encoding='utf-8')
+        (tmp / 'gates' / 'bad.py').write_text(
+            'import sys\nprint("VIOLATION: zz-found")\nsys.exit(1)\n',
+            encoding='utf-8')
+        ppc.KILLED.clear()
+        out = io.StringIO()
+        with contextlib.redirect_stderr(io.StringIO()), \
+                contextlib.redirect_stdout(out):
+            failed, _missing, total, _findings = ppc.run(tmp, [
+                ('zz_killed', [sys.executable, 'gates/killed.py'], 'nothing'),
+                ('zz_bad', [sys.executable, 'gates/bad.py'], 'nothing')])
+        text = out.getvalue()
+        closing = ppc._failed_summary(failed, total, 'Fix the finding.')
+        cases.append(('THE CASE: the killed gate still blocks, and is recorded '
+                      'with its signal', 'zz_killed' in failed
+                      and ppc.KILLED.get('zz_killed') == signal.SIGKILL,
+                      f'failed={failed} killed={ppc.KILLED}'))
+        cases.append(('its line says KILLED and that it read nothing, naming '
+                      'SIGKILL and the out-of-memory killer',
+                      'KILLED by SIGKILL' in text and 'read nothing' in text
+                      and 'out-of-memory' in text,
+                      failure_detail(text, 400)))
+        cases.append(('the closing line names it as COULD NOT READ, apart '
+                      'from the findings, and never tells anyone to fix it',
+                      'COULD NOT READ -- zz_killed' in closing
+                      and 'FAILED -- zz_bad' in closing
+                      and 'zz_killed' not in closing.split('COULD NOT READ')[0],
+                      closing))
+        cases.append(('CONTROL: the ordinary failing gate is still a FAILED '
+                      'with its finding', 'zz_bad' in failed
+                      and 'zz_bad' not in ppc.KILLED and 'zz-found' in text,
+                      failure_detail(text, 400)))
+    finally:
+        ppc.KILLED.clear()
+        shutil.rmtree(tmp, ignore_errors=True)
+    bad = [(c[0], c[2]) for c in cases if not c[1]]
+    check(f'the push check says a killed check could not read '
+          f'({len(cases)} stated cases)',
+          not bad, '; '.join(f'{n} -- {d[:300]}' for n, d in bad))
+
+
 def check_full_tier_needs_a_reason_on_a_quick_landing():
     """`--tier full` is refused where the landing branch takes the quick
     tier, unless a reason is given (Morgan, 2026-10-01, strength: decided:
