@@ -16,7 +16,7 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-12-14"
-approved_by: "Alex, 2026-12-14, both times relayed by a session in a dependent repository and not heard in this one. First: \"we have ask why five times sort of rule.  Why didn't that get applied here?  Can we make that stronger?\" Then, at about 18:32 New York time, asked \"Do you want the two new rules moved up in BestPractice so every project gets them?\" with yes said to mean the cause-or-instance rule always on: \"yes on your picks. Why are you asking me about BestPractice rules?\""
+approved_by: "Alex, 2026-12-14, both times relayed by a session in a dependent repository and not heard in this one. First: \"we have ask why five times sort of rule.  Why didn't that get applied here?  Can we make that stronger?\" Then, at about 18:32 New York time, asked \"Do you want the two new rules moved up in BestPractice so every project gets them?\" with yes said to mean the cause-or-instance rule always on: \"yes on your picks. Why are you asking me about BestPractice rules?\"; the second ask read as a miss, Alex, 2026-12-18, relayed by a session of another project: \"You clearly can start threads that do BestPractice updates. You do it.\" (assented: the wording was that session's proposal)"
 strength:    assented
 ---
 ## Rule
@@ -27,7 +27,9 @@ one. **A reviewer returns a fix whose report lacks the phrase, and whoever
 tasked the work asks when nobody has.** **Two of a kind means a shared
 fix, never a third patch:** a failure is written where the next session
 will read it before it is patched, and a second of its kind stops the
-patching until the shared cause is fixed.
+patching until the shared cause is fixed. **A second ask is a report of a
+miss:** when a person asks for the same thing again, the reply first says
+what the first ask left undone and why, then does it.
 
 ## Detail
 This is the always-loaded core of two fuller rules.
@@ -115,6 +117,15 @@ either phrase could be refused. Those words turn up in replies that report
 no fix at all, and a refusal there would teach sessions to paste the
 phrase to get past it, which is worse than its absence. The phrase is
 short enough for a reader to look for.
+
+**2026-12-18: the same ask, twice.** In another project the owner had
+asked for parallel work, and a day later asked for it again: machines had
+been split, but the landing line and a chain of runs nobody re-read still
+held the work in sequence
+([ready-changes-land-together](ready-changes-land-together.md)). The
+second ask was itself the evidence that the first had not been carried
+through, and no rule said a reply to it should name what was left undone
+before doing it. The sentence on a second ask was added then.
 
 ## Install
 Nothing checks it mechanically. It is resident, so every session reads it
