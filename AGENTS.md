@@ -76,7 +76,9 @@ one. **A reviewer returns a fix whose report lacks the phrase, and whoever
 tasked the work asks when nobody has.** **Two of a kind means a shared
 fix, never a third patch:** a failure is written where the next session
 will read it before it is patched, and a second of its kind stops the
-patching until the shared cause is fixed.
+patching until the shared cause is fixed. **A second ask is a report of a
+miss:** when a person asks for the same thing again, the reply first says
+what the first ask left undone and why, then does it.
 
 **no-invented-specifics.** Being concrete makes writing better, and **it never licenses invention.** Do
 not manufacture a statistic, a date, a name, a version number or a citation
@@ -238,14 +240,16 @@ When testing a design, or choosing what a result is scored on:
   prediction-before-the-run — predict first; its additions cover pass marks, data, stand-ins, batches
 When tracking state several documents must agree on:
   registry-source-of-truth — state lives in one machine-readable registry; documents derive
+When two or more reviewed changes are ready for the same landing branch, or two or more jobs are waiting to start:
+  ready-changes-land-together — ready changes land together, one check; no start waits; name what chains read
 When working on an open item, or writing a next-step list or unchecked box anywhere:
   todo-is-a-handoff — queue only for a stated blocked-on/out-of-scope reason; else just do it
 When writing a deliverable an outside reader will see:
   outward-summary-discipline — claims summary: claims-to-source table, honest sums, a recorded adversarial pass
 When writing a number into a document, table or model:
   numbers-are-sourced — a number is a choice, a stored-source figure or a model output; no estimates
-When writing a rule that depends on the outside world:
-  volatile-rules-carry-dates — it carries its date, inline
+When writing a rule that depends on the outside world, or making a plan, schedule or sizing that rests on a limit, quota or price an outside service sets:
+  volatile-rules-carry-dates — it carries its date, inline; a plan reads an outside limit live, not a note
 When writing content that ships into another repo:
   private-repo-scrub — name a private repo only in general terms
 When writing or changing a script that pushes to a remote:
