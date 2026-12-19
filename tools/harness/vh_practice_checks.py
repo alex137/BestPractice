@@ -7239,6 +7239,44 @@ def check_workflow_file_outside_vendoring_detects_candidates():
           '; '.join(f"{n} -- {d[:1200]}" for n, d in bad))
 
 
+def check_engine_defines_each_module_name_once():
+    """No engine file binds the same module-level name twice (2026-12-19).
+    precedent_check.py defined _MD_LINK_RE at two places with two different
+    meanings; the later one won at import, so _rule_prose kept each link's
+    target and dropped its label, and a repointed link read as new prose.
+    A reader in a dependent repository found it; nothing here would have.
+    Planted: a module with a doubled name is caught. Control: every engine
+    file under tools/ is clean."""
+    import ast, collections
+
+    def doubled(source):
+        seen = collections.defaultdict(list)
+        for node in ast.parse(source).body:
+            names = []
+            if isinstance(node, ast.Assign):
+                names = [t.id for t in node.targets if isinstance(t, ast.Name)]
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef,
+                                   ast.ClassDef)):
+                names = [node.name]
+            for name in names:
+                seen[name].append(node.lineno)
+        return {k: v for k, v in seen.items() if len(v) > 1}
+
+    planted = doubled("A = 1\ndef f():\n    return A\nA = 2\n")
+    found = []
+    for path in sorted((ROOT / 'tools').rglob('*.py')):
+        try:
+            hits = doubled(path.read_text(encoding='utf-8'))
+        except (SyntaxError, UnicodeDecodeError):
+            continue
+        found += [f'{path.relative_to(ROOT)}: {k} at lines {v}'
+                  for k, v in hits.items()]
+    check('no engine file binds the same module-level name twice (2 stated '
+          'cases: a planted doubling is caught; the engine has none)',
+          planted == {'A': [1, 4]} and not found,
+          f'planted={planted}; ' + '; '.join(found[:10]))
+
+
 def check_rule_rewrite_detection():
     """cite-the-incident asks "did somebody WRITE this rule", so it has to
     tell an authorship event from an edit.
@@ -7275,6 +7313,11 @@ def check_rule_rewrite_detection():
         ('a repointed link is not a rewrite (the target is not prose)',
          'See [tools/x.py](tools/x.py) for the engine.',
          'See [tools/x.py](../tools/x.py) for the engine.', False),
+        ('a link repointed to a much longer target is not a rewrite: the '
+         'label is the prose, the target is not',
+         'See [the engine](tools/x.py).',
+         'See [the engine](https://example.com/some/much/longer/path/that/'
+         'moved/across/several/directories/to/the/engine_tool.py).', False),
         ('a typo fix is not a rewrite',
          'Order sections by how often the reader neds them.',
          'Order sections by how often the reader needs them.', False),
@@ -7293,6 +7336,9 @@ def check_rule_rewrite_detection():
     ]
     results = [(name, pc._rule_was_rewritten({'rule': b}, {'rule': a}) == expect)
                for name, b, a, expect in cases]
+    results.append(('a Rule\'s prose keeps the link label and drops the target',
+                    pc._rule_prose({'rule': 'See [the engine](tools/x.py).'})
+                    == 'See the engine.'))
     bad = [n for n, ok in results if not ok]
     for n in bad:
         print(f"  rule-rewrite detection did NOT behave as stated: {n}")
