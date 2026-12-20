@@ -1086,7 +1086,11 @@ def _strip_relative_prefix(path):
             return path
 
 
-_MD_LINK_RE = re.compile(r'\[([^\]\n]*)\]\([^)\s]*\)')
+# Named apart from the link-TARGET pattern further down (2026-12-19). Both
+# were called _MD_LINK_RE, so the later one replaced this one at import and
+# _rule_prose kept every link's target and dropped its label: a repointed
+# link read as new prose.
+_RULE_LINK_LABEL_RE = re.compile(r'\[([^\]\n]*)\]\([^)\s]*\)')
 
 
 # A Rule counts as REWRITTEN when the edit is big enough, in both absolute
@@ -1104,7 +1108,7 @@ _RULE_REWRITE_MIN_SHARE = 0.15
 
 def _rule_prose(sections):
     """A Rule's words, with link TARGETS dropped and the label kept."""
-    return _MD_LINK_RE.sub(r'\1', sections.get('rule', '')).strip()
+    return _RULE_LINK_LABEL_RE.sub(r'\1', sections.get('rule', '')).strip()
 
 
 def _rule_was_rewritten(old_sections, new_sections):

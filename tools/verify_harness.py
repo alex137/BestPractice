@@ -4783,6 +4783,7 @@ def main():
     check_workflow_write_gate_refuses_api_writes()
     check_very_deep_check_workflow_liveness_scan()
     check_rule_rewrite_detection()
+    check_engine_defines_each_module_name_once()
     check_source_shape_is_verified()
     check_machine_readable_files_parse()
     check_null_frontmatter_is_absent()

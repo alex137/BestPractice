@@ -2,6 +2,7 @@
  "about": "What each verify_harness check took, read by --as-ci to deal the suite into parts the same way on every machine. Regenerate with: python3 tools/verify_harness.py --as-ci --record-times --because '<why>'. A check missing here counts as default_seconds. green_full_run is when the last green --all --record-times run finished.",
  "measured": "2026-10-31, 4 cores, --as-ci",
  "default_seconds": 0.23,
+ "green_full_run": "2026-10-31T15:31:25-03:00",
  "seconds": {
   "check_a_brought_sets_spoken_trigger_reaches_the_session_at_start": 0.4,
   "check_a_changed_glob_needs_its_reason_looked_at": 0.9,
@@ -236,6 +237,7 @@
   "check_engine_carries_no_branch_naming_enforcement": 0.1,
   "check_engine_check_refuses_from_another_repo": 3.5,
   "check_engine_checks_can_be_reached_by_what_you_touched": 0.3,
+  "check_engine_defines_each_module_name_once": 3.8,
   "check_engine_fetch_reaches_main_in_a_single_branch_clone": 0.4,
   "check_engine_tools_allowed_and_none_asks": 0.0,
   "check_engine_tools_say_which_repo_they_read": 0.7,
@@ -971,6 +973,5 @@
   "check_worktree_resolves_sources_beside_its_main_checkout": 0.4,
   "check_worktree_snapshot_needs_no_git_identity": 0.2,
   "check_writing_checks_leave_a_declared_record_as_filed": 0.0
- },
- "green_full_run": "2026-10-31T15:31:25-03:00"
+ }
 }
