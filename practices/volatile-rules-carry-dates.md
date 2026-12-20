@@ -15,7 +15,7 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       null
-approved_by: "BestPractice (pre-fork); the live read at plan time, Alex, 2026-12-18, relayed by a session of another project: \"You clearly can start threads that do BestPractice updates. You do it.\" (assented: the wording was that session's proposal, amended here)"
+approved_by: "BestPractice (pre-fork); the live read at plan time, Alex, 2026-12-18, relayed by a session of another project: \"You clearly can start threads that do BestPractice updates. You do it.\" (assented: the wording was that session's proposal, amended here); a self-set limit names who set it and the real limit under it, Alex, 2026-12-20, relayed by another project's thread under his standing word of 2026-12-18 (\"You clearly can start threads that do BestPractice updates. You do it.\"), after asking \"BestPractice or process things we need to fix?\" (assented: the findings were that thread's, the wording this change's)"
 source_practice_number: 16
 ---
 ## Rule
@@ -33,6 +33,11 @@ not from a note. Where it cannot be read, the plan gives the figure with
 its date, says it is unread, and never narrows the work because of it. A
 tool that reads the figure at the moment of action is not enough: the
 planning step reads it too.
+
+**A limit a session set for itself is not an outside fact.** A threshold a
+session or a person chose -- a hand-over mark, a batch size, a budget --
+names who set it and the real limit it sits under, and is read again
+against that limit when it starts costing work.
 
 ## Detail
 Three corollaries. **The date is the contributor's, not the session's:**
@@ -113,6 +118,9 @@ so, and nobody re-read whether each run truly consumed the one before;
 [ready-changes-land-together](ready-changes-land-together.md) carries that
 half. Both were one failure: an old figure or assumption carried into a
 new plan unread.
+
+
+**2026-12-20: a self-set mark read as the window.** In one project a coordinator seat was handed over at 350,000 tokens, a mark a session had set for itself. The session's own record showed a window of 1,000,000 with compaction at 784,000. Each handover cost about 250,000 tokens in the middle of work, and nobody compared the mark with the limit it was meant to sit under.
 
 ## Install
 A writing habit with a natural audit extension ([convention-to-audit](convention-to-audit.md)):

@@ -54,7 +54,8 @@ pauses the work:** ask it early; do whatever its answer doesn't touch.
 **Every "how long" carries when it lands, in the zone
 [`tools/precedent_time.py`](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_time.py) resolves
 (the repository's declared one, else the person's), named:**
-"about 15 minutes, done around 15:35 <their city> time".
+"about 15 minutes, done around 15:35 <their city> time". **An estimate that
+rests on steps not yet passed names them, by count at least.**
 
 **current-rule-governs.** **A standing command means what the rule in force says today: do it.**
 `precedent_show.py SLUG` resolves it, following a deduplicated copy to the
