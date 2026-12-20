@@ -1676,7 +1676,9 @@ def check_a_new_test_lands_with_its_time():
                  'tools/harness_check_times.json': times(['check_old', 'check_zz_new'])})
         rc2, out2 = run2()
         commit3, run3 = _changed_files_fixture(pathlib.Path(td) / 'edit', base)
-        commit3({'tools/verify_harness.py': harness({'check_old': 'return 1'})})
+        # Edit an existing self-reporting test without turning it into a
+        # value-returning test (which must be adjudicated by its caller).
+        commit3({'tools/verify_harness.py': harness({'check_old': 'pass # edited'})})
         rc3, out3 = run3()
     cases = [
         ('a new test with no recorded time is refused, naming the command',
@@ -1687,7 +1689,9 @@ def check_a_new_test_lands_with_its_time():
     ]
     failed = [n for n, ok in cases if not ok]
     check(f'{name} ({len(cases)} stated cases)', not failed,
-          '; '.join(failed) + ('' if not failed else f' -- {failure_detail(out, 300)} / {failure_detail(out2, 300)}'))
+          '; '.join(failed) + ('' if not failed else
+                               f' -- {failure_detail(out, 300)} / {failure_detail(out2, 300)}'
+                               f' / {failure_detail(out3, 300)}'))
 
 
 def check_push_check_list_is_never_refused():
@@ -1781,6 +1785,9 @@ def check_push_check_gate():
         ran |= set(_re.findall(r'python3?\s+tools/(\w+)\.py',
                                wf.read_text(encoding='utf-8')))
     missing = sorted(t for t in ran if f'tools/{t}.py' not in listed)
+    if 'precedent_push_check' in ran and not _re.search(
+            r'tools/precedent_push_check\.py --changed-files-check\b', listed):
+        missing.append('precedent_push_check.py --changed-files-check')
     cases.append((f'the upstream list names every tool a workflow here runs'
                   f'{" (missing: " + ", ".join(missing) + ")" if missing else ""}',
                   bool(ran) and not missing))
