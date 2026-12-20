@@ -575,6 +575,7 @@
   "check_rename_links_spares_a_commit_pinned_permalink": 3.2,
   "check_rename_links_spares_a_longer_path_and_manifest_notes": 3.3,
   "check_rename_links_spares_a_path_moved_into_gitignore": 2.1,
+  "check_rename_links_spares_a_path_read_at_a_commit": 4.6,
   "check_rename_links_spares_a_url_into_another_repository": 2.1,
   "check_rename_links_spares_what_the_tooling_wrote_about_the_old_path": 4.1,
   "check_render_contents_can_be_switched_off": 0.1,

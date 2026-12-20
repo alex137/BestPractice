@@ -11722,6 +11722,33 @@ def _names_path(line, path):
             return True
 
 
+# A PATH READ AT A NAMED COMMIT IS HISTORY, NOT A LINK (2026-12-19). A
+# consumer's test restored a deleted file from an old commit with git, and
+# the deletion was refused because that line named the path. Two shapes
+# read a path out of history rather than the working tree: `<rev>:<path>`
+# (git show, cat-file), where the revision is a hash, a HEAD~N, or a
+# placeholder an f-string fills; and `checkout`/`restore` given a revision
+# before `--`. Both are blanked before the line is asked whether it names
+# the path; `git checkout -- <path>`, which reads the index, still counts.
+_PATH_AT_A_REV_RE = re.compile(
+    r'(?:\b[0-9a-f]{7,40}|\{[^{}\s]+\}|\bHEAD(?:[~^]\d*)*):'
+    r'[^\s\'"`),\]]+')
+_CHECKOUT_AT_A_REV_RE = re.compile(
+    r'\b(?:checkout|restore)\b(?P<mid>[^\n]*?)[\'"]?--[\'"]?(?=[\s,\]\)])')
+
+
+def _strip_paths_read_at_a_commit(line):
+    """`line` with every path it reads at a named revision blanked out."""
+    line = _PATH_AT_A_REV_RE.sub('', line)
+    m = _CHECKOUT_AT_A_REV_RE.search(line)
+    if m:
+        tokens = [t for t in re.split(r'[\s,\'"\[\]()]+', m.group('mid')) if t]
+        if any(t.startswith('--source') or not t.startswith('-')
+               for t in tokens):
+            line = line[:m.end()]
+    return line
+
+
 PINNED_PERMALINK_RE = re.compile(
     r'https?://(?:github\.com/[^/\s]+/[^/\s]+/(?:blob|tree|raw)/'
     r'|raw\.githubusercontent\.com/[^/\s]+/[^/\s]+/)[0-9a-f]{40}/[^\s)\]>"\'`]*')
@@ -11789,7 +11816,9 @@ def _names_another_repo(line, path, own_slug):
        'qualifies it by another repository ("OtherSet\'s tools/x.py"). Nor '
        'about history, which names a path as it was: a generated view (its '
        'source is read), a closed todo item, a `## Story` section, or a '
-       'record file precedent.json declares in `record_paths`.',
+       'record file precedent.json declares in `record_paths`; nor a path a '
+       'line reads at a named commit (`<rev>:path`, or checkout/restore '
+       'given a revision before `--`).',
        selects_on_removal=True)
 def _rename_updates_links(ctx):
     base = _published_default_branch()
@@ -11965,7 +11994,9 @@ def _rename_updates_links(ctx):
                 # repository's file: the same rule the sync uses before it
                 # removes a file no source ships any more (2026-10-19).
                 if old in line and _names_path(_strip_other_repo_urls(
-                        PINNED_PERMALINK_RE.sub('', line), _own_slug), old) \
+                        PINNED_PERMALINK_RE.sub(
+                            '', _strip_paths_read_at_a_commit(line)),
+                        _own_slug), old) \
                         and not _names_another_repo(line, old, _own_slug):
                     if moved and is_guarded_fallback(rel, line, old):
                         continue  # the fallback beside tools/, as templates write it
