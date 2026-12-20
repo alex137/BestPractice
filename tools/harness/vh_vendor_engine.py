@@ -3989,6 +3989,20 @@ def check_vendor_engine_consumer_case():
         cases.append(('refresh() without --force refuses a hand-edited vendored file',
                       r.returncode != 0 and 'hand-edited' in (r.stdout + r.stderr),
                       r.stdout + r.stderr))
+        # The throwaway clone has no GitHub verdict. Force only permits
+        # overwriting local drift, not vendoring an unverified upstream.
+        r = subprocess.run([sys.executable, str(consumer / 'tools' / 'precedent_vendor_engine.py'),
+                            'refresh', str(upstream), '--force'], capture_output=True, text=True)
+        cases.append(('refresh() with --force still refuses an unverified source tree',
+                      r.returncode != 0 and 'has no passing GitHub test yet' in (r.stdout + r.stderr)
+                      and hand_edited.read_bytes() != original_bytes, r.stdout + r.stderr))
+        # Plant the exact-tree pass marker in the isolated, self-origin clone
+        # only. This supplies the same proof a real upstream would publish;
+        # no production ref or GitHub result is changed by the fixture.
+        tree = subprocess.check_output(['git', '-C', str(upstream), 'rev-parse',
+                                        'HEAD^{tree}'], text=True).strip()
+        subprocess.run(['git', '-C', str(upstream), 'update-ref',
+                        f'refs/precedent/passed/{tree}', 'HEAD'], check=True)
         r = subprocess.run([sys.executable, str(consumer / 'tools' / 'precedent_vendor_engine.py'),
                             'refresh', str(upstream), '--force'], capture_output=True, text=True)
         cases.append(('refresh() with --force actually overwrites the hand-edited file '
