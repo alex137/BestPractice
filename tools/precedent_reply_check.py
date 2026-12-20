@@ -3280,9 +3280,26 @@ def _landing_word(root=None):
         return 'the landing branch'
 
 
-def _go_ahead_words(root=None):
+TASKER_GO_AHEAD = 'once the session that tasked this one says to land it'
+
+
+def _go_ahead_words(root=None, transcript=None):
     """The ladder's word for a person on it, plain words for everyone else
-    (off the ladder, the engine says no ladder word)."""
+    (off the ladder, the engine says no ladder word).
+
+    A SESSION NO PERSON HAS TYPED INTO WAITS ON ITS TASKER (2026-12-20,
+    practice: report-up-the-chain). Workers ended "lands when you say
+    Booked" because this line put those words in their mouths, and the app
+    showed each one as waiting on the person, who asked three times in one
+    day whether he had to answer. Until a person types into the session,
+    the hold is named as its tasker's."""
+    try:
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+        import precedent_role as _pr
+        if _pr.typed_by_person(transcript or _pr.transcript_for()) is False:
+            return TASKER_GO_AHEAD
+    except Exception:                                         # noqa: BLE001
+        pass
     try:
         sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
         import precedent_ladder as _pl

@@ -13,6 +13,36 @@
 # here: one would replace verify_harness.py's own __doc__ when executed.
 
 
+def check_reply_hold_names_the_tasker_in_a_sent_session():
+    """A session no person has typed into is told its unlanded work waits on
+    the session that tasked it, never on "your go-ahead" (2026-12-20,
+    practice: report-up-the-chain). The reply check put "once you give the
+    go-ahead" into every hold line, so tasked workers ended addressing the
+    person, and the app showed each one as waiting on them. Planted: a
+    transcript whose only prompt was sent by a session. Control: once a
+    person types, the person's wording returns."""
+    import json as _json, tempfile
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import precedent_reply_check as rc
+    with tempfile.TemporaryDirectory() as td:
+        sent = pathlib.Path(td) / 'sent.jsonl'
+        sent.write_text(_json.dumps({'type': 'user', 'textNotTyped': True,
+                                     'message': {'content': 'a task'}}) + '\n',
+                        encoding='utf-8')
+        typed = pathlib.Path(td) / 'typed.jsonl'
+        typed.write_text(sent.read_text(encoding='utf-8') + _json.dumps(
+            {'type': 'user', 'message': {'content': 'Yes'}}) + '\n', encoding='utf-8')
+        cases = [
+            ('a session only another session has written to waits on its tasker',
+             rc._go_ahead_words(str(ROOT), str(sent)) == rc.TASKER_GO_AHEAD),
+            ('CONTROL: once a person types, the hold is theirs again',
+             rc._go_ahead_words(str(ROOT), str(typed)) != rc.TASKER_GO_AHEAD),
+        ]
+    bad = [n for n, ok in cases if not ok]
+    check(f'the reply check names the tasker in a session no person typed into '
+          f'({len(cases)} stated cases)', not bad, '; '.join(bad))
+
+
 def check_owned_paths_previews_the_boundary():
     """precedent_owned_paths.py names every touched owned path with its
     owner, says the rest is the contributor's, and never reads a missing
