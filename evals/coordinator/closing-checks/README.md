@@ -24,8 +24,8 @@ No selective mode exists; an unknown value uses the original full path.
    is no enforcement change to roll back. Do not replay the actual Stop hook
    on a production transcript: it may write its usual outcome records.
 
-A POSIX-style GNU `stat`, GNU `timeout` and Bash 5's `EPOCHREALTIME` are needed
-for complete measurements. Missing tools, no repository, Stop repair bypass,
+A Linux environment supporting `stat -Lc`, `timeout` and Bash 5's
+`EPOCHREALTIME` is needed for complete measurements. Missing tools, no repository, Stop repair bypass,
 a missing sidecar, a log write failure or a 30-second observation timeout may
 mean a missing row or unknown measurements; reconcile the count. Missing
 rows never qualify as successes.
