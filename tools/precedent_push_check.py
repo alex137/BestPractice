@@ -2962,6 +2962,13 @@ def main(argv):
             mark = 'basic' if name in BASIC_CHECKS else 'full '
             print(f'  {name:16} [{mark}] {shown_interpreter(a)} {" ".join(a[1:])}')
             print(f'  {"":16}         replaces {replaces}')
+        # The basic-tier per-file stage is conditional on a named base.
+        # Account for it even when --list is invoked without a base, just as
+        # the rest of the list accounts for the full and basic tiers.
+        rel = HERE.relative_to(root) if HERE.is_relative_to(root) else HERE
+        print(f'  {CHANGED_FILES_CHECK[0]:16} [basic] python3 '
+              f'{rel / "precedent_push_check.py"} --changed-files-check {since or "REF"}')
+        print(f'  {"":16}         when a changed-since base is known; {CHANGED_FILES_CHECK[1]}')
         wf_text = ''.join(w.read_text(encoding='utf-8', errors='replace')
                           for w in sorted((root / '.github' / 'workflows').glob('*.y*ml')))
         here = {c: w for c, w in GITHUB_ONLY_STEPS.items() if c in wf_text}
