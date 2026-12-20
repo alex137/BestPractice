@@ -787,12 +787,14 @@ def check_push_to_main_skips_what_already_passed():
             '#!/bin/sh\n'
             '[ -n "${FAKE_GH_FAIL:-}" ] && exit 1\n'
             'case "$2" in\n'
+            '  */actions/runs/99/jobs*)\n'
+            '    if [ -n "${FAKE_HOLLOW:-}" ]; then echo 0; else echo 1; fi ;;\n'
             '  */actions/runs/*) echo 42 ;;\n'
             '  */actions/workflows/42/runs*)\n'
             '    sha=$(printf %s "$2" | sed \'s/.*head_sha=\\([0-9a-f]*\\).*/\\1/\')\n'
             '    case "$2" in\n'
             '      *status=success*)\n'
-            '        if grep -qx "$sha" "$FAKE_GH_PASSED"; then echo 1; else echo 0; fi ;;\n'
+            '        if grep -qx "$sha" "$FAKE_GH_PASSED"; then echo 99; fi ;;\n'
             '      *) if grep -qx "$sha" "$FAKE_GH_RUNNING" 2>/dev/null; then echo 1; else echo 0; fi ;;\n'
             '    esac ;;\n'
             '  *) exit 1 ;;\n'
@@ -803,7 +805,7 @@ def check_push_to_main_skips_what_already_passed():
 
         running = tmp / 'running.txt'
 
-        def decide(sha, passed_shas, fail=False, running_shas=()):
+        def decide(sha, passed_shas, fail=False, running_shas=(), hollow=False):
             passed.write_text(''.join(s + '\n' for s in passed_shas), encoding='utf-8')
             running.write_text(''.join(s + '\n' for s in running_shas), encoding='utf-8')
             out, summ = tmp / 'out', tmp / 'summary'
@@ -813,6 +815,8 @@ def check_push_to_main_skips_what_already_passed():
                      GITHUB_REPOSITORY='o/r', GITHUB_RUN_ID='7',
                      GITHUB_OUTPUT=str(out), GITHUB_STEP_SUMMARY=str(summ),
                      FAKE_GH_PASSED=str(passed), FAKE_GH_RUNNING=str(running))
+            if hollow:
+                e['FAKE_HOLLOW'] = '1'
             if fail:
                 e['FAKE_GH_FAIL'] = '1'
             r = subprocess.run(['bash', str(script)], cwd=str(repo), env=e,
@@ -839,6 +843,9 @@ def check_push_to_main_skips_what_already_passed():
         rc, out, _ = decide(c4, [m3])
         cases.append(('a direct push of new files, its parent passed: runs',
                       'skip=false' in out, out))
+        rc, out, _ = decide(m1, [h1], hollow=True)
+        cases.append(('a successful decision-only run is not a passing test',
+                      rc == 0 and 'skip=false' in out, out))
         # 2026-10-12: a direct-route merge lands while its pull request's
         # own run of the same files is still going; main waits on that
         # run's verdict instead of starting a second one beside it.
@@ -1002,7 +1009,8 @@ def check_every_verdict_returning_check_is_recorded():
     backstop."""
     import precedent_push_check as ppc
     src = harness_parts.read_all(ROOT)
-    bad = ppc.unrecorded_harness_checks(src)
+    bad = ppc.unrecorded_harness_checks(
+        path.read_text(encoding='utf-8') for path in harness_parts.paths(ROOT))
     defined = len(re.findall(r'^def check_[a-z_0-9]+\(', src, re.M))
     return (not bad, f'{defined} check(s), all recorded',
             '; '.join(f'{n}: {d}' for n, d in bad))
@@ -1036,8 +1044,9 @@ def check_changed_files_refuses_an_uncalled_harness_check():
                  + added})
         rc2, out2 = run2()
         commit3, run3 = _changed_files_fixture(td / 'bare', {rel: base})
-        commit3({rel: base + verdict + '\n\ndef _go():\n'
-                 '    check_zz_verdict()\n'})
+        commit3({rel: base.replace('def main():\n    pass',
+                                   'def main():\n    check_zz_verdict()')
+                 + verdict})
         rc3, out3 = run3()
     want = ('tools/verify_harness.py: check_zz_uncalled defined but never '
             'called from main()')
@@ -1048,6 +1057,22 @@ def check_changed_files_refuses_an_uncalled_harness_check():
         ('a verdict-returning check called bare is refused, by name',
          rc3 == 1 and 'check_zz_verdict called bare' in out3),
     ]
+    import precedent_push_check as ppc
+    real_verdict = verdict.replace('not bad', 'len(bad) == 0')
+    for name, body, expected in (
+            ('a different tuple expression called bare', '    check_zz_verdict()', True),
+            ('only a comment names the check', '    # check_zz_verdict()\n    pass', True),
+            ('only a string names the check', '    "check_zz_verdict()"', True),
+            ('a dead helper calls it', '    pass\n\ndef _dead():\n    check_zz_verdict()', True),
+            ('registered in a never-entered branch', '    if False:\n        check("z", *check_zz_verdict())', True),
+            ('control: the tuple is recorded', '    check("z", *check_zz_verdict())', False)):
+        src = base.replace('def main():\n    pass', 'def main():\n' + body) + real_verdict
+        cases.append((name, bool(ppc.unrecorded_harness_checks(src)) == expected))
+    quick = (ROOT / '.github/workflows/quick-check.yml').read_text(encoding='utf-8')
+    cases.append(('the server PR check invokes the same changed-files check',
+                  'pull_request:' in quick and 'branches: [main]' in quick
+                  and 'name: Quick changed-files check' in quick
+                  and 'precedent_push_check.py --changed-files-check "$BASE_SHA"' in quick))
     bad = [n for n, ok in cases if not ok]
     return (not bad, f'{len(cases)} stated cases',
             '; '.join(bad) + ('' if not bad else

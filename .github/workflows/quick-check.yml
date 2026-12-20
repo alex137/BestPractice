@@ -1,0 +1,29 @@
+name: Quick check
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, ready_for_review, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  quick-check:
+    name: Quick changed-files check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the proposed merge
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      # Use the same structural check as a local push. A missing base refuses
+      # rather than approving an unread change. No full harness is run here.
+      - name: Check the changed files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 tools/precedent_push_check.py --changed-files-check "$BASE_SHA"

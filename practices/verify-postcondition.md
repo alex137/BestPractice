@@ -46,6 +46,13 @@ messages:
   -q origin BRANCH && git branch -r --contains SHA`), or say how old the reading is
   ([gotcha](https://github.com/alex137/BestPractice/blob/staging/gotchas/gotcha-2026-09-30-an-unfetched-remote-ref-says-a-merge-never-happened.md)).
 
+- **A successful workflow isn't necessarily a successful test.** Before saying
+  main passed full validation or recommending a vendor update, name main's
+  exact commit and the successful run that actually executed the required
+  checks, or its verified receipt for those exact files. A deferred, skipped,
+  cancelled-before-running, unreadable or still-running test is not a pass.
+  When verification is unavailable, say so and keep the rollout on hold.
+
 ## Why
 Neither command malfunctioned. Both did exactly what they were literally asked
 to do. The defect was reading *"the command ran"* as *"my intent was
