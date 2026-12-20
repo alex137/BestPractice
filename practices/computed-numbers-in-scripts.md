@@ -5,7 +5,7 @@ tier:        on-demand
 severity:    default
 applies_to:  ["**/*.md"]
 applies_to_why: "Set at phase 1 from the Install text, which named a path unambiguously. Decided: phase 1."
-occasion:    "writing a document that cites a computed number"
+occasion:    "writing a document or a check that cites a computed number"
 gates:       []
 index_clause: "computed content lives in a sync-gated generated block"
 checked_by:  "tools/precedent_check.py"
@@ -15,7 +15,7 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       null
-approved_by: "BestPractice (pre-fork)"
+approved_by: "BestPractice (pre-fork); a check reads a figure it can count instead of carrying a typed copy, Alex, 2026-12-20, relayed by another project's thread under his standing word of 2026-12-18 (\"You clearly can start threads that do BestPractice updates. You do it.\"), after asking \"BestPractice or process things we need to fix?\" (assented: the findings were that thread's, the wording this change's)"
 source_practice_number: 19
 ---
 ## Rule
@@ -34,6 +34,13 @@ when the document's block no longer matches the script's output — and runs wit
 the repo's other pre-commit gates; `--write` regenerates the blocks in place.
 Never hand-edit inside a generated block: the numbers live in the script, the
 document is a render target.
+
+**A check never carries a typed copy of a figure it can read.** A total, a
+count or a list length a check could take from the thing it counts is read
+from it at run time. A figure typed in by hand goes stale the first time the
+thing grows. A second stale copy of the kind means every such pin in that
+check is computed, not corrected again
+([fix-says-cause-or-instance](fix-says-cause-or-instance.md)).
 
 ## Detail
 
@@ -65,6 +72,9 @@ Two details of the sentinel form are deliberate. HTML comments render as
 nothing on hosted markdown, so the plumbing stays invisible to readers, and
 explicit block boundaries make regeneration deterministic rather than a
 fuzzy match against prose that keeps drifting.
+
+
+**2026-12-20: one typed count, stale twice in a day.** In one project a check carried a self-test's total as text. The total changed, the check went red, and the figure was retyped; later the same day it went stale again. Each time the fix was the instance. The cause was that the check held a copy of a number it could have read.
 
 ## Install
 Copy `tools/doc_sync.py`; register pairs in its `PAIRS` list; wrap

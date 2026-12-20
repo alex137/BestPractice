@@ -206,9 +206,9 @@ a number in a sentence. That is `docs-track-models`, happening here.
 |---|---|
 | Practices in the catalogue | 223 |
 | Resident, loaded every session | 7 of 223 practices |
-| Resident block size | ≈977 tokens of a 1750-token hard cap |
+| Resident block size | ≈997 tokens of a 1750-token hard cap |
 | `## Rule` share of the catalogue | 15% of the catalogue |
-| Rules still over 150 words | 116 |
+| Rules still over 150 words | 117 |
 | Carrying a `## Detail` | 191 |
 | Carrying a `## Story` | 223 |
 | Enforced by a check | 72 of 223 practices carry a `checked_by` |

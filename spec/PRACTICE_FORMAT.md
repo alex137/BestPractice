@@ -459,7 +459,7 @@ Two constraints from the plan's phase-3 row governed every decision:
 | | after phase 1 | after phase 1.5 | after phase 3 |
 |---|---|---|---|
 | `## Rule` share of the catalogue | 44% | 40% | **28%** |
-| Practices with `## Rule` over 150 words | 16 | 20 | **9** |
+| Practices with `## Rule` over 150 words | 16 | 20 | **10** |
 | Resident block, generated | — | ≈621 tokens | **≈312 tokens** |
 | Words in `## Detail` | — | — | **9,076** |
 

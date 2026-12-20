@@ -44,7 +44,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [cite-the-incident](practices/cite-the-incident.md) | on-demand | writing a new convention or rule |
 | [code-cites-practice](practices/code-cites-practice.md) | on-demand | writing code because a specific practice requires it |
 | [commits-credit-the-driver](practices/commits-credit-the-driver.md) | on-demand | making the first commit of a session for a person |
-| [computed-numbers-in-scripts](practices/computed-numbers-in-scripts.md) | on-demand | writing a document that cites a computed number |
+| [computed-numbers-in-scripts](practices/computed-numbers-in-scripts.md) | on-demand | writing a document or a check that cites a computed number |
 | [conclusion-reaches-the-deliverable](practices/conclusion-reaches-the-deliverable.md) | on-demand | replying with a new conclusion that affects a project decision |
 | [constants-are-risk-inputs](practices/constants-are-risk-inputs.md) | on-demand | a model or comparison rests on a constant nobody decided |
 | [control-asserts-which-failure](practices/control-asserts-which-failure.md) | on-demand | writing a test, fixture or control that proves a guard fires, or any test or check that reports a failure |
