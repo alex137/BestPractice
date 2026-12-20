@@ -10676,8 +10676,8 @@ def untested_tip_refusal(clone, commit, pb=None):
     taken, or None to take it.
 
     None off main, where the source has no GitHub test, when the tip carries
-    a passed marker or GitHub says it passed, and when GitHub cannot be
-    asked at all (said as a NOTICE, as Update Vendors says it)."""
+    a passed marker or GitHub verifies an actual passing run for its tree.
+    An unread verdict refuses the tip, just like a running or failed test."""
     if FOLLOWED_BRANCH != SOURCE_BRANCH or not commit:
         return None
     pb = pb or _source_branches_module(clone)
@@ -10690,15 +10690,10 @@ def untested_tip_refusal(clone, commit, pb=None):
         marked = pb.passed_markers(clone) or set()
         if marked and _rev(clone, f'{commit}^{{tree}}') in marked:
             return None
-        state, detail = pb.github_test_state(clone, commit, tests)
+        state, detail = pb.github_test_state(clone, commit, tests, exact_tree=True)
     except Exception as e:  # never let the question itself break a refresh
         state, detail = 'unknown', str(e)
     if state == 'passed':
-        return None
-    if state == 'unknown':
-        print(f"NOTICE: precedent_vendor_engine refresh: could not ask GitHub "
-              f"whether {SOURCE_BRANCH}'s test passed on {commit[:12]} "
-              f"({detail}), so this takes it without knowing.")
         return None
     return (f"the newest {SOURCE_BRANCH}, {commit[:12]}, has no passing GitHub "
             f"test yet ({state}: {detail}), and a refresh takes only a "
@@ -10741,7 +10736,7 @@ def newest_passed_main(clone, tip, pb=None, window=PASSED_WINDOW):
         try:
             if marked and _rev(clone, f'{sha}^{{tree}}') in marked:
                 return sha, n
-            if tests and pb.github_test_state(clone, sha, tests)[0] == 'passed':
+            if tests and pb.github_test_state(clone, sha, tests, exact_tree=True)[0] == 'passed':
                 return sha, n
         except Exception:  # noqa: BLE001
             return None, n

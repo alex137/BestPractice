@@ -6823,14 +6823,14 @@ GREEN_WINDOW = 10
 TAKE_FLAG = '--take-anyway'
 _STATE_WORDS = {'failed': 'failed on', 'running': 'is still running on',
                 'none': 'has not run on',
-                'unmarked': 'left no passed marker, and GitHub could not be asked, on'}
+                'unmarked': 'left no passed marker, and a passing test could not be verified, on'}
 
 
 def main_test_state(sha, tests):
     """-> (state, detail): main's GitHub test on `sha` of the source clone,
     as precedent_branches.github_test_state reads it. Its own name so the
     harness can stand GitHub in."""
-    return pb.github_test_state(SOURCE, sha, tests)
+    return pb.github_test_state(SOURCE, sha, tests, exact_tree=True)
 
 
 def passed_trees():
@@ -6864,14 +6864,6 @@ def _why_not_newer(skipped, details=None):
     return "GitHub's test " + ' and '.join(parts)
 
 
-def _attach_remedy(detail):
-    """-> how to give this session GitHub access to the source, when
-    `detail` says it has none; '' otherwise (github_budget.attach_remedy)."""
-    try:
-        import github_budget as _gb
-    except ImportError:
-        return ''
-    return _gb.attach_remedy(detail, pb._slug(SOURCE) or 'alex137/BestPractice')
 
 
 def source_commit(follow, tip, take=None):
@@ -6881,9 +6873,8 @@ def source_commit(follow, tip, take=None):
     `tip` is `follow`'s newest commit. Off main, or with no GitHub test in
     the source (precedent_branches.github_tests), the tip, as before. On
     main, the newest first-parent commit whose test passed; a 'step' line
-    when that is not the tip. GitHub not answering about the tip: the tip,
-    with a 'warning', never silently. Nothing passed within GREEN_WINDOW, or
-    GitHub stopping partway: 'failed', and nothing is taken.
+    when that is not the tip. If GitHub cannot be asked, only a proven older
+    tree may be taken. Nothing passed within GREEN_WINDOW: 'failed', and nothing is taken.
 
     With `take`, the person named a commit of `follow` to take anyway: it is
     taken whatever its test says, and the step and 'commit_note' record that
@@ -6940,22 +6931,15 @@ def source_commit(follow, tip, take=None):
         else:
             state, detail = main_test_state(sha, tests)
         details[sha] = detail
-        if state == 'unknown' and marked:
-            # GitHub cannot be asked, and the markers can: a commit without
-            # one is not known to have passed, so look further back for the
-            # newest that is. Before the first marker existed there is none
-            # to find, and the tip is taken with a warning, as before.
+        if state == 'unknown':
+            # An unread verdict is not a passing one. Look for an older
+            # proven tree, including its git receipt when the API is down.
             skipped.append((sha, 'unmarked'))
-            unknown = detail
             continue
         if state == 'passed':
             out['commit'] = sha
             if skipped:
                 n = len(skipped)
-                # No attach advice here (2026-10-17, a consumer's session):
-                # the commit taken is the newest with a recorded pass, which
-                # is right, and the advice pushed a read-only session toward
-                # a push grant only to read a public check's status.
                 unread = any(st == 'unmarked' for _s, st in skipped)
                 out['step'] = (f"took {follow} @ {sha[:12]}"
                                + (", the newest with a recorded pass" if unread else '')
@@ -6964,36 +6948,7 @@ def source_commit(follow, tip, take=None):
                                f"{tip[:12]}, because {_why_not_newer(skipped, details)}. This "
                                f"repo gets the newer ones once their test passes")
             return out
-        if state == 'unknown':
-            if not skipped:
-                again = ("Run it again once GitHub answers")
-                fix = _attach_remedy(detail)
-                if fix:
-                    # The session has no GitHub access to the source: no
-                    # wait fixes that, attaching it does (practice:
-                    # reach-or-ask).
-                    again = fix[0].upper() + fix[1:]
-                out['warning'] = (f"could not ask GitHub whether {follow}'s test "
-                                  f"passed ({detail}), so this took the newest "
-                                  f"{follow}, {tip[:12]}, without knowing. {again}")
-                return out
-            out['failed'] = (f"GitHub stopped answering ({detail}) while this "
-                             f"looked for the newest {follow} whose test passed, "
-                             f"after finding that {_why_not_newer(skipped, details)}. "
-                             f"Nothing was taken. Run "
-                             f"it again, or take a commit anyway in the person's "
-                             f"own words with {TAKE_FLAG} <commit>")
-            out['commit'] = None
-            return out
         skipped.append((sha, state))
-    if any(state == 'unmarked' for _, state in skipped):
-        fix = _attach_remedy(unknown)
-        out['warning'] = (f"could not ask GitHub whether {follow}'s test passed "
-                          f"({unknown}), and none of {follow}'s newest "
-                          f"{len(commits)} commits carries a passed marker, so "
-                          f"this took the newest {follow}, {tip[:12]}, without "
-                          f"knowing" + (f". {fix[0].upper() + fix[1:]}" if fix else ''))
-        return out
     out['commit'] = None
     out['failed'] = (f"none of {follow}'s newest {len(commits)} commits passed "
                      f"GitHub's test: {_why_not_newer(skipped, details)}. Nothing was "

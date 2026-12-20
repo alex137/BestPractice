@@ -2894,7 +2894,7 @@ def check_main_test_cadence():
             return _time.strftime('%Y-%m-%dT%H:%M:%SZ', _time.gmtime(now - hours_ago * 3600))
 
         def run(hours_ago, conclusion='success', branch='to-main-2026-09-30'):
-            return {'path': WF, 'status': 'completed', 'conclusion': conclusion,
+            return {'id': int(hours_ago) + 100, 'path': WF, 'status': 'completed', 'conclusion': conclusion,
                     'head_branch': branch, 'created_at': iso(hours_ago),
                     'html_url': 'U'}
 
@@ -2905,6 +2905,10 @@ def check_main_test_cadence():
             def call(self, path, cache=True):
                 if self.fail:
                     return None, self.fail
+                if '/jobs?' in path:
+                    return {'jobs': [{'name': 'Light check', 'conclusion': 'success',
+                                      'steps': [{'name': 'Run the light check',
+                                                 'conclusion': 'success'}]}]}, None
                 return {'workflow_runs': self.runs}, None
 
         pb._slug = lambda root: 'o/r'
@@ -2971,7 +2975,7 @@ def check_main_test_cadence():
         d, why = due([run(10)])
         cases.append(('a value of 0 is every Promote', d is True))
 
-        ok_run = {'path': WF, 'status': 'completed', 'conclusion': 'success',
+        ok_run = {'id': 10, 'path': WF, 'status': 'completed', 'conclusion': 'success',
                   'created_at': '2026-09-30T10:00:00Z', 'head_sha': 'SHA'}
         skipped = dict(ok_run, conclusion='skipped', created_at='2026-09-30T11:00:00Z')
 
@@ -2979,6 +2983,10 @@ def check_main_test_cadence():
             def call(self, path, cache=True):
                 if '/pulls' in path:
                     return [], None
+                if '/jobs?' in path:
+                    return {'jobs': [{'name': 'Light check', 'conclusion': 'success',
+                                      'steps': [{'name': 'Run the light check',
+                                                 'conclusion': 'success'}]}]}, None
                 return {'workflow_runs': [ok_run, skipped]}, None
         st, _why = pb.github_test_state(repo, 'SHA', [(WF, True)], RunsGH())
         cases.append(('a skipped run newer than a pass reads "passed", never "failed" '
@@ -3000,7 +3008,7 @@ def check_main_test_cadence():
                         return [{'head': {'sha': 'HEAD'}, 'base': {'ref': 'main'},
                                  'number': 1240}], None
                     if '/jobs' in path:
-                        return {'jobs': jobs_of}, None
+                        return ({'jobs': jobs_of}, None) if jobs_of is not None else (None, 'unreadable')
                     if 'head_sha=HEAD' in path:
                         return {'workflow_runs': [pr_fail]}, None
                     return {'workflow_runs': on_sha}, None
@@ -3021,8 +3029,27 @@ def check_main_test_cadence():
         st, _why = pb.github_test_state(repo, 'SHA', [(WF, True)],
                                         runs_gh([push_ok], hollow_jobs))
         pr_fail = pr_fail_saved
-        cases.append(('a run that tested nothing and is the only run is kept: '
-                      'it reads "passed", never "never ran"', st == 'passed'))
+        cases.append(('a decision-only run with no other run has no proven pass', st == 'none'))
+        st, _why = pb.github_test_state(repo, 'SHA', [(WF, True)],
+                                        runs_gh([push_ok], None))
+        cases.append(('unreadable jobs cannot turn a deferred run green', st == 'unknown'))
+        light_skip = [{'name': 'Light check', 'conclusion': 'success',
+                       'steps': [{'name': 'Run the light check', 'conclusion': 'skipped'}]}]
+        st, _why = pb.github_test_state(repo, 'SHA', [(WF, True)],
+                                        runs_gh([push_ok], light_skip))
+        cases.append(('a light job whose test step skipped cannot hide the failed PR',
+                      st == 'failed'))
+        real = [{'name': 'Light check', 'conclusion': 'success',
+                 'steps': [{'name': 'Run the light check', 'conclusion': 'success'}]}]
+        st, _why = pb.github_test_state(repo, 'SHA', [(WF, True)],
+                                        runs_gh([push_ok], real))
+        cases.append(('control: a real successful test still passes', st == 'passed'))
+        pr_fail_saved, pr_fail = pr_fail, dict(pr_fail, conclusion='success')
+        st, _why = pb.github_test_state(repo, 'SHA', [(WF, True)],
+                                        runs_gh([], real), exact_tree=True)
+        pr_fail = pr_fail_saved
+        cases.append(('a PR pass without proof of the target tree is not a pass',
+                      st == 'unknown'))
         # 2026-10-28, measured: the push run on main finished green in 21s
         # having tested nothing, while the pull request's run went on for
         # eleven minutes. "running" was right; the detail now says where.

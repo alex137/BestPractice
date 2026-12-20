@@ -8474,8 +8474,8 @@ def check_update_adopts_an_earlier_runs_catalogue_mirror():
 def check_refresh_refuses_an_untested_main():
     """precedent_vendor_engine.untested_tip_refusal: a bare refresh following
     main refuses a tip whose GitHub test is running or failed, naming
-    Update Vendors and --take-anyway; it takes a passed one, and one GitHub
-    cannot be asked about, with a notice. And precedent_update.kept_older_note
+    Update Vendors and --take-anyway; it takes a passed one, but not one GitHub
+    cannot be asked about. And precedent_update.kept_older_note
     says plainly when Update Vendors kept an older main. 2026-10-18: Update
     Vendors said a bare "already current", a session went around it with
     refresh, and refresh vendored a main whose test was still running."""
@@ -8492,7 +8492,7 @@ def check_refresh_refuses_an_untested_main():
         def passed_markers(self, _clone):
             return set()
 
-        def github_test_state(self, _clone, _sha, _tests):
+        def github_test_state(self, _clone, _sha, _tests, **kwargs):
             return self.state
     tip = 'b8149f6' + '0' * 33
     got = {st: pve.untested_tip_refusal(ROOT, tip, pb=FakeBranches((st, 'why')))
@@ -8502,8 +8502,8 @@ def check_refresh_refuses_an_untested_main():
     check('a refresh refuses an untested main tip, and Update Vendors says '
           'when it kept an older one',
           all(got[st] and pve.TAKE_ANYWAY_FLAG in got[st] and 'precedent_update.py' in got[st]
-              for st in ('running', 'failed'))
-          and got['passed'] is None and got['unknown'] is None
+              for st in ('running', 'failed', 'unknown'))
+          and got['passed'] is None
           and 'b8149f60000' in note and 'no passing GitHub test yet' in note
           and pu.kept_older_note('x', 'main', tip, tip) == 'x',
           f'{got} / {note!r}')
@@ -8519,7 +8519,7 @@ def check_refresh_refuses_an_untested_main():
         def __init__(self, passed):
             self.passed = passed
 
-        def github_test_state(self, _clone, sha, _tests):
+        def github_test_state(self, _clone, sha, _tests, **kwargs):
             return ('passed', '') if sha == self.passed else ('running', '')
     if len(head) == 3:
         took = pve.newest_passed_main(ROOT, head[0], pb=PassesAt(head[2]))

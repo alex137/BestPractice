@@ -1036,11 +1036,11 @@ def check_update_vendors_takes_only_a_main_that_passed():
 
         text, handed, _held, asked = run_update('unreachable', {
             c0: ('unknown', 'curl exited 6'), c1: ('passed', 'ok')})
-        cases.append(('(d) GitHub cannot be reached: the newest main, with a warning that '
-                      'names why, never silently',
-                      handed == c0 and asked == [c0] and len(steps(text)) == 1
-                      and 'WARNING: could not ask GitHub' in steps(text)[0]
-                      and 'curl exited 6' in steps(text)[0], (handed, steps(text))))
+        cases.append(('(d) GitHub cannot verify the newest main: take an older '
+                      'proven one, never the unverified tip',
+                      handed == c1 and asked == [c0, c1] and len(steps(text)) == 1
+                      and 'left no passed marker' in steps(text)[0],
+                      (handed, asked, steps(text))))
 
         text, handed, held, _a = run_update('override', {c1: ('failed', 'url')},
                                             take=c1[:10])
@@ -1069,7 +1069,7 @@ def check_update_vendors_takes_only_a_main_that_passed():
         cases.append(('(g) GitHub cannot be asked and only the commit before carries '
                       'a marker: that one is taken, said in one line, no warning',
                       handed == c1 and len(steps(text)) == 1
-                      and 'left no passed marker, and GitHub could not be asked, on '
+                      and 'left no passed marker, and a passing test could not be verified, on '
                           f'{c0[:12]}' in steps(text)[0]
                       and 'WARNING' not in steps(text)[0], (handed, steps(text))))
         cases.append(('(g2) ...and that line says it took the newest commit with a '
@@ -1089,13 +1089,9 @@ def check_update_vendors_takes_only_a_main_that_passed():
         text, handed, _held, _a = run_update('marks-out-of-reach', {
             sha: ('unknown', 'curl exited 6') for sha in line}, marks=['0' * 40])
         cases.append(('(i) markers exist but none in reach, and GitHub cannot be asked: '
-                      'the newest main with a warning, as before markers',
-                      handed == c0 and len(steps(text)) == 1
-                      and 'WARNING' in steps(text)[0]
-                      and 'carries a passed marker' in steps(text)[0], (handed, steps(text))))
-        cases.append(('(i2) a network failure, not missing access: no attach advice',
-                      'add_repo' not in steps(text)[0] if steps(text) else False,
-                      steps(text)))
+                      'nothing is taken, with an explicit override available',
+                      handed is None and 'Nothing was taken' in text
+                      and '--take-anyway <commit>' in text, (handed, failure_detail(text, 600))))
 
         text, handed, _held, _a = run_update('all-red', {})
         cases.append(('...and with nothing green in reach, nothing is taken and the '

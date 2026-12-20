@@ -126,6 +126,7 @@ Run:
 Exit status: 0 everything passed; 1 a check failed; 2 nothing could be run
 (not a git checkout, or a repository of no kind this file knows).
 """
+import ast
 import collections
 import hashlib
 import json
@@ -1502,36 +1503,79 @@ def _harness_text(root):
 
 
 def unrecorded_harness_checks(src):
-    """-> [(name, why)] for each check_* in verify_harness.py's source `src`
-    whose verdict nobody reads: a verdict-returning one (its body ends in
-    `return (not bad...,`) called bare or never passed to check(), and any
-    check_* named nowhere else in the file."""
-    returning, cur = [], None
-    for line in src.splitlines():
-        m = _HARNESS_DEF_RE.match(line)
-        if m:
-            cur = m.group(1)
-        # `not bad,` was the original pattern and it missed
-        # `not bad_cases,` -- which is how
-        # check_reply_check_requires_a_destination_for_a_fence_block sat
-        # unreferenced until 2026-09-22.
-        if cur and re.match(r'^    return \(not bad\w*,', line) \
-                and cur not in returning:
-            returning.append(cur)
-    bare = set(re.findall(r'^\s+(check_\w+)\(\)\s*$', src, re.M))
-    wired = set(re.findall(r'\*(check_\w+)\(\)', src))
+    """Every top-level check_* must report exactly once from main().
+
+    The runner invokes self-reporting checks directly and records tuple
+    verdicts through check(label, *check_fn()). Comments, strings, calls
+    in other functions, and a bare tuple-returning call prove nothing.
+    Inspect syntax rather than the spelling of a verdict expression.
+    """
+    def returns_value(node):
+        # A return inside a local helper is not the enclosing check's verdict.
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef,
+                                  ast.ClassDef, ast.Lambda)):
+                continue
+            if isinstance(child, ast.Return):
+                if child.value is not None and not (
+                        isinstance(child.value, ast.Constant) and child.value.value is None):
+                    return True
+            elif returns_value(child):
+                return True
+        return False
+
+    # Parse each area separately: the suite is several megabytes, and
+    # keeping its combined syntax tree alive is expensive on CI shards.
+    defs, mains = [], []
+    try:
+        for part in [src] if isinstance(src, str) else src:
+            tree = ast.parse(part)
+            for node in tree.body:
+                if isinstance(node, ast.FunctionDef):
+                    if node.name.startswith('check_'):
+                        defs.append((node.name, returns_value(node)))
+                    elif node.name == 'main':
+                        mains.append(node)
+    except SyntaxError as exc:
+        return [('main', f'harness source could not be parsed: {exc}')]
+    if not defs:
+        return []
+    if len(mains) != 1:
+        return [('main', 'harness must have exactly one main()')]
+    counts = collections.Counter(name for name, _ in defs)
+    bare, wired = collections.Counter(), collections.Counter()
+    # All runner registrations are direct statements in main, not
+    # conditional branches, nested functions or unreachable helpers.
+    for stmt in mains[0].body:
+        if isinstance(stmt, (ast.Return, ast.Raise)):
+            break
+        if not isinstance(stmt, ast.Expr) or not isinstance(stmt.value, ast.Call):
+            continue
+        call = stmt.value
+        if not isinstance(call.func, ast.Name):
+            continue
+        if call.func.id in counts:
+            bare[call.func.id] += 1
+        if call.func.id == 'check':
+            for arg in call.args:
+                if (isinstance(arg, ast.Starred) and isinstance(arg.value, ast.Call)
+                        and isinstance(arg.value.func, ast.Name)
+                        and arg.value.func.id in counts):
+                    wired[arg.value.func.id] += 1
+
     bad = []
-    for fn in returning:
-        if fn in bare:
-            bad.append((fn, 'called bare -- its verdict is discarded; '
-                            f"call it as check('<name>', *{fn}())"))
-        elif fn not in wired:
-            bad.append((fn, 'defined but never called from main()'))
-    uses = collections.Counter(re.findall(r'\bcheck_\w+', src))
-    for fn in _HARNESS_DEF_RE.findall(src):
-        if uses[fn] <= 1:
-            bad.append((fn, 'defined but never called from main() -- it has '
-                            'never run'))
+    for name, returns in defs:
+        if counts[name] != 1:
+            bad.append((name, 'defined more than once'))
+        elif bare[name] + wired[name] == 0:
+            bad.append((name, 'defined but never called from main() -- it has never run'))
+        elif bare[name] + wired[name] != 1:
+            bad.append((name, 'registered more than once in main()'))
+        elif returns and bare[name]:
+            bad.append((name, 'called bare -- its verdict is discarded; '
+                        f"call it as check('<name>', *{name}())"))
+        elif not returns and wired[name]:
+            bad.append((name, 'registered as a returned verdict but no tuple is returned'))
     return bad
 
 
@@ -1988,7 +2032,8 @@ def changed_files_check(root, since):
             for fn in _HARNESS_DEF_RE.findall(
                     path.read_text(encoding='utf-8', errors='replace')):
                 where.setdefault(fn, path.relative_to(root).as_posix())
-        for fn, why in unrecorded_harness_checks(_harness_text(root)):
+        for fn, why in unrecorded_harness_checks(
+                path.read_text(encoding='utf-8') for path in (hp.paths(root) if hp else [harness])):
             problems.append(f'{where.get(fn, _RUNNER)}: {fn} {why}')
     problems += _retired_engine_files_unanswered(root, since)
     practice = [f for f in files if f.endswith('.md')
