@@ -5821,3 +5821,12 @@ def check_reply_gate_reports_only_this_sessions_flow():
     check(f'{name} ({len(cases)} stated cases)', not failed, '; '.join(failed))
 
 
+
+
+def check_closing_check_shadow_pilot():
+    """The opt-in shadow must never replace a full Stop verdict."""
+    result = subprocess.run(
+        [sys.executable, str(ROOT / 'evals' / 'coordinator' / 'closing-checks' / 'test_shadow.py')],
+        cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+    return (result.returncode == 0, 'closing-check shadow fixtures',
+            (result.stdout + result.stderr)[-2000:] if result.returncode else '')

@@ -23,3 +23,10 @@ closed:            null
 **What it would change.** A turn's closing check runs in full on every turn, and on a seat woken often that is a fixed cost per wake. Running only the steps that read what the turn changed, with the full check kept at landing, would cut that cost.
 
 **What it runs against.** [checks-read-only-the-work](../practices/checks-read-only-the-work.md) already scopes checks to the change, and [gates-fail-fast](../practices/gates-fail-fast.md) orders them; the question is whether a per-turn closing check can know which steps a change touches without reading more than it saves. Until that is measured, this stays a proposal.
+
+## Pilot
+
+Alex approved instrumentation and shadow-mode implementation on 2026-12-19,
+not selective enforcement. The [preregistered pilot](../evals/coordinator/closing-checks/PREDICTION.md)
+keeps existing enforcement authoritative. The proposal stays open pending
+measured outcomes and a decision on whether to try selective execution.

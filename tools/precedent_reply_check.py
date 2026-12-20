@@ -480,7 +480,7 @@ def _settle(reqs, repo):
     return kept
 
 
-def last_assistant_text(transcript):
+def last_assistant_text(transcript, *, records=None):
     """The text of the most recent assistant message in a Claude Code JSONL
     transcript -- every text block of it, joined.
 
@@ -489,8 +489,11 @@ def last_assistant_text(transcript):
     check, and blocking one would be a gate firing at a moment its practice
     never named."""
     try:
-        lines = [json.loads(l) for l in
-                 pathlib.Path(transcript).read_text(encoding='utf-8').splitlines() if l.strip()]
+        if records is not None:
+            lines = records
+        else:
+            lines = [json.loads(l) for l in
+                     pathlib.Path(transcript).read_text(encoding='utf-8').splitlines() if l.strip()]
     except (OSError, json.JSONDecodeError):
         return None
     for d in reversed(lines):
@@ -509,7 +512,7 @@ def last_assistant_text(transcript):
     return ''
 
 
-def assistant_timeline(transcript):
+def assistant_timeline(transcript, *, records=None):
     """-> [(context_tokens, text), ...] for every assistant message in the
     transcript, oldest first, or None if the transcript could not be read.
 
@@ -527,9 +530,12 @@ def assistant_timeline(transcript):
     is read, not estimated).
     """
     try:
-        lines = [json.loads(l) for l in
-                 pathlib.Path(transcript).read_text(encoding='utf-8').splitlines()
-                 if l.strip()]
+        if records is not None:
+            lines = records
+        else:
+            lines = [json.loads(l) for l in
+                     pathlib.Path(transcript).read_text(encoding='utf-8').splitlines()
+                     if l.strip()]
     except (OSError, json.JSONDecodeError):
         return None
     out = []
@@ -612,15 +618,18 @@ def _is_prompt_row(d):
     return True
 
 
-def turn_text_count(transcript):
+def turn_text_count(transcript, *, records=None):
     """-> how many assistant rows with prose this turn has written so far
     (the rows after the last prompt row), or None when the transcript cannot
     be read or shows no prompt row to count from. previous_section() skips
     that many: a reply is never compared with any part of its own turn."""
     try:
-        rows = [json.loads(l) for l in
-                pathlib.Path(transcript).read_text(encoding='utf-8').splitlines()
-                if l.strip()]
+        if records is not None:
+            rows = records
+        else:
+            rows = [json.loads(l) for l in
+                    pathlib.Path(transcript).read_text(encoding='utf-8').splitlines()
+                    if l.strip()]
     except (OSError, json.JSONDecodeError):
         return None
     count = None
@@ -638,16 +647,19 @@ def turn_text_count(transcript):
     return count
 
 
-def turn_written_paths(transcript):
+def turn_written_paths(transcript, *, records=None):
     """-> the file paths this turn created with the Write tool (the rows
     after the last prompt row), or [] when the transcript cannot be read.
     require_finished_plan_asks_to_act reads it: a plan file written this
     turn is a plan finished this turn. Write only, never Edit -- touching
     an existing document is not making a plan."""
     try:
-        rows = [json.loads(l) for l in
-                pathlib.Path(transcript).read_text(encoding='utf-8').splitlines()
-                if l.strip()]
+        if records is not None:
+            rows = records
+        else:
+            rows = [json.loads(l) for l in
+                    pathlib.Path(transcript).read_text(encoding='utf-8').splitlines()
+                    if l.strip()]
     except (OSError, json.JSONDecodeError):
         return []
     paths = None
@@ -667,11 +679,14 @@ def turn_written_paths(transcript):
     return paths or []
 
 
-def last_prompt_text(transcript):
+def last_prompt_text(transcript, *, records=None):
     """-> the text of the prompt that started this turn (the last user row
     that is not a tool result or meta row), or '' when the transcript cannot
     be read. What the person sent, a message relayed from another session
     included -- which is how a reply knows where its paste block goes."""
+    if records is not None:
+        return next((_row_text(d) for d in reversed(records)
+                     if isinstance(d, dict) and _is_prompt_row(d)), '')
     last = ''
     try:
         with open(transcript, encoding='utf-8') as fh:
@@ -706,7 +721,7 @@ def _output_is_gone(started_text):
     return path.startswith('/') and not os.path.exists(path)
 
 
-def turn_wake(transcript):
+def turn_wake(transcript, *, records=None):
     """What started this turn, when a background job did -> dict, else None.
 
     None for a turn a person started, and for a transcript that cannot be
@@ -744,9 +759,12 @@ def turn_wake(transcript):
     behavior, never a wrong refusal.
     """
     try:
-        rows = [json.loads(l) for l in
-                pathlib.Path(transcript).read_text(encoding='utf-8').splitlines()
-                if l.strip()]
+        if records is not None:
+            rows = records
+        else:
+            rows = [json.loads(l) for l in
+                    pathlib.Path(transcript).read_text(encoding='utf-8').splitlines()
+                    if l.strip()]
     except (OSError, json.JSONDecodeError):
         return None
     wake_at = None
