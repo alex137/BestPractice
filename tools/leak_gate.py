@@ -423,23 +423,36 @@ def units_to_scan(mode, rev_range):
         return units
 
     if mode == 'range':
-        units, seen = [], set()
+        # A MERGE IS READ FOR WHAT IT ADDS, AND NO BLOB IS HELD (2026-12-18).
+        # This walked each merge with `diff-tree -m`, which lists every file
+        # that differs from EITHER parent, and kept every blob's text in one
+        # list. A landing of 34 merges of branches cut from an old main
+        # listed thousands of files per merge, the gate grew past 13 GB and
+        # the kernel killed it, five times in one evening, with no output.
+        # `-c` lists only the files that differ from EVERY parent: a merge's
+        # own content (a conflict resolution, a file added in the merge).
+        # A file that matches one parent is that parent's content, and
+        # rev-list puts every commit of that parent not already behind the
+        # range's base in the range too, where it is scanned in its own
+        # right; behind the base, it is already published. And the units
+        # are a lazy sequence: each blob is read when the scan reaches it
+        # and dropped after, so memory stays at one file, not the range.
+        specs, seen = [], set()
         commits = _lines(_git_ok('rev-list', *rev_range.split()))
         for sha in commits:
             short = sha[:9]
             # The message is published with the commit. Scan it as text; it
             # has no path, so the path rules do not apply to it.
-            units.append((f'{short} (commit message)', None,
-                          _git_ok('log', '-1', '--format=%B', sha)))
-            names = _lines(_git_ok('diff-tree', '-r', '-m', '--no-commit-id',
+            specs.append((f'{short} (commit message)', None, ('msg', sha)))
+            names = _lines(_git_ok('diff-tree', '-r', '-c', '--no-commit-id',
                                    '--root', '--name-only', '--diff-filter=ACMR', sha))
             for rel in sorted(set(names)):
                 if (sha, rel) in seen:
                     continue
                 seen.add((sha, rel))
-                units.append((f'{short}:{rel}', rel,
-                              _blob(f'{sha}:{rel}') if is_texty(rel) else None))
-        return units
+                specs.append((f'{short}:{rel}', rel,
+                              ('blob', f'{sha}:{rel}') if is_texty(rel) else None))
+        return _LazyUnits(specs)
 
     # Tracked files PLUS untracked, non-ignored ones. A file that is one
     # `git add` away from being published is exactly what someone running
@@ -461,6 +474,30 @@ def units_to_scan(mode, rev_range):
                 text = None
         units.append((rel, rel, text))
     return units
+
+
+class _LazyUnits:
+    """The units of a range, read one at a time. Iterating yields the same
+    (display, rel, text) triples a list did, reading each text from git as
+    it is reached, so the scan holds one file's text at a time however long
+    the range is. Iterable more than once (the gate re-scans after a
+    blocklist refresh) and sized, for the OK line's count."""
+
+    def __init__(self, specs):
+        self._specs = specs
+
+    def __len__(self):
+        return len(self._specs)
+
+    def __iter__(self):
+        for display, rel, how in self._specs:
+            if how is None:
+                text = None
+            elif how[0] == 'msg':
+                text = _git_ok('log', '-1', '--format=%B', how[1])
+            else:
+                text = _blob(how[1])
+            yield display, rel, text
 
 
 def _blob(spec):

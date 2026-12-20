@@ -4615,6 +4615,7 @@ def _record_run_tests(root, entry):
 
 
 _FAILED_LINE = re.compile(r'precedent_push_check: FAILED -- (.+?) \(\d+s\)')
+_KILLED_LINE = re.compile(r'precedent_push_check: COULD NOT READ -- (.+?) was killed')
 
 
 def _failed_checks(out):
@@ -4628,6 +4629,13 @@ def _failed_checks(out):
         line = next((l.split(' | ', 1)[1].strip() for l in (out or '').splitlines()
                      if l.startswith(f'  {name} | ')), '')
         found.append({'check': name, 'line': line[:200]})
+    # A check the kernel killed is named on its own line, as unread
+    # (precedent_push_check._failed_summary), never as a finding.
+    for m in _KILLED_LINE.finditer(out or ''):
+        for name, sig in re.findall(r'([\w-]+) \(([A-Z]+[^()]*\(signal \d+\)|signal \d+)\)',
+                                    m.group(1)):
+            found.append({'check': name,
+                          'line': f'killed by {sig} before it finished; it read nothing'})
     if not found:
         last = next((l.strip() for l in reversed((out or '').splitlines())
                      if l.strip()), 'no output')
