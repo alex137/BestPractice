@@ -70,6 +70,37 @@ if [[ -n "$root" ]]; then
   done
 fi
 
+# The pilot is explicitly opt-in and observational. Its failure cannot
+# replace the incumbent verdict, and it never invokes a blocking check a
+# second time. Unknown mode is ordinary full enforcement.
+pilot_mode="${PRECEDENT_STOP_PILOT:-}"
+pilot_start="${EPOCHREALTIME:-}"
+pilot_before=""
+reply_start="" reply_end="" reply_rc=-1
+close_start="" close_end="" close_rc=-1
+advisory_start="" advisory_end="" advisory_rc=-1
+if [[ "$pilot_mode" == shadow && -n "$PRECEDENT_TRANSCRIPT_PATH" ]]; then
+  pilot_before="$(stat -Lc '%d:%i:%s:%y:%z' -- "$PRECEDENT_TRANSCRIPT_PATH" 2>/dev/null || true)"
+fi
+pilot_record() {
+  [[ "$pilot_mode" == baseline || "$pilot_mode" == shadow ]] || return 0
+  [[ -n "$tools" && -f "$tools/precedent_stop_check.py" ]] || return 0
+  local end="${EPOCHREALTIME:-}" stable=no after=""
+  if [[ "$pilot_mode" == shadow && -n "$pilot_before" ]]; then
+    after="$(stat -Lc '%d:%i:%s:%y:%z' -- "$PRECEDENT_TRANSCRIPT_PATH" 2>/dev/null || true)"
+    if [[ "$pilot_before" == "$after" ]]; then stable=yes; fi
+  fi
+  # A stalled observational run must not hold the real gate indefinitely.
+  # If timeout is absent, do not launch a potentially unbounded shadow run.
+  if ! command -v timeout >/dev/null 2>&1; then return 0; fi
+  printf '%s' "$input" | timeout 30s python3 "$tools/precedent_stop_check.py" \
+    --repo "$root" --mode "$pilot_mode" --start "$pilot_start" --end "$end" \
+    --stable "$stable" --reply "$reply_start" "$reply_end" "$reply_rc" \
+    --close "$close_start" "$close_end" "$close_rc" \
+    --advisory "$advisory_start" "$advisory_end" "$advisory_rc" \
+    >/dev/null 2>&1 || true
+}
+
 reasons=()
 
 if [[ -n "$tools" ]]; then
@@ -81,9 +112,13 @@ if [[ -n "$tools" ]]; then
   # a requirement a practice source declared. It checks nothing at all in a
   # repo where no source declares one.
   if [[ -f "$tools/precedent_reply_check.py" ]]; then
+    reply_start="${EPOCHREALTIME:-}"
+    reply_rc=0
     reply_out="$(echo "$input" | python3 "$tools/precedent_reply_check.py" --repo "$root" 2>&1)" || {
+      reply_rc=$?
       reasons+=("$reply_out")
     }
+    reply_end="${EPOCHREALTIME:-}"
   fi
 
   # …and CLOSE DETECTION, the other end of the same engine.
@@ -94,9 +129,13 @@ if [[ -n "$tools" ]]; then
   # material. All four, or it is silent. Like the reply check, it detects
   # nothing in a repo where no source declares a close_detect.json.
   if [[ -f "$tools/precedent_close_detect.py" ]]; then
+    close_start="${EPOCHREALTIME:-}"
+    close_rc=0
     close_out="$(echo "$input" | python3 "$tools/precedent_close_detect.py" --repo "$root" 2>&1)" || {
+      close_rc=$?
       reasons+=("$close_out")
     }
+    close_end="${EPOCHREALTIME:-}"
   fi
 fi
 
@@ -109,6 +148,7 @@ fi
 # start of every turn by reply-gate.sh, and each refusal ends with the
 # command that prints the full rules.
 if [[ ${#reasons[@]} -gt 0 ]]; then
+  pilot_record
   printf '%s\n' "${reasons[@]}" >&2
   exit 2
 fi
@@ -126,7 +166,11 @@ if [[ -n "$tools" && -z "${PRECEDENT_STOP_NO_ADVISORY:-}" ]]; then
   # in brief form at the START of the turn -- this call was reprinting it in
   # full at the END of every turn, on top of that, which is what "printing
   # is advisory and costs nothing" missed: it costs the person reading it.
-  python3 "$tools/precedent_gate.py" reply --brief >&2 || true
+  advisory_start="${EPOCHREALTIME:-}"
+  advisory_rc=0
+  python3 "$tools/precedent_gate.py" reply --brief >&2 || advisory_rc=$?
+  advisory_end="${EPOCHREALTIME:-}"
 fi
 
+pilot_record
 exit 0

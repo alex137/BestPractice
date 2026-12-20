@@ -416,6 +416,11 @@ def signals(records, repo):
     return out
 
 
+def archive_reply_matches(reply, phrases):
+    """The existing archive predicate, shared with the shadow selector."""
+    return any(_norm(p) in _norm(reply) for p in phrases)
+
+
 def evaluate(records, reqs, repo):
     """-> (should_block, message_lines). Every condition measured, in the
     order that makes the cheap ones fail first."""
@@ -427,7 +432,7 @@ def evaluate(records, reqs, repo):
         if not texts:
             return False, []
         reply = texts[-1]
-        if not any(_norm(p) in _norm(reply) for p in phrases):
+        if not archive_reply_matches(reply, phrases):
             continue                      # not the closing reply
         marker = r.get('candidate_marker') or DEFAULT_MARKER
         if any(_norm(marker) in _norm(t) for t in texts):

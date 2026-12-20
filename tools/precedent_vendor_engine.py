@@ -699,6 +699,8 @@ ENGINE_FILES = [
     # named 'precedent_reply_check')" on every single turn. Reproduced in a
     # stripped vendor tree before this line was added.
     'precedent_reply_check.py',
+    # Opt-in, read-only measurement of the Stop checks; no enforcement change.
+    'precedent_stop_check.py',
     # The registry of files the engine reads from a set's own folder, which
     # the reply check, close detection, the vocabulary list, the resolver and
     # the set copier all take their names from (2026-11-01,
