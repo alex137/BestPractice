@@ -17,7 +17,7 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-11-20"
-approved_by: "Morgan, 2026-11-20 (strength: decided), after a reply asked him to decide on \"Five new rule and process candidates from last night\" and never listed the five: \"how do we solve the general problem that you keep on referencing things that I have no idea what you're referencing since you don't put it there or link it (sometimes its in docs linked, sometimes it's mentioned dozens of messages from hours earlier etc).\" He chose BestPractice as its home over the ladder and writing sets the same day. Raised before on 2026-10-29, when about eight replies running asked him to answer \"the voice pack question\" without saying what it was.; extended 2026-12-09, Alex (strength: assented), relayed word for word by the two_am conversation thread: a number with a unit is a measure, not a counted set -- \"Yes on your picks and the fixes to BestPractice\""
+approved_by: "Morgan, 2026-11-20 (strength: decided), after a reply asked him to decide on \"Five new rule and process candidates from last night\" and never listed the five: \"how do we solve the general problem that you keep on referencing things that I have no idea what you're referencing since you don't put it there or link it (sometimes its in docs linked, sometimes it's mentioned dozens of messages from hours earlier etc).\" He chose BestPractice as its home over the ladder and writing sets the same day. Raised before on 2026-10-29, when about eight replies running asked him to answer \"the voice pack question\" without saying what it was.; extended 2026-12-09, Alex (strength: assented), relayed word for word by the two_am conversation thread: a number with a unit is a measure, not a counted set -- \"Yes on your picks and the fixes to BestPractice\"; a session linked at every mention, Alex, 2026-12-21, typed in another project's thread and relayed by it: \"When you refer to threads, please link to them.\" and \"Why do I have to go talk to a bestpractice thread that you created?\" (decided for linking every session mention and for questions going to the creating session; the wording is this change's, assented)"
 strength:    decided
 source_practice_number: null
 ---
@@ -30,6 +30,8 @@ reply, hours later. Scrolling back through the thread is exactly what fails.
 
 **Never one of these on its own:** "question 1", "the five candidates",
 "as above", "as discussed", "the X question", "the items above", "item 6".
+**A session is pointed at by its link, at every mention:** "the other
+thread" or a session's title alone sends the person searching their list.
 Each is a name for something, not the thing. Write the thing itself: the five
 candidates as five lines, question 2 as the question, the earlier point as
 one sentence. Or link it, when it lives in a file, a pull request or a page.
@@ -94,6 +96,9 @@ five" and never listed the five. It passed the reply gate, because
 pick, not that the things it points at are shown. The Boildown's item 1
 already said "no reference that needs the thread open", but only for Your
 next steps, and nothing enforced it. Morgan asked for the general fix.
+
+
+**2026-12-21: "When you refer to threads, please link to them."** A conversation thread in one project kept naming the other sessions it worked with by title or as "the other thread", and the person had to find each in their list before they could read it. They asked for a link at every mention.
 
 ## Install
 Nothing to configure. The reply gate carries it: registered on `reply`, it
