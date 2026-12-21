@@ -151,6 +151,8 @@ When a person gives a standing instruction, or proposes a new rule:
   rule-scope-ask — home it this turn; true elsewhere, propose it upstream and say so
 When a person's account of their own situation seems contradicted by the evidence:
   their-constraints-are-given — say it once, then work from theirs
+When a repository vendors Precedent or a shared set, or a session's own change to a source has just passed upstream:
+  update-vendors-daily — at least daily once main has passed; at once after a source update you caused
 When a source, dataset or page the work needs will not download, or sits behind a paywall or a login:
   fetch-by-hand — plain download, page reader, quoted note; then ask the person, with exact URLs
 When a tool, check or task cannot reach a repository, service, credential or file it needs:
