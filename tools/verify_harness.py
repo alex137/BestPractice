@@ -4877,6 +4877,7 @@ def main():
     check_global_gate_runs_a_repos_gate_only_from_above()
     check_reply_check_refuses_an_unlinked_branch_or_file()
     check_turn_start_names_what_the_last_reply_left_out()
+    check_reply_check_blocks_only_what_misleads_or_loses_work()
     check_switchboard_runs_the_hooks_of_the_repo_an_action_is_about()
     check_maintainer_heartbeat_names_a_missing_maintainer_once()
     check_reply_gate_trims_for_standing_sessions_and_one_line_forms()

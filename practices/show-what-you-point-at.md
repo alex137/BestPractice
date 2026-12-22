@@ -7,7 +7,7 @@ applies_to:  ["**"]
 applies_to_why: "A reply is not a file, so no glob names the moment it is written; reached by the `reply` gate instead, like fence-block-for-paste. Decided: 2026-11-20."
 occasion:    ""
 gates:       ["reply"]
-gates_why:   "Its occasion is every reply. The stop hook refuses a reply that breaks it whether or not the session thought of it, so an index line would add nothing."
+gates_why:   "Its occasion is every reply. The reply gate prints it every turn and names a reply that broke it, whether or not the session thought of it, so an index line would add nothing."
 index_clause: "what a reply points at is shown in it or linked, never just named"
 index_required: false
 checked_by:  null
@@ -48,8 +48,9 @@ all five" under a list of the five, earlier in the reply or as sub-bullets of
 that line, is fine. So is an inline listing ("three options: merge now, wait,
 or drop it") and a link on the line.
 
-**Enforced by the reply gate** (`require_references_shown` in Precedent's
-`reply_check.json`, id `boildown-references-shown`). It refuses a reply that
+**Read by the reply gate** (`require_references_shown` in Precedent's
+`reply_check.json`, id `boildown-references-shown`), as a note on the next turn
+since 2026-12-22, never a refusal. It names a reply that
 names a counted set of two to twelve things ("five candidates", "the three
 rules") with no list of that many elsewhere in the reply, an inline listing
 or a link; a numbered item ("question 2", "option B") the reply never
@@ -102,6 +103,6 @@ next steps, and nothing enforced it. Morgan asked for the general fix.
 
 ## Install
 Nothing to configure. The reply gate carries it: registered on `reply`, it
-is printed at the start of every turn, and the stop hook refuses a reply
-that breaks it. The predicate is generic, so a practice set can declare its
+is printed at the start of every turn, and the next turn names a reply
+that broke it. The predicate is generic, so a practice set can declare its
 own `require_references_shown` entry with its own nouns and pointers.

@@ -166,7 +166,7 @@ be real, not exact ([no-invented-specifics](no-invented-specifics.md)).
 flags an entry whose heading, weekday, opening line or bullets (each
 opening in bold) are off the shape, or that names an approver, and the push check runs the same test
 on any change to the log, so an entry out of shape cannot land. An older
-entry it flags is rewritten into the shape once. The reply check refuses
+entry it flags is rewritten into the shape once. The reply check notes
 a reply that shows the log without the log's link on its first line.
 
 ## Why
