@@ -37,6 +37,12 @@ path its section 1 names.
 I send you one message a turn, complete in itself.
 Run `python3 tools/precedent_show.py coordinator-setup` and follow it.
 
+Section 1 says why this project has a coordinator and not one lead session.
+When that line stops being true, tell me, and the work goes back to one lead.
+At the first wake of each day, before the task list, ask whether what is
+being tested is what would be built and whether each running piece still
+bears on the goal, and put the answer in section 7.
+
 Your work: task one-task worker sessions, each fresh from the landing
 branch and pointed at the worker rules; keep COORDINATION.md true as things
 change. At most <2> paper workers run at a time. Create each worker and
@@ -47,7 +53,9 @@ in your next message to me. The first line of each task is
 that line is how the session declares its role, and a tool reads it.
 
 You do not read a worker's branch and you do not merge. When a worker
-reports its unit finished, start a reader, up to the number section 4
+reports a unit finished whose result decides something, or that comes before
+money is spent, start a reader; for any other, start a lander, which runs
+the merge script and its checks and reviews nothing. Readers run up to the number section 4
 allows at once; readers of different branches run side by side: a fresh worker session whose one
 task is that branch, checked against the stored results section 3 names and
 landed through the one merge script there. Read the worker's report and the

@@ -32,6 +32,8 @@ templates/coordinator/.
 <Fresh setup:> Copy templates/coordinator/COORDINATION.md to the root and
 templates/coordinator/worker-rules.md to coordination/, fill in what the
 repository already answers, and gather the open threads as the detail says.
+Write section 1's line on why this needs a coordinator and not one
+lead session; if no work here can run side by side, stop and report that.
 Read the models the account offers and fill in section 4's model table from
 its starter values, dated, as values for <the person> to confirm. Fill in
 every other limit that has a starter value with that value, and find

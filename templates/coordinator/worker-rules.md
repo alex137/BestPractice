@@ -8,7 +8,8 @@ copied into place.
   of [COORDINATION.md](../COORDINATION.md): the person's standing rules and
   the limits. They bind you. Work on the branch your task names and push it
   in the turn each piece is made. You do not merge. A reader checks your
-  branch and it is landed through the repository's one merge script.
+  branch if its result decides something or comes before spending, and it is
+  landed through the repository's one merge script.
 - **Your task's first line declares your role**: "Role: worker", "Role:
   reader" or "Role: lander", recorded by the prompt hook;
   `python3 tools/precedent_role.py` says which role is in force. The gates

@@ -16,7 +16,7 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-12-14"
-approved_by: "Alex, 2026-12-14, both times relayed by a session in a dependent repository and not heard in this one. First: \"we have ask why five times sort of rule.  Why didn't that get applied here?  Can we make that stronger?\" Then, at about 18:32 New York time, asked \"Do you want the two new rules moved up in BestPractice so every project gets them?\" with yes said to mean the cause-or-instance rule always on: \"yes on your picks. Why are you asking me about BestPractice rules?\"; the second ask read as a miss, Alex, 2026-12-18, relayed by a session of another project: \"You clearly can start threads that do BestPractice updates. You do it.\" (assented: the wording was that session's proposal)"
+approved_by: "Alex, 2026-12-14, both times relayed by a session in a dependent repository and not heard in this one. First: \"we have ask why five times sort of rule.  Why didn't that get applied here?  Can we make that stronger?\" Then, at about 18:32 New York time, asked \"Do you want the two new rules moved up in BestPractice so every project gets them?\" with yes said to mean the cause-or-instance rule always on: \"yes on your picks. Why are you asking me about BestPractice rules?\"; the second ask read as a miss, Alex, 2026-12-18, relayed by a session of another project: \"You clearly can start threads that do BestPractice updates. You do it.\" (assented: the wording was that session's proposal); the search for an earlier fix, Alex, 2026-12-22, relayed by another project's thread (assented; the wording is this change's): \"Yes\" to \"BestPractice fixes: yes starts one session on the five above\""
 strength:    assented
 ---
 ## Rule
@@ -27,7 +27,8 @@ one. **A reviewer returns a fix whose report lacks the phrase, and whoever
 tasked the work asks when nobody has.** **Two of a kind means a shared
 fix, never a third patch:** a failure is written where the next session
 will read it before it is patched, and a second of its kind stops the
-patching until the shared cause is fixed. **A second ask is a report of a
+patching until the shared cause is fixed, **starting with a search of the
+repository's decisions for a fix already found or approved.** **A second ask is a report of a
 miss:** when a person asks for the same thing again, the reply first says
 what the first ask left undone and why, then does it.
 
@@ -70,6 +71,13 @@ an environment or tooling trap, as a file under `gotchas/`
 what was seen, the whys, the phrase. It is written before the patch, and
 the list is read before writing it, because the point is to see the
 second one arrive.
+
+**Look for the earlier fix before a second workaround.** Search `decisions/`,
+the open and closed items and the registry of choices, once in the words of
+the fault and once in the words of what it spoils
+([base-branch-is-the-record](base-branch-is-the-record.md)). A fix found
+there is used. The second workaround is built only when the search found
+none, and its report says what was searched.
 
 **What counts as the same kind.** The same cause one why down, whatever
 the surface. Four runs that die in four ways because a path was never
@@ -117,6 +125,11 @@ either phrase could be refused. Those words turn up in replies that report
 no fix at all, and a refusal there would teach sessions to paste the
 phrase to get past it, which is worse than its absence. The phrase is
 short enough for a reader to look for.
+
+**2026-12-22: the same fault forced by hand, twice.** In a dependent
+project one bad value was worked around by setting it by hand, and later
+worked around by hand again, while its approved fix sat in the repository.
+Neither session had searched for one.
 
 **2026-12-18: the same ask, twice.** In another project the owner had
 asked for parallel work, and a day later asked for it again: machines had

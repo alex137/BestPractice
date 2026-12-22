@@ -77,7 +77,8 @@ one. **A reviewer returns a fix whose report lacks the phrase, and whoever
 tasked the work asks when nobody has.** **Two of a kind means a shared
 fix, never a third patch:** a failure is written where the next session
 will read it before it is patched, and a second of its kind stops the
-patching until the shared cause is fixed. **A second ask is a report of a
+patching until the shared cause is fixed, **starting with a search of the
+repository's decisions for a fix already found or approved.** **A second ask is a report of a
 miss:** when a person asks for the same thing again, the reply first says
 what the first ask left undone and why, then does it.
 
@@ -236,11 +237,11 @@ When starting work the repository or another session may already cover:
   lease-in-flight-work — lease slow, costly or external work on a branch; its tool checks the board first
 When starting work, or packaging a change for review, in a repository several members work in:
   working-in-parallel — claim first; flag who the diff touches; warn your own member first
-When tasking a session with long work, changing its plan, or working for one:
-  coordinating-sessions-through-models — several sessions: one registry, one build tool, computed figures
+When tasking a session with long work, changing its plan, or working for one; or the day's first session on a project of several days:
+  coordinating-sessions-through-models — one lead does the work; each day starts from the goal; one registry, one build
   tasked-session-stays-reachable — plan changes interrupt and are acked; reports open with the time; read the clock
 When testing a design, or choosing what a result is scored on:
-  prediction-before-the-run — predict first; its additions cover pass marks, data, stand-ins, batches
+  prediction-before-the-run — predict first; its additions cover adopted choices, pass marks, data, batches
 When tracking state several documents must agree on:
   registry-source-of-truth — state lives in one machine-readable registry; documents derive
 When two or more reviewed changes are ready for the same landing branch, or two or more jobs are waiting to start:
