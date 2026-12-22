@@ -49,8 +49,8 @@ that line, is fine. So is an inline listing ("three options: merge now, wait,
 or drop it") and a link on the line.
 
 **Read by the reply gate** (`require_references_shown` in Precedent's
-`reply_check.json`, id `boildown-references-shown`), as a note on the next turn
-since 2026-12-22, never a refusal. It names a reply that
+`reply_check.json`, id `boildown-references-shown`), as a note on the next turn,
+never a refusal. It names a reply that
 names a counted set of two to twelve things ("five candidates", "the three
 rules") with no list of that many elsewhere in the reply, an inline listing
 or a link; a numbered item ("question 2", "option B") the reply never
