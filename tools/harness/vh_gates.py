@@ -730,7 +730,8 @@ def check_gate_channel():
             _t = pathlib.Path(_td) / 't.jsonl'
             _t.write_text(json.dumps({'type': 'user', 'message': {
                 'role': 'user', 'content': 'hi'}}) + '\n', encoding='utf-8')
-            # A reply the check refuses (no closing heading), for the
+            # A reply the check refuses (it holds the session and says
+            # nothing is outstanding, whatever git says here), for the
             # refusal-prints-only-what-failed cases further down.
             _tr = pathlib.Path(_td) / 'refused.jsonl'
             _tr.write_text(
@@ -738,7 +739,8 @@ def check_gate_channel():
                     'role': 'user', 'content': 'please do the thing'}}) + '\n'
                 + json.dumps({'type': 'assistant', 'message': {
                     'role': 'assistant', 'content': [
-                        {'type': 'text', 'text': 'Done, all of it.'}]}}) + '\n',
+                        {'type': 'text', 'text': "Don't archive this "
+                         'session. There is nothing outstanding.'}]}}) + '\n',
                 encoding='utf-8')
             for k, payload in (('with', json.dumps({'transcript_path': str(_t)})),
                                ('without', '{}'),
