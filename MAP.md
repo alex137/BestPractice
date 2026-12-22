@@ -49,7 +49,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [constants-are-risk-inputs](practices/constants-are-risk-inputs.md) | on-demand | a model or comparison rests on a constant nobody decided |
 | [control-asserts-which-failure](practices/control-asserts-which-failure.md) | on-demand | writing a test, fixture or control that proves a guard fires, or any test or check that reports a failure |
 | [convention-to-audit](practices/convention-to-audit.md) | on-demand | a convention is violated for the first time |
-| [coordinating-sessions-through-models](practices/coordinating-sessions-through-models.md) | on-demand | tasking a session with long work, changing its plan, or working for one |
+| [coordinating-sessions-through-models](practices/coordinating-sessions-through-models.md) | on-demand | tasking a session with long work, changing its plan, or working for one; or the day's first session on a project of several days |
 | [coordinator-setup](practices/coordinator-setup.md) | on-demand | a person says "Set up a coordinator", or plainly asks for one session to run the others so that they talk with only one thread; or says "Stop the page" or "Keep a page for me", or plainly asks to turn off or on the page of what needs their attention; or says "Start a fresh thread", or plainly asks to move to a new conversation thread |
 | [cross-source-rollout](practices/cross-source-rollout.md) | on-demand | a change here has implications for how an attached team, individual, or repo-local source should work |
 | [curly-quotes](practices/curly-quotes.md) | on-demand | building output for outside readers, or typing quotes or dashes in Markdown |
@@ -188,7 +188,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [specify-a-layer-before-building-on-it](practices/specify-a-layer-before-building-on-it.md) | on-demand | counting, sizing or comparing something built from units that are still being specified |
 | [speculation-is-marked](practices/speculation-is-marked.md) | on-demand | recording exploratory thinking -- an idea nobody has committed to -- as a document |
 | [tabular-shared-renderer](practices/tabular-shared-renderer.md) | on-demand | computing, quoting or tabulating figures |
-| [tasked-session-stays-reachable](practices/tasked-session-stays-reachable.md) | on-demand | tasking a session with long work, changing its plan, or working for one |
+| [tasked-session-stays-reachable](practices/tasked-session-stays-reachable.md) | on-demand | tasking a session with long work, changing its plan, or working for one; or the day's first session on a project of several days |
 | [technical-describes-people](practices/technical-describes-people.md) | on-demand | naming or scoping something around a person's skill level |
 | [test-data-is-a-choice](practices/test-data-is-a-choice.md) | on-demand | choosing the data a result will be scored on, or reporting a result scored on it |
 | [the-boildown](practices/the-boildown.md) | on-demand | ** |

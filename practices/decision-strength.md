@@ -16,7 +16,7 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-09-09"
-approved_by: "Morgan, 2026-09-09"
+approved_by: "Morgan, 2026-09-09; an approved choice names everything it changes, Alex, 2026-12-22, relayed by another project's thread (assented; the wording is this change's): \"Yes\" to \"BestPractice fixes: yes starts one session on the five above\""
 strength:    decided
 ---
 ## Rule
@@ -36,7 +36,21 @@ question calls it "their rule" or asks them to protect it. When the person
 says a rule was never theirs, every place that says so is found and
 reworded, and where it entered is traced.
 
+**An approved choice names everything it changes.** The record of the
+approval lists every script, run, model and document that must change to use
+the choice, each with an owner or "done". Until every line is done, **a run
+or build that omits the choice is refused, or says by name that it omits
+it.**
+
 ## Detail
+**The list is made in the turn the choice is approved,** by searching for
+what uses the thing it replaces, never from memory. Where the project keeps
+a registry of choices ([registry-source-of-truth](registry-source-of-truth.md)),
+the list sits beside the choice there, and a script that reads the choice
+from the registry is done the day it does. **A review checks the piece
+against the approved design as well as against its own instructions:** a
+piece can meet its instructions and still leave the choice out.
+
 **Where it is written.** A `strength:` key in the frontmatter of a practice
 file or a decision record, holding one of the two words and nothing else —
 who approved it and when already live in `approved_by:` / `decided_by:`. For
@@ -137,6 +151,13 @@ thing entirely.
 The same idea runs through the rest of the project -- a routing reason, an exemption's reason, an open item marked `ask` -- and is written down once as [a choice made on purpose should look different from one nobody made](https://github.com/alex137/BestPractice/blob/staging/philosophy/OUR_PHILOSOPHY.md#on-purpose-looks-different) (Morgan, 2026-09-29: "this is an important part of precedent, our difference between 'Decided' and 'Assented'").
 
 ## Story
+**2026-12-22: a fix approved and never built in.** In a dependent project a
+design fix was approved on one day. Two weeks of runs were then built,
+reviewed and paid for without it. Every review passed, because each checked
+its piece against that piece's own instructions and none against the
+approved design. Nothing had listed what the approval changed, so nothing
+was missing from any list.
+
 **Morgan, 2026-09-09**, on how this repository was recording his approvals:
 *"Sometimes in our conversations, you refer to me having made a decision I
 made. MANY times, that's only half-true: it's something you insist on, and I

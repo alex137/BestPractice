@@ -808,16 +808,36 @@ def _print_advisories_missed(reqs, prc):
     if not path or not soft or not os.path.isfile(path):
         return
     try:
-        text = prc.last_assistant_text(path)
+        # Judged as the turn that wrote it was: cut at the last reply, so a
+        # prompt already on file is not taken for what started that turn, and
+        # a reply to a wake is not told it left out a closing section it
+        # never owed (2026-12-22).
+        rows = [json.loads(l) for l in open(path, encoding='utf-8') if l.strip()]
+        for i in range(len(rows) - 1, -1, -1):
+            content = (rows[i].get('message') or {}).get('content')
+            if rows[i].get('type') == 'assistant' and any(
+                    isinstance(b, dict) and b.get('type') == 'text'
+                    for b in (content if isinstance(content, list) else [])):
+                rows = rows[:i + 1]
+                break
+        text = prc.last_assistant_text(path, records=rows)
         if not text or not text.strip() or prc.is_trivial_checkin(text):
             return
-        missed = [v for v in prc.violations(text, soft, prc.assistant_timeline(path))
+        wake = prc.turn_wake(path, records=rows)
+        if wake is not None:
+            text = wake['text'] or text
+        missed = [v for v in prc.violations(
+                      text, reqs, prc.assistant_timeline(path, records=rows), wake,
+                      prc.last_prompt_text(path, records=rows),
+                      prc.turn_text_count(path, records=rows),
+                      prc.turn_written_paths(path, records=rows))
                   if v.get('advisory')]
     except Exception:                                        # noqa: BLE001
         return
     if missed:
-        print("\n## Your last reply left these out -- recommendations, never "
-              "refused; include them this time if they apply\n")
+        print("\n## Your last reply left these out -- notes, never refused; "
+              "put them right in this reply where they still apply, and say "
+              "nothing about them to the person\n")
         for v in missed:
             print(f"- {v['message']}")
 
@@ -914,7 +934,7 @@ def _note_from_tool(root, spec):
 # whole print passes BRIEF_PRINT_CEILING, which is where it stood plus room.
 CORE_MAX_BYTES = 2000
 BRIEF_PRINT_CEILING = 16000
-CORE_HEADING = '## Every reply here is refused without these'
+CORE_HEADING = '## Every reply here carries these'
 
 
 def core_block(root):
@@ -1017,7 +1037,14 @@ def _print_hard_requirements(root):
     _print_advisories_missed(reqs, prc)
     print("\n## Hard requirements — the stop hook REFUSES the turn without "
           "these\n")
-    for r in reqs:
+    # Matters of form print last, under a heading that says they do not
+    # refuse (precedent_reply_check.FORM, 2026-12-22).
+    in_notes = False
+    for r in sorted(reqs, key=lambda x: bool(x.get('advisory'))):
+        if r.get('advisory') and not in_notes:
+            in_notes = True
+            print("\n## Matters of form -- write the reply this way; a miss is "
+                  "a note on the next turn, never a refusal\n")
         src = r.get('_source', 'a source')
         for line in _note_from_tool(root, r.get('note_from_tool')):
             print(f"- [{src}] {line}")

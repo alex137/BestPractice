@@ -363,7 +363,7 @@ or "unknown". (It is always there, because the person sorting text
 between many open windows reads the top two lines and nothing else.)
 **A reply to a message another session sent goes back to that session.**
 It named itself in the message's first line, so the For line names it,
-with the name and link the message gave; the reply check refuses a block
+with the name and link the message gave; the reply check notes a block
 that does not (`prompt-block-names-both-ends` in `reply_check.json`). The
 exception is a reply whose plain text sends its block to a new session
 instead, and whose For line says so.

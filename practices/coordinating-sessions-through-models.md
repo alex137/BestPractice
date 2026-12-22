@@ -5,9 +5,9 @@ tier:        on-demand
 severity:    default
 applies_to:  ["**"]
 applies_to_why: "Coordinating several sessions is a moment, not a file; the occasion index reaches it, under the occasion it shares with tasked-session-stays-reachable because the universal set's index allowance had 15 tokens left."
-occasion:    "tasking a session with long work, changing its plan, or working for one"
+occasion:    "tasking a session with long work, changing its plan, or working for one; or the day's first session on a project of several days"
 gates:       []
-index_clause: "several sessions: one registry, one build tool, computed figures"
+index_clause: "one lead does the work; each day starts from the goal; one registry, one build"
 checked_by:  null
 defines:     ["coordinator"]
 status:      active
@@ -15,10 +15,24 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-11-23"
-approved_by: "Alex, 2026-11-23: 'Yes on both', to landing this practice on main and to the shared-openings thread; first relayed the same day as 'Yes update precedent'; the state file and handing over from it added 2026-11-25 on Alex's 'yes ot both', to that rule with the size declared per project and to folding the occasion index; a session archives the sessions it created, added 2026-11-27 on Alex's 'your picks.' to that proposal"
+approved_by: "Alex, 2026-11-23: 'Yes on both', to landing this practice on main and to the shared-openings thread; first relayed the same day as 'Yes update precedent'; the state file and handing over from it added 2026-11-25 on Alex's 'yes ot both', to that rule with the size declared per project and to folding the occasion index; a session archives the sessions it created, added 2026-11-27 on Alex's 'your picks.' to that proposal; one lead session by default and the daily check from the goal, Alex, 2026-12-22, relayed by another project's thread (assented; the wording is this change's): \"Yes\" to \"BestPractice fixes: yes starts one session on the five above\""
 strength: assented
 ---
 ## Rule
+**One lead session by default.** The conversation session talks with the
+person. One lead session owns the goal and does the work itself. One
+independent reviewer reads only a result that decides something, and
+anything about to spend money. Further sessions are opened only for work
+that can truly run side by side. **A coordinator that hands work out is
+justified in one written line** ([coordinator-setup](coordinator-setup.md)).
+
+**Once a day, start from the goal, not the task list.** On a project that
+runs over several days, the day's first working session, or the first wake
+of one already standing, asks: **are we testing the thing we would build,
+and does each running piece still bear on the goal?** It writes the answer
+in a few lines where the project keeps its state, and stops or changes what
+fails. **Never a scheduled job of its own.**
+
 **When several sessions work on one repository, what they share is written once, in a file a tool reads, and never carried in messages or kept in the coordinator's head.**
 
 1. **A choice every worker depends on lives in one registry file every script reads** ([registry-source-of-truth](registry-source-of-truth.md)). A decision is a one-line change there. No message to a worker carries the value, and no script types it in.
@@ -30,7 +44,19 @@ strength: assented
 7. **The coordinator reports only figures a script printed, and only settled ones.** Anything else is called "not yet computed". A headline names the unverified assumptions it rests on ([numbers-are-sourced](numbers-are-sourced.md)).
 
 ## Detail
-**Three kinds of session, and who opens which.** A project worked by more than a few sessions has:
+**The lead, and when one is not enough.** On a small project the
+conversation session is the lead too. Everything below about a coordinator
+and its workers applies once the written line exists: it names the pieces
+that run at the same time and what one lead would lose by taking them in
+turn. "There is a lot to do" is not that line. When the pieces are done, the
+work goes back to one lead.
+
+**The daily check reads the goal first.** It opens the goal and the approved
+design ([decision-strength](decision-strength.md)), then what is running,
+and only then the list of tasks. A task list can be finished without the
+goal moving. If today's lines are already there, the check is done.
+
+**Three kinds of session, and who opens which.** A project that has a coordinator has:
 
 - **The conversation session.** The one the person opened and talks in. It talks to the person and to the coordinator and to nobody else. It passes the person's requests on as tasks, and it opens each coordinator.
 - **The coordinator.** One at a time. It tasks the workers, takes their reports, lands their work, and writes to the conversation session only on a landing, a changed conclusion or a decision that is the person's. It opens every worker.
@@ -87,6 +113,14 @@ Each worker's own work can be a sound model while everything between the workers
 **2026-11-27: the pattern already in use.** Asked the same day whether the coordinator should have a tag of its own, Alex: "yes on coordinatote. it seems like we should match the pattern we developed for the way the coordinator has been working with this [project] operating as an interface to a series of coordinators that keep being replaced." (strength: decided). The project that prompted this practice had by then run nine coordinators in turn, each opened by the one session its owner talks in, each starting from the handoff file on its landing branch and retired for its size alone, with the workers reporting only to whichever held the role. The definition written that morning had said a worker's coordinator is the session that created it, which that project's own file contradicts: a worker opened by one shift reports to the next. The three kinds of session, who opens which, and the tag were written from what the project does.
 
 **2026-11-30: the coordinator caps what flows into it.** Behind the last sentence of "Talk is spend". One of the smaller lessons a session brought from several days of work in a dependent repo, when Alex asked what else that work should change here. The incident behind it was not written down with the lesson, so none is told here.
+
+**2026-12-22: about 155 sessions in a day.** In one project, in one day,
+about 155 sessions wrote about 480 notes around some two dollars of machine
+time. The paperwork hid a fault: an approved design fix had been left out of
+two weeks of runs ([decision-strength](decision-strength.md)). Every session
+worked from its task and none from the goal, so none asked whether the
+thing being tested was the thing that would be built. One lead by default
+and the daily check were added then.
 
 ## Install
 Nothing to install from here. The registry file, the build command and the dropped-marker check are the project's own, written for what it builds. A coordinating session loads this rule when it starts tasking workers, and says in each worker's brief where the registry is and that no message will carry a choice.

@@ -3,8 +3,9 @@
 This file is the handover for whichever session coordinates the workers on
 this repository. The person talks with one session, the conversation thread.
 The coordinator hands out the work, reads the short reports that come back
-and keeps this record; a reader checks each finished branch and it is landed
-through one merge script. **This file is about this repository and no
+and keeps this record; a reader checks each finished branch that decides
+something or comes before spending, and every branch is landed through one
+merge script. **This file is about this repository and no
 other.** The rule behind it is the practice
 [coordinator-setup](https://github.com/alex137/BestPractice/blob/staging/practices/coordinator-setup.md).
 
@@ -21,6 +22,9 @@ the checks pass over them.
 ## 1. Who Talks to Whom
 
 - **The person** is `<name>`, in `<their time zone: what tools/precedent_time.py resolves, and New York where it resolves none; told to them at setup, theirs to change>`.
+- **Why a coordinator and not one lead session:** `<the pieces of work that
+  run at the same time, and what one session taking them in turn would
+  lose>`. When that stops being true, the work goes back to one lead.
 - **The person last wrote:** `<date and time, as 2026-01-31 21:40>`. The
   coordinator sets this each time the conversation thread passes their words
   down. The digest of calls made while they were away, and the page, are

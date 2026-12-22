@@ -65,8 +65,9 @@ predecessor. Each worker reads section 1 for the coordinator's address just
 before it reports, which is why you land section 1 first.
 
 The standing terms are unchanged: one-task workers, at most <2> paper
-workers at a time; a reader checks each finished branch against the stored
-results and it lands through the one merge script, never by your hand, and
+workers at a time; a reader checks each finished branch that decides something
+or comes before spending against the stored results, any other goes straight
+to a lander, and each lands through the one merge script, never by your hand, and
 you read reports and verdicts, not branches; where several branches will be
 ready in the same hour the landings run as one line, each reader starting
 the merge script only on your "your turn"; every file on your own branch

@@ -33,6 +33,11 @@ missing or older than the limit, the session **tells the person once, in
 plain words,** that the repository has no maintainer, and gives the
 paste-ready prompt that starts one.
 
+**Where one lead session does the project's work, the lead is the
+maintainer too** ([coordinating-sessions-through-models](coordinating-sessions-through-models.md)).
+A separate standing session is for a repository that several sessions or
+people land in.
+
 ## Detail
 **What it replaces.** Checks that only run inside each working session
 miss every session that does not run them: one opened above its
