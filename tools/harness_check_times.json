@@ -584,6 +584,7 @@
   "check_render_nests_lists_as_commonmark": 0.1,
   "check_rendered_docs_are_current": 0.1,
   "check_repin_kept_records_the_persons_words": 0.0,
+  "check_reply_check_blocks_only_what_misleads_or_loses_work": 1.5,
   "check_reply_check_keeps_a_refusal_ledger": 0.5,
   "check_reply_check_keeps_practice_ideas_at_the_close": 0.6,
   "check_reply_check_keeps_quiet_while_a_batch_runs": 1.0,
