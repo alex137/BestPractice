@@ -1600,8 +1600,10 @@ def check_precedent_check_fires():
         # (control-asserts-which-failure).
         _unowned = fresh('decision-strength-unowned')
         rewrite(_unowned, 'practices/decision-strength.md',
-                lambda t: t.replace('approved_by: "Morgan, 2026-09-09"',
-                                    'approved_by: null'))
+                # The whole line, whatever it says: matched by its exact text,
+                # an amendment noted in it planted nothing (2026-12-23, #1769).
+                lambda t: re.sub(r'^approved_by: .*$', 'approved_by: null',
+                                 t, count=1, flags=re.M))
         _rcu, _outu = run(_unowned, 'decision-strength')
         cases.append(('decision-strength: a `decided` naming nobody in '
                       'approved_by fails, saying so',
