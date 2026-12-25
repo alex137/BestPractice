@@ -43,6 +43,14 @@ PRECEDENT_CHECK_ONLY=<check> python3 tools/verify_harness.py`. The fixture
 now names its author on the commit (`git -c user.name=... -c
 user.email=... commit`). Any new fixture that commits should do the same.
 
+**2026-12-25, the same race, a second time.** GitHub's test failed on `main`
+([issue #1771](https://github.com/alex137/BestPractice/issues/1771)) with
+`could not stage ... working tree onto a scratch index: fatal: unable to
+stat 'render-titles-.../cable_sizing_model_v1.py'`. Two rendering checks made
+their temporary folder inside the shared copy, and one deleted it while
+another shard's `git add -A` was reading it. The September fix had closed
+that one writer; any other check that writes into the copy reopened it.
+
 ## Fix
 
 The scratch commit carries its own identity (it is never pushed or
@@ -60,3 +68,10 @@ The writer was the leak-probe check, which wrote `ZZ_leakprobe_fixture.md`
 into the shared copy while its gate ran. Another session found it the same
 night and moved those fixtures into a throwaway worktree (`3e7da369`), so
 the race and its cause are both closed.
+
+**Since 2026-12-25 the race itself is gone, whoever writes.** An `--as-ci`
+run takes the snapshot once, before any shard starts, and hands it to every
+shard (`WORKTREE_REF_ENV` in
+[tools/verify_harness.py](https://github.com/alex137/BestPractice/blob/staging/tools/verify_harness.py)), so no shard reads the
+shared copy's working tree while another writes to it. The two rendering
+checks also keep their files outside the repository now.
