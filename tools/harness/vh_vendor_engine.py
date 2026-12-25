@@ -8224,6 +8224,51 @@ def check_refresh_replaces_a_past_individual_hook_rendering():
                       not wrote and 'a line of our own' in f.read_text(encoding='utf-8')
                       and any(i.endswith(pve.INDIVIDUAL_HOOK) for i, _w in left),
                       str(left)))
+        # 2026-12-25: in a --depth 1 clone, as cloud sessions make, the
+        # version-1 commit was out of sight and an untouched rendering read
+        # as edited. file://, because git ignores --depth on a plain path.
+        def shallow(at):
+            git(tmp, 'clone', '-q', '--depth', '1', f'file://{src}', str(at))
+            return at
+
+        was_cut = set(getattr(pve, '_HISTORY_CUT', ()))
+        r, f = repo_with(old)
+        s1 = shallow(tmp / 'shallow-reachable')
+        planted = git(s1, 'rev-parse', '--is-shallow-repository').stdout.strip()
+        cases.append(('the planted clone is shallow', planted == 'true', planted))
+        got = state_of(r, s1, head)[0]
+        cases.append(('a shallow clone fetches the rest, and a past rendering '
+                      'reads as one', got == 'past', str(got)))
+        s2 = shallow(tmp / 'shallow-cut-off')
+        git(s2, 'remote', 'set-url', 'origin', str(tmp / 'nowhere'))
+        said = io.StringIO()
+        pve._LEFT_FOR_YOU[:] = []
+        with contextlib.redirect_stdout(said):
+            got = state_of(r, s2, head)[0]
+            wrote = replace(r, s2, head)
+        left = list(pve._LEFT_FOR_YOU)
+        pve._LEFT_FOR_YOU[:] = saved
+        cases.append(('with the history out of reach it could not tell, and '
+                      'never says edited', got == 'unknown' and not wrote
+                      and f.read_text(encoding='utf-8') == old
+                      and [w.startswith('could not tell') for _i, w in left] == [True]
+                      and 'holds only part of' in said.getvalue(),
+                      f'{got} {left} {said.getvalue()!r}'))
+        if hasattr(pve, '_HISTORY_CUT'):
+            pve._HISTORY_CUT.clear()
+            pve._HISTORY_CUT.update(was_cut)
+        # An entry no live branch reaches leaves the clone "shallow" for good
+        # (gotcha 2026-09-28); the history is whole all the same.
+        s3 = tmp / 'stale-entry'
+        git(tmp, 'clone', '-q', f'file://{src}', str(s3))
+        tree = git(s3, 'rev-parse', 'HEAD^{tree}').stdout.strip()
+        orphan = git(s3, 'commit-tree', '-m', 'gone', tree).stdout.strip()
+        (s3 / '.git' / 'shallow').write_text(orphan + '\n', encoding='utf-8')
+        git(s3, 'remote', 'set-url', 'origin', str(tmp / 'nowhere'))
+        r, f = repo_with(old + 'echo "a line of our own"\n')
+        got = state_of(r, s3, head)[0]
+        cases.append(('a leftover shallow entry does not make an edited copy '
+                      'unreadable', got == 'edited', str(got)))
         cases.append(('the refresh runs it, on its early exit too',
                       inspect.getsource(pve.refresh).count('_replace_past_individual_hook(') >= 2
                       and 'individual_hook_copy_state(' in inspect.getsource(pve.refresh), ''))

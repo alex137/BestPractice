@@ -2571,6 +2571,7 @@ def shipped_unchanged(repo, old, rev):
         return False
     if not tmpl or not rev or not mine:
         return False
+    pve.complete_history(SOURCE, rev)
     r = subprocess.run(['git', '-C', str(SOURCE), 'rev-list', rev, '--', tmpl],
                        capture_output=True, text=True)
     for commit in (r.stdout.split() if r.returncode == 0 else ()):
@@ -2760,7 +2761,8 @@ def _substantive(line):
 def _template_lines_ever(rev, rel):
     """-> {stripped line} every version of `rel` reachable from `rev` in the
     source clone ever carried: the lines its commits added, `--follow`ed
-    through renames. A shallow clone sees less, which only flags less."""
+    through renames."""
+    pve.complete_history(SOURCE, rev)
     # `-m`: lines a merge commit added are template wording too.
     r = subprocess.run(['git', '-C', str(SOURCE), 'log', '--follow', '-p', '-m',
                         '-U0', '--format=', '--no-color', '--no-ext-diff',
@@ -2884,6 +2886,7 @@ _INSTALL_KEYS = {'MAP.md': 'MAP.source.md', 'GLOSSARY.md': 'GLOSSARY.source.md'}
 def _template_versions(rev, tmpl, limit=200):
     """-> [text] each version `tmpl` had in the source's history up to
     `rev`, newest first, `--follow`ed through renames, each text once."""
+    pve.complete_history(SOURCE, rev)
     r = subprocess.run(['git', '-C', str(SOURCE), 'log', '--follow', f'-{limit}',
                         '--format=%x00%H', '--name-only', rev, '--', tmpl],
                        capture_output=True, text=True, errors='replace')

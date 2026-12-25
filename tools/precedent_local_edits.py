@@ -210,14 +210,15 @@ def fetch_commit(clone, commit, branch=None, ancestor_of=None):
       then the commit by name, bounded too.
     - A range read (`ancestor_of`) deepens by HISTORY_DEPTHS, then tries
       --unshallow once as a last resort, because a range can genuinely sit
-      further back than any bound. Nothing else runs --unshallow: some git
+      further back than any bound. No other fetch here runs --unshallow: some git
       policy hooks refuse it outright and it costs minutes on a long
       history.
 
-    Two other places read history and do not come here, because they want
-    the repository's own history whole rather than one commit:
-    land_next.py (the lander's trunk) and precedent_branches.py (where two
-    branches part)."""
+    Three other places read history and do not come here, because they want
+    a history whole rather than one commit: land_next.py (the lander's
+    trunk), precedent_branches.py (where two branches part) and
+    precedent_vendor_engine.complete_history (every past version of a
+    template)."""
     def git(*args):
         try:
             return subprocess.run(['git', '-C', str(clone), *args], capture_output=True,
