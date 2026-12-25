@@ -5539,8 +5539,11 @@ def check_render_names_files_by_title():
                        f'tools/doc_html.py could not be imported ({e}) -- '
                        f'not a pass')
         return
-    tmp = pathlib.Path(tempfile.mkdtemp(prefix='render-titles-',
-                                        dir=ROOT))
+    # Outside the repository, which the shards share: a file here for a
+    # moment is one another shard's snapshot can trip on (issue #1771). The
+    # freshly loaded module is told this directory is its repository.
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix='render-titles-')).resolve()
+    dh.ROOT = tmp
     cases = []
     try:
         (tmp / 'study.md').write_text("# The Cable Study — what binds\n\nBody.\n",
@@ -5600,7 +5603,9 @@ def check_render_nests_lists_as_commonmark():
                        f'tools/doc_html.py could not be imported ({e}) -- '
                        f'not a pass')
         return
-    tmp = pathlib.Path(tempfile.mkdtemp(prefix='render-lists-', dir=ROOT))
+    # Outside the shared repository, as in check_render_names_files_by_title.
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix='render-lists-')).resolve()
+    dh.ROOT = tmp
     cases = []
 
     def body_of(md):

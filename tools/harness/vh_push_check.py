@@ -18,13 +18,14 @@ def check_worktree_snapshot_needs_no_git_identity():
     anywhere -- empty $HOME, no global or system config -- the shape of the
     isolated --as-ci run and of GitHub's runner (2026-09-30: a full check
     failed with "Author identity unknown" and named no test)."""
-    import tempfile
+    import contextlib, io, tempfile
     cases = []
     tmp = pathlib.Path(tempfile.mkdtemp(prefix='snapshot-identity-'))
     saved = {k: os.environ.get(k) for k in ('HOME', 'GIT_CONFIG_NOSYSTEM',
                                               'GIT_CONFIG_GLOBAL', 'GIT_AUTHOR_NAME',
                                               'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME',
-                                              'GIT_COMMITTER_EMAIL', 'EMAIL')}
+                                              'GIT_COMMITTER_EMAIL', 'EMAIL',
+                                              WORKTREE_REF_ENV)}
     try:
         repo = tmp / 'r'
         repo.mkdir()
@@ -53,6 +54,48 @@ def check_worktree_snapshot_needs_no_git_identity():
                                      ref], capture_output=True, text=True).stdout.split()
             cases.append(('...and the snapshot holds the new file',
                           'b.txt' in listed, str(listed)))
+            # One snapshot per --as-ci run (2026-12-25, issue #1771: a shard
+            # died because another's temporary file vanished during its
+            # `add -A`). What the run hands down is used as it is for the
+            # same repository, whatever has appeared there since, and for
+            # no other one.
+            (repo / 'c.txt').write_text('another shard\n', encoding='utf-8')
+            os.environ[WORKTREE_REF_ENV] = f'{ref} {repo.resolve()}'
+            got = _ref_including_worktree(repo)
+            cases.append(('a shard uses the snapshot its run handed it',
+                          got == ref, got))
+            os.environ[WORKTREE_REF_ENV] = f'{ref} {tmp.resolve()}'
+            got = _ref_including_worktree(repo)
+            cases.append(("...and never one taken of another repository",
+                          got != ref, got))
+        # ...and run_as_ci() hands it to every shard it starts.
+        g, seen = globals(), []
+        class Started(Exception):
+            pass
+        def popen(args, *a, _real=subprocess.Popen, **k):
+            if WORKTREE_REF_ENV in (k.get('env') or {}):
+                seen.append(k['env'][WORKTREE_REF_ENV])
+                raise Started
+            return _real(args, *a, **k)
+        kept = {n: g[n] for n in ('_as_ci_scope', '_as_ci_runs',
+                                  '_planted_sweep_runs', '_ref_including_worktree')}
+        real_popen, real_tempdir = subprocess.Popen, tempfile.tempdir
+        try:
+            g.update(_as_ci_scope=lambda every: (None, 'planted', None),
+                     _as_ci_runs=lambda jobs, names=None: [('planted', {})],
+                     _planted_sweep_runs=lambda every: True,
+                     _ref_including_worktree=lambda r: 'planted-ref')
+            subprocess.Popen = popen
+            tempfile.tempdir = str(tmp)   # its folder goes with this check's
+            with contextlib.redirect_stdout(io.StringIO()):
+                run_as_ci()
+        except Started:
+            pass
+        finally:
+            subprocess.Popen, tempfile.tempdir = real_popen, real_tempdir
+            g.update(kept)
+        cases.append(('an --as-ci run hands its shards one snapshot',
+                      seen == [f'planted-ref {ROOT.resolve()}'], str(seen)))
     finally:
         for k, v in saved.items():
             if v is None:

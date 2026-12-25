@@ -575,6 +575,10 @@ def not_applicable(name, reason):
     print(f"N/A:  {name} -- {reason}")
 
 
+# '<commit> <repository path>': the snapshot run_as_ci() took for its shards.
+WORKTREE_REF_ENV = 'PRECEDENT_HARNESS_WORKTREE_REF'
+
+
 def _ref_including_worktree(repo):
     """A commit-ish naming `repo`'s state right now -- HEAD plus every
     uncommitted change, tracked or not -- built without touching `repo`'s
@@ -607,8 +611,18 @@ def _ref_including_worktree(repo):
     Nothing here touches the real index, HEAD, or a single file on disk;
     the throwaway index file lives in its own temp directory and is
     discarded once this returns. Returns HEAD itself, untouched, when the
-    tree is already clean -- no synthetic commit needed."""
+    tree is already clean -- no synthetic commit needed.
+
+    ONE SNAPSHOT PER --as-ci RUN. The shards share one checkout, so a file
+    one writes for a moment could make another's snapshot dirty (2026-09-30)
+    or vanish halfway through its `add -A` (2026-12-25, issue #1771). run_as_ci()
+    takes the snapshot before any shard starts and hands it down in
+    WORKTREE_REF_ENV; a shard asking about that same repository gets it."""
     import tempfile
+
+    handed = os.environ.get(WORKTREE_REF_ENV, '').partition(' ')
+    if handed[2] and handed[2] == str(pathlib.Path(repo).resolve()):
+        return handed[0]
 
     def _git(*args, env=None):
         return subprocess.run(['git', '-C', str(repo), *args],
@@ -2136,6 +2150,9 @@ def run_as_ci(every_case=False, record_times=False):
     tmp = pathlib.Path(tempfile.mkdtemp(prefix='precedent-as-ci-'))
     started = []
     t0 = time.monotonic()
+    # Before any shard can write into the checkout they share.
+    os.environ.pop(WORKTREE_REF_ENV, None)
+    worktree_ref = f'{_ref_including_worktree(ROOT)} {ROOT.resolve()}'
     for i, (label, env_extra) in enumerate(runs):
         env = dict(os.environ) if record_dir is None else hr.record_env(record_dir)
         # Each shard gets a clean slate of BOTH variables, so a session that
@@ -2144,6 +2161,7 @@ def run_as_ci(every_case=False, record_times=False):
         env.pop('PRECEDENT_CHECK_SKIP', None)
         env.pop('PRECEDENT_HARNESS_ALL', None)
         env.pop('PRECEDENT_CHECK_SELECT', None)
+        env[WORKTREE_REF_ENV] = worktree_ref
         env.update(env_extra)
         if selected is not None:
             env['PRECEDENT_CHECK_SELECT'] = ','.join(sorted(selected))
