@@ -2054,20 +2054,66 @@ def _current_slug(gh, slug):
 DECISION_JOB = 'Already tested?'
 
 
-def _tested_nothing(gh, slug, run):
-    """True when a finished run's decision job was the only one that ran: it
-    skipped the test, because the same files passed earlier or because
-    another run of them was still going and decides. GitHub concludes such a
-    run `success`. One call, for a completed run's jobs, which never change."""
-    if (run.get('status') != 'completed' or run.get('conclusion') != 'success'
-            or not run.get('id')):
-        return False
+# Required execution steps for the workflows this engine ships. An
+# Actions success with only checkout/setup or the decision step is no proof.
+_REQUIRED_TEST_STEPS = {
+    'precedent_check + doc_sync + verify_harness --as-ci': (
+        'Run precedent_check.py', 'Run doc_sync.py',
+        'Run the verification harness, side by side'),
+    'Light check': ('Run the light check',),
+    'Leak gate (structural)': ('Run the leak gate over the tracked tree (structural half only)',),
+    'Quick changed-files check': ('Check the changed files',),
+}
+
+
+def _successful_test_evidence(gh, slug, run):
+    """A finished green workflow is tested, empty, or unreadable.
+
+    A cache/delegation job is not evidence. A required step must have
+    actually completed, and an unread job list never certifies a pass.
+    """
+    if not run.get('id'):
+        return 'unknown'
     data, err = gh.call(f'repos/{slug}/actions/runs/{run["id"]}/jobs?per_page=100')
     jobs = (data or {}).get('jobs') if not err and isinstance(data, dict) else None
     if not jobs:
+        return 'unknown'
+    tested = False
+    for job in jobs:
+        if job.get('name') == DECISION_JOB or job.get('conclusion') == 'skipped':
+            continue
+        if job.get('conclusion') != 'success':
+            return 'unknown'
+        steps = job.get('steps')
+        required = _REQUIRED_TEST_STEPS.get(job.get('name'))
+        if required:
+            if not isinstance(steps, list):
+                return 'unknown'
+            conclusions = {step.get('name'): step.get('conclusion') for step in steps}
+            if any(name not in conclusions for name in required):
+                return 'unknown'
+            if any(conclusions[name] != 'success' for name in required):
+                continue
+            tested = True
+        else:
+            # Other repository-owned workflows still need an executed job.
+            tested = True
+    return 'tested' if tested else 'empty'
+
+
+def _same_pr_tree(root, sha, head):
+    """Conservative proof for a PR-head result without a tree receipt.
+    The head must hold exactly the current tree AND every merge parent.
+    """
+    if not head:
         return False
-    ran = [j for j in jobs if j.get('conclusion') != 'skipped']
-    return len(ran) < len(jobs) and all(j.get('name') == DECISION_JOB for j in ran)
+    tree = _git(root, 'rev-parse', f'{sha}^{{tree}}')
+    if not tree or _git(root, 'rev-parse', f'{head}^{{tree}}') != tree:
+        return False
+    parents = _git(root, 'rev-list', '--parents', '-n', '1', sha)
+    return bool(parents) and all(
+        p == head or _run(root, 'merge-base', '--is-ancestor', p, head).returncode == 0
+        for p in parents.split()[1:])
 
 
 def _cancelled_unstarted(gh, slug, run):
@@ -2094,7 +2140,8 @@ def _cancelled_unstarted(gh, slug, run):
 
 
 def github_test_state(root, sha, tests, gh=None, via_pulls=True,
-                      _slug_override=None, _renamed_from=None, completed_only=False):
+                      _slug_override=None, _renamed_from=None, completed_only=False,
+                      exact_tree=False):
     """-> (state, detail): did main's GitHub test run on `sha` and pass?
 
     A run counts from either of two places: on the commit itself (a workflow
@@ -2175,25 +2222,27 @@ def github_test_state(root, sha, tests, gh=None, via_pulls=True,
                  if r.get('head_sha') in heads]
         pool = runs + extra
         newest = _newest(pool)
-    # A RUN THAT TESTED NOTHING DOES NOT DECIDE when another run of the same
-    # workflow is there to (2026-10-19). A Produce merges at once, while its
-    # pull request's test is still going; the push run on main sees that,
-    # skips the test, and leaves the verdict to it -- and GitHub concludes
-    # the push run `success`. Newest-decides read main as passing on that
-    # while the pull request's run failed: the red-main fix was refused
-    # straight into main (#1243) and Update Vendors would have taken the red
-    # main. Kept when it is the only run, so a re-run that leaned on an
-    # earlier pass never turns into "never ran".
+    # A green workflow that never executed its test does not decide, even
+    # if it is the only run visible. A failed read is distinct from a skip.
     hollow = set()
+    hollow_paths = set()
+    unread = set()
     for path in sorted(newest):
         while path in newest:
             r = newest[path]
-            others = [x for x in pool if x.get('path') == path and x is not r
-                      and x.get('conclusion') != 'skipped'
-                      and id(x) not in hollow]
-            if not others or not _tested_nothing(gh, slug, r):
+            if r.get('status') != 'completed' or r.get('conclusion') != 'success':
+                break
+            proof = _successful_test_evidence(gh, slug, r)
+            if proof == 'tested':
+                if exact_tree and r.get('_via') and not _same_pr_tree(
+                        root, sha, r.get('head_sha')):
+                    unread.add(path)
+                break
+            if proof == 'unknown':
+                unread.add(path)
                 break
             hollow.add(id(r))
+            hollow_paths.add(path)
             newest = _newest([x for x in pool if id(x) not in hollow])
     missing = sorted(wanted - set(newest))
     bad = sorted(p for p, r in newest.items() if r.get('status') == 'completed'
@@ -2202,6 +2251,13 @@ def github_test_state(root, sha, tests, gh=None, via_pulls=True,
     if bad:
         return 'failed', ', '.join(f'{p} ({newest[p].get("conclusion")}, '
                                    f'{newest[p].get("html_url", "")})' for p in bad)
+    if unread:
+        return 'unknown', ', '.join(
+            f'{p}: successful workflow, but its executed checks or exact tree could not be verified'
+            for p in sorted(unread))
+    if missing and set(missing) & hollow_paths:
+        return 'none', ', '.join(
+            f'{p} tested nothing; no actual passing run is visible' for p in missing)
     if missing:
         # "Never ran" is only true of the repository GitHub knows by this
         # name. After a rename the old name's run list answered with no runs
@@ -2218,7 +2274,8 @@ def github_test_state(root, sha, tests, gh=None, via_pulls=True,
                 state, detail = github_test_state(root, sha, tests, gh, via_pulls,
                                                   _slug_override=current,
                                                   _renamed_from=slug,
-                                                  completed_only=completed_only)
+                                                  completed_only=completed_only,
+                                                  exact_tree=exact_tree)
                 return state, (f'{detail} (asked as {current}: origin still names '
                                f'{slug}, the repository\'s old name -- '
                                f'git remote set-url origin to the new one)')
@@ -2236,6 +2293,7 @@ def github_test_state(root, sha, tests, gh=None, via_pulls=True,
             for p in busy) + ('; the run on the commit itself tested nothing '
                               'and left the verdict to it' if deferred else '')
     return 'passed', ', '.join(f'{p} passed' + (f' on {r["_via"]}' if r.get('_via') else '')
+                               + (f' ({r["html_url"]})' if r.get('html_url') else '')
                                for p, r in sorted(newest.items()))
 
 
@@ -2458,14 +2516,18 @@ def last_main_test_pass(root, tests, gh=None):
              and (r.get('head_branch') == MAIN
                   or is_main_copy(r.get('head_branch')))),
             key=lambda tr: tr[0] or 0, reverse=True)
-        if done and done[0][1].get('conclusion') != 'success':
-            r = done[0][1]
-            return None, (f'its newest run, on {r.get("head_branch")}, ended '
-                          f'{r.get("conclusion")} ({r.get("html_url", "")})')
-        times = [t for t, r in done if t is not None and r.get('conclusion') == 'success']
-        if not times:
+        for t, r in done:
+            if r.get('conclusion') != 'success':
+                return None, (f'its newest actual run, on {r.get("head_branch")}, ended '
+                              f'{r.get("conclusion")} ({r.get("html_url", "")})')
+            proof = _successful_test_evidence(gh, slug, r)
+            if proof == 'unknown':
+                return None, 'its newest run has no readable execution evidence'
+            if proof == 'tested' and t is not None:
+                newest.append(t)
+                break
+        else:
             return None, None
-        newest.append(max(times))
     return (min(newest) if newest else None), None
 
 
@@ -4615,6 +4677,7 @@ def _record_run_tests(root, entry):
 
 
 _FAILED_LINE = re.compile(r'precedent_push_check: FAILED -- (.+?) \(\d+s\)')
+_KILLED_LINE = re.compile(r'precedent_push_check: COULD NOT READ -- (.+?) was killed')
 
 
 def _failed_checks(out):
@@ -4628,6 +4691,13 @@ def _failed_checks(out):
         line = next((l.split(' | ', 1)[1].strip() for l in (out or '').splitlines()
                      if l.startswith(f'  {name} | ')), '')
         found.append({'check': name, 'line': line[:200]})
+    # A check the kernel killed is named on its own line, as unread
+    # (precedent_push_check._failed_summary), never as a finding.
+    for m in _KILLED_LINE.finditer(out or ''):
+        for name, sig in re.findall(r'([\w-]+) \(([A-Z]+[^()]*\(signal \d+\)|signal \d+)\)',
+                                    m.group(1)):
+            found.append({'check': name,
+                          'line': f'killed by {sig} before it finished; it read nothing'})
     if not found:
         last = next((l.strip() for l in reversed((out or '').splitlines())
                      if l.strip()), 'no output')

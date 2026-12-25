@@ -575,6 +575,10 @@ def not_applicable(name, reason):
     print(f"N/A:  {name} -- {reason}")
 
 
+# '<commit> <repository path>': the snapshot run_as_ci() took for its shards.
+WORKTREE_REF_ENV = 'PRECEDENT_HARNESS_WORKTREE_REF'
+
+
 def _ref_including_worktree(repo):
     """A commit-ish naming `repo`'s state right now -- HEAD plus every
     uncommitted change, tracked or not -- built without touching `repo`'s
@@ -607,8 +611,18 @@ def _ref_including_worktree(repo):
     Nothing here touches the real index, HEAD, or a single file on disk;
     the throwaway index file lives in its own temp directory and is
     discarded once this returns. Returns HEAD itself, untouched, when the
-    tree is already clean -- no synthetic commit needed."""
+    tree is already clean -- no synthetic commit needed.
+
+    ONE SNAPSHOT PER --as-ci RUN. The shards share one checkout, so a file
+    one writes for a moment could make another's snapshot dirty (2026-09-30)
+    or vanish halfway through its `add -A` (2026-12-25, issue #1771). run_as_ci()
+    takes the snapshot before any shard starts and hands it down in
+    WORKTREE_REF_ENV; a shard asking about that same repository gets it."""
     import tempfile
+
+    handed = os.environ.get(WORKTREE_REF_ENV, '').partition(' ')
+    if handed[2] and handed[2] == str(pathlib.Path(repo).resolve()):
+        return handed[0]
 
     def _git(*args, env=None):
         return subprocess.run(['git', '-C', str(repo), *args],
@@ -2136,6 +2150,9 @@ def run_as_ci(every_case=False, record_times=False):
     tmp = pathlib.Path(tempfile.mkdtemp(prefix='precedent-as-ci-'))
     started = []
     t0 = time.monotonic()
+    # Before any shard can write into the checkout they share.
+    os.environ.pop(WORKTREE_REF_ENV, None)
+    worktree_ref = f'{_ref_including_worktree(ROOT)} {ROOT.resolve()}'
     for i, (label, env_extra) in enumerate(runs):
         env = dict(os.environ) if record_dir is None else hr.record_env(record_dir)
         # Each shard gets a clean slate of BOTH variables, so a session that
@@ -2144,6 +2161,7 @@ def run_as_ci(every_case=False, record_times=False):
         env.pop('PRECEDENT_CHECK_SKIP', None)
         env.pop('PRECEDENT_HARNESS_ALL', None)
         env.pop('PRECEDENT_CHECK_SELECT', None)
+        env[WORKTREE_REF_ENV] = worktree_ref
         env.update(env_extra)
         if selected is not None:
             env['PRECEDENT_CHECK_SELECT'] = ','.join(sorted(selected))
@@ -4057,6 +4075,7 @@ def main():
     check_no_cross_practice_duplication(files, original_practices)
     check_citation_integrity(files)
     check_leak_gate_fires()
+    check_leak_gate_reads_a_merge_for_what_it_adds()
     check_practice_audit_fires()
     check_practice_audit_loader()
     check_practice_audit_declined()
@@ -4178,6 +4197,7 @@ def main():
     check_source_survey_gives_every_repository_a_verdict()
     check_steps_8_and_9_tools_ship_to_every_kind_of_repo()
     check_owned_paths_previews_the_boundary()
+    check_reply_hold_names_the_tasker_in_a_sent_session()
     check_boundary_check_never_passes_unread()
     check_very_deep_check_boundary_audit_reads_the_setting()
     check_very_deep_check_warnings_are_judged_not_just_counted()
@@ -4686,6 +4706,7 @@ def main():
     check_freshness_quiet_says_when_a_source_is_unverified()
     check_catalogue_hook_runs_the_freshness_notice()
     check_push_check_streams_a_gate_progress_live()
+    check_push_check_says_a_killed_check_could_not_read()
     check_very_deep_check_honours_not_binding_for_other_sources_checks()
     check_bootstrap_source_engine_is_functional()
     check_session_start_refreshes_an_attached_team_clone()
@@ -4781,6 +4802,7 @@ def main():
     check_workflow_write_gate_refuses_api_writes()
     check_very_deep_check_workflow_liveness_scan()
     check_rule_rewrite_detection()
+    check_engine_defines_each_module_name_once()
     check_source_shape_is_verified()
     check_machine_readable_files_parse()
     check_null_frontmatter_is_absent()
@@ -4846,6 +4868,8 @@ def main():
     check_gate_refusals_are_worded_by_their_tools()
     check_publish_gate_passes_the_branch_cleanup_page()
     check_coordinator_tools_hold_their_cases()
+    check('the closing-check shadow leaves the full Stop verdict authoritative',
+          *check_closing_check_shadow_pilot())
     check_branch_cleanup_page_is_one_page_updated_in_place()
     check_branch_cleanup_page_script_parses()
     check_branch_cleanup_refresh_writes_only_what_it_checked()
@@ -4871,6 +4895,7 @@ def main():
     check_global_gate_runs_a_repos_gate_only_from_above()
     check_reply_check_refuses_an_unlinked_branch_or_file()
     check_turn_start_names_what_the_last_reply_left_out()
+    check_reply_check_blocks_only_what_misleads_or_loses_work()
     check_switchboard_runs_the_hooks_of_the_repo_an_action_is_about()
     check_maintainer_heartbeat_names_a_missing_maintainer_once()
     check_reply_gate_trims_for_standing_sessions_and_one_line_forms()
@@ -5130,6 +5155,7 @@ def main():
     check_checkin_ignores_files_git_does_not_track_in_the_clone()
     check_leak_gate_notes_an_uncovered_private_repo()
     check_rename_links_spares_a_commit_pinned_permalink()
+    check_rename_links_spares_a_path_read_at_a_commit()
     check_shipped_hooks_pass_rename_links_without_the_mirror()
     check_changed_files_asks_a_new_check_for_its_test()
     check_changed_files_asks_a_new_check_for_its_planted_case()

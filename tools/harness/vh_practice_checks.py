@@ -5353,6 +5353,84 @@ def check_rename_links_spares_a_commit_pinned_permalink():
           '; '.join(failed) + ('' if not failed else f' -- {failure_detail(out, 600)}'))
 
 
+def check_rename_links_spares_a_path_read_at_a_commit():
+    """A line that reads a path at a named commit (`git show <rev>:path`,
+    `git checkout <rev> -- path`) reads history, not the working tree, so
+    deleting the file strands nothing. rename-updates-links refused a
+    consumer's deletion because a test that restores the file from an old
+    commit named it (2026-12-19; the consumer worked around it by building
+    the path from pieces, a band-aid).
+
+    Spared: the `<rev>:path` form with an f-string revision and a hash, and
+    checkout given a revision. Control: `git checkout -- path` reads the
+    index and the bare path in prose are still reported.
+    """
+    import tempfile, json as _json, shutil as _shutil
+    checker = ROOT / 'tools' / 'precedent_check.py'
+    name = 'rename-updates-links spares a path read at a named commit'
+    if not checker.exists():
+        not_applicable(name, 'tools/precedent_check.py is not present here')
+        return
+    pages = {
+        'SHOW.py': "import subprocess\nOLD = 'x'\nsubprocess.run(['git', "
+                   "'show', f'{OLD}:process/doomed.md'])\n",
+        'HASH.sh': 'git show 1a2b3c4d:process/doomed.md > /tmp/x\n',
+        'CHECKOUT.py': "import subprocess\nOLD = 'x'\nsubprocess.run(['git', "
+                       "'checkout', OLD, '--', 'process/doomed.md'])\n",
+        'INDEX.sh': 'git checkout -- process/doomed.md\n',
+        'PROSE.md': 'Step 3: read `process/doomed.md` first.\n',
+    }
+    with tempfile.TemporaryDirectory() as td:
+        base = pathlib.Path(td) / 'repo'
+        (base / 'process').mkdir(parents=True)
+        (base / 'tools').mkdir()
+        # Seeded, then overwritten with this tree's checker -- seeding copies
+        # the COMMITTED engine (see check_retirement_record_is_not_a_stranded_link).
+        _seed_consumer_engine_isolated(base)
+        (base / 'practices').mkdir(exist_ok=True)
+        _shutil.copy2(ROOT / 'practices' / 'rename-updates-links.md',
+                      base / 'practices' / 'rename-updates-links.md')
+        _shutil.copy2(checker, base / 'tools' / 'precedent_check.py')
+        (base / 'precedent.json').write_text(
+            _json.dumps({'format_version': 1, 'sources': [],
+                         'visibility': 'private'}), encoding='utf-8')
+        (base / 'process' / 'doomed.md').write_text('# doomed\n', encoding='utf-8')
+        env = dict(os.environ, PRECEDENT_ALLOW_ANY_AUTHOR='1')
+
+        def g(*a):
+            return subprocess.run(['git', '-C', str(base), *a],
+                                  capture_output=True, text=True, env=env)
+        g('init', '-q', '-b', 'main')
+        g('config', 'user.email', 'h@example.com')
+        g('config', 'user.name', 'H')
+        g('add', '-A'); g('commit', '-qm', 'base')
+        g('update-ref', 'refs/remotes/origin/main', 'HEAD')
+        g('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main')
+        (base / 'process' / 'doomed.md').unlink()
+        for page, text in pages.items():
+            (base / page).write_text(text, encoding='utf-8')
+        g('add', '-A'); g('commit', '-qm', 'delete it, cite it three ways')
+        r = subprocess.run(
+            [sys.executable, 'tools/precedent_check.py',
+             '--only', 'rename-updates-links'],
+            capture_output=True, text=True, cwd=str(base), timeout=300, env=env)
+        out = r.stdout + r.stderr
+    cases = [
+        ('a path read with an f-string revision (`{OLD}:path`) is not reported',
+         'SHOW.py' not in out),
+        ('a path read at a hash (`1a2b3c4d:path`) is not reported',
+         'HASH.sh' not in out),
+        ('checkout given a revision before `--` is not reported',
+         'CHECKOUT.py' not in out),
+        ('CONTROL: `git checkout -- path`, which reads the index, is still '
+         'reported', 'INDEX.sh' in out),
+        ('CONTROL: the bare path in prose is still reported', 'PROSE.md' in out),
+    ]
+    failed = [n for n, ok in cases if not ok]
+    check(f'{name} ({len(cases)} stated cases)', not failed,
+          '; '.join(failed) + ('' if not failed else f' -- {failure_detail(out, 600)}'))
+
+
 def check_rename_links_spares_a_longer_path_and_manifest_notes():
     """rename-updates-links reads a deleted path inside a longer path, or
 in a manifest entry's notes, as a reference left behind.
@@ -7239,6 +7317,44 @@ def check_workflow_file_outside_vendoring_detects_candidates():
           '; '.join(f"{n} -- {d[:1200]}" for n, d in bad))
 
 
+def check_engine_defines_each_module_name_once():
+    """No engine file binds the same module-level name twice (2026-12-19).
+    precedent_check.py defined _MD_LINK_RE at two places with two different
+    meanings; the later one won at import, so _rule_prose kept each link's
+    target and dropped its label, and a repointed link read as new prose.
+    A reader in a dependent repository found it; nothing here would have.
+    Planted: a module with a doubled name is caught. Control: every engine
+    file under tools/ is clean."""
+    import ast, collections
+
+    def doubled(source):
+        seen = collections.defaultdict(list)
+        for node in ast.parse(source).body:
+            names = []
+            if isinstance(node, ast.Assign):
+                names = [t.id for t in node.targets if isinstance(t, ast.Name)]
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef,
+                                   ast.ClassDef)):
+                names = [node.name]
+            for name in names:
+                seen[name].append(node.lineno)
+        return {k: v for k, v in seen.items() if len(v) > 1}
+
+    planted = doubled("A = 1\ndef f():\n    return A\nA = 2\n")
+    found = []
+    for path in sorted((ROOT / 'tools').rglob('*.py')):
+        try:
+            hits = doubled(path.read_text(encoding='utf-8'))
+        except (SyntaxError, UnicodeDecodeError):
+            continue
+        found += [f'{path.relative_to(ROOT)}: {k} at lines {v}'
+                  for k, v in hits.items()]
+    check('no engine file binds the same module-level name twice (2 stated '
+          'cases: a planted doubling is caught; the engine has none)',
+          planted == {'A': [1, 4]} and not found,
+          f'planted={planted}; ' + '; '.join(found[:10]))
+
+
 def check_rule_rewrite_detection():
     """cite-the-incident asks "did somebody WRITE this rule", so it has to
     tell an authorship event from an edit.
@@ -7275,6 +7391,11 @@ def check_rule_rewrite_detection():
         ('a repointed link is not a rewrite (the target is not prose)',
          'See [tools/x.py](tools/x.py) for the engine.',
          'See [tools/x.py](../tools/x.py) for the engine.', False),
+        ('a link repointed to a much longer target is not a rewrite: the '
+         'label is the prose, the target is not',
+         'See [the engine](tools/x.py).',
+         'See [the engine](https://example.com/some/much/longer/path/that/'
+         'moved/across/several/directories/to/the/engine_tool.py).', False),
         ('a typo fix is not a rewrite',
          'Order sections by how often the reader neds them.',
          'Order sections by how often the reader needs them.', False),
@@ -7293,6 +7414,9 @@ def check_rule_rewrite_detection():
     ]
     results = [(name, pc._rule_was_rewritten({'rule': b}, {'rule': a}) == expect)
                for name, b, a, expect in cases]
+    results.append(('a Rule\'s prose keeps the link label and drops the target',
+                    pc._rule_prose({'rule': 'See [the engine](tools/x.py).'})
+                    == 'See the engine.'))
     bad = [n for n, ok in results if not ok]
     for n in bad:
         print(f"  rule-rewrite detection did NOT behave as stated: {n}")

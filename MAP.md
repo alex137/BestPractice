@@ -10,7 +10,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 
 ## The practice catalogue
 
-`practices/` holds 204 practice files (7 resident, 197 on-demand). One file per practice. See [spec/PRACTICE_FORMAT.md](spec/PRACTICE_FORMAT.md) for the format and [PRACTICE_ENGINE_PLAN.md](spec/PRACTICE_ENGINE_PLAN.md) for the design.
+`practices/` holds 206 practice files (7 resident, 199 on-demand). One file per practice. See [spec/PRACTICE_FORMAT.md](spec/PRACTICE_FORMAT.md) for the format and [PRACTICE_ENGINE_PLAN.md](spec/PRACTICE_ENGINE_PLAN.md) for the design.
 
 | Practice | Tier | Occasion / scope |
 |---|---|---|
@@ -44,12 +44,12 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [cite-the-incident](practices/cite-the-incident.md) | on-demand | writing a new convention or rule |
 | [code-cites-practice](practices/code-cites-practice.md) | on-demand | writing code because a specific practice requires it |
 | [commits-credit-the-driver](practices/commits-credit-the-driver.md) | on-demand | making the first commit of a session for a person |
-| [computed-numbers-in-scripts](practices/computed-numbers-in-scripts.md) | on-demand | writing a document that cites a computed number |
+| [computed-numbers-in-scripts](practices/computed-numbers-in-scripts.md) | on-demand | writing a document or a check that cites a computed number |
 | [conclusion-reaches-the-deliverable](practices/conclusion-reaches-the-deliverable.md) | on-demand | replying with a new conclusion that affects a project decision |
 | [constants-are-risk-inputs](practices/constants-are-risk-inputs.md) | on-demand | a model or comparison rests on a constant nobody decided |
 | [control-asserts-which-failure](practices/control-asserts-which-failure.md) | on-demand | writing a test, fixture or control that proves a guard fires, or any test or check that reports a failure |
 | [convention-to-audit](practices/convention-to-audit.md) | on-demand | a convention is violated for the first time |
-| [coordinating-sessions-through-models](practices/coordinating-sessions-through-models.md) | on-demand | tasking a session with long work, changing its plan, or working for one |
+| [coordinating-sessions-through-models](practices/coordinating-sessions-through-models.md) | on-demand | tasking a session with long work, changing its plan, or working for one; or the day's first session on a project of several days |
 | [coordinator-setup](practices/coordinator-setup.md) | on-demand | a person says "Set up a coordinator", or plainly asks for one session to run the others so that they talk with only one thread; or says "Stop the page" or "Keep a page for me", or plainly asks to turn off or on the page of what needs their attention; or says "Start a fresh thread", or plainly asks to move to a new conversation thread |
 | [cross-source-rollout](practices/cross-source-rollout.md) | on-demand | a change here has implications for how an attached team, individual, or repo-local source should work |
 | [curly-quotes](practices/curly-quotes.md) | on-demand | building output for outside readers, or typing quotes or dashes in Markdown |
@@ -151,6 +151,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [reach-or-ask](practices/reach-or-ask.md) | on-demand | a tool, check or task cannot reach a repository, service, credential or file it needs |
 | [read-for-intent](practices/read-for-intent.md) | on-demand | reading what a message asks for, or writing one that a session or a check will read |
 | [readers-vocabulary](practices/readers-vocabulary.md) | on-demand | writing an outward-facing document |
+| [ready-changes-land-together](practices/ready-changes-land-together.md) | on-demand | two or more reviewed changes are ready for the same landing branch, or two or more jobs are waiting to start |
 | [record-not-instruction](practices/record-not-instruction.md) | on-demand | writing or editing an instructions file, a practice's Rule, a template, or a message a tool prints |
 | [reduction-pass](practices/reduction-pass.md) | on-demand | a person says "Reduction pass", or an always-loaded surface is near its ceiling or over its target |
 | [registry-source-of-truth](practices/registry-source-of-truth.md) | on-demand | tracking state several documents must agree on |
@@ -187,7 +188,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [specify-a-layer-before-building-on-it](practices/specify-a-layer-before-building-on-it.md) | on-demand | counting, sizing or comparing something built from units that are still being specified |
 | [speculation-is-marked](practices/speculation-is-marked.md) | on-demand | recording exploratory thinking -- an idea nobody has committed to -- as a document |
 | [tabular-shared-renderer](practices/tabular-shared-renderer.md) | on-demand | computing, quoting or tabulating figures |
-| [tasked-session-stays-reachable](practices/tasked-session-stays-reachable.md) | on-demand | tasking a session with long work, changing its plan, or working for one |
+| [tasked-session-stays-reachable](practices/tasked-session-stays-reachable.md) | on-demand | tasking a session with long work, changing its plan, or working for one; or the day's first session on a project of several days |
 | [technical-describes-people](practices/technical-describes-people.md) | on-demand | naming or scoping something around a person's skill level |
 | [test-data-is-a-choice](practices/test-data-is-a-choice.md) | on-demand | choosing the data a result will be scored on, or reporting a result scored on it |
 | [the-boildown](practices/the-boildown.md) | on-demand | ** |
@@ -201,6 +202,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [two-check-levels](practices/two-check-levels.md) | on-demand | naming what "run the checks" means in a repo |
 | [undeclared-reader-is-not-technical](practices/undeclared-reader-is-not-technical.md) | on-demand | writing a reply or a document for a person whose register nobody has declared |
 | [update-all-vendors](practices/update-all-vendors.md) | on-demand | a message says "Update All Vendors", or asks to update every repository the person uses Precedent in |
+| [update-vendors-daily](practices/update-vendors-daily.md) | on-demand | a repository vendors Precedent or a shared set, or a session's own change to a source has just passed upstream |
 | [upstream-bug-stops-here](practices/upstream-bug-stops-here.md) | on-demand | about to change a file to fix a bug, in a repository that did not write that file |
 | [upstream-fix](practices/upstream-fix.md) | on-demand | fixing anything, adding a check or exemption, or rewording for a check |
 | [variant-re-derives](practices/variant-re-derives.md) | on-demand | building a variant of an existing thing |
@@ -212,7 +214,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [verify-postcondition](practices/verify-postcondition.md) | resident | after any state-changing operation |
 | [very-deep-check](practices/very-deep-check.md) | on-demand | a person explicitly asks for a "very deep check" or a "full practice audit" |
 | [vocabulary](practices/vocabulary.md) | on-demand | a person says "Vocabulary", or asks what the standing commands are |
-| [volatile-rules-carry-dates](practices/volatile-rules-carry-dates.md) | on-demand | writing a rule that depends on the outside world |
+| [volatile-rules-carry-dates](practices/volatile-rules-carry-dates.md) | on-demand | writing a rule that depends on the outside world, or making a plan, schedule or sizing that rests on a limit, quota or price an outside service sets |
 | [weak-yes](practices/weak-yes.md) | on-demand | a person says "Weak yes", or agrees without conviction |
 | [whats-new](practices/whats-new.md) | on-demand | a person asks "What's new?", or what has changed in the project lately |
 | [workflow-file-outside-vendoring](practices/workflow-file-outside-vendoring.md) | on-demand | a .github/workflows/*.yml file is added or changed |
@@ -363,6 +365,7 @@ Precedent's own repo map (PRACTICE_ENGINE_PLAN.md, Sequence row 2: "make AGENTS.
 | [tools/precedent_source_pins.py](tools/precedent_source_pins.py) | Which commit of each live practice source a consumer's views were built |
 | [tools/precedent_source_survey.py](tools/precedent_source_survey.py) | Should this repo declare a practice set it doesn't, or drop one it does? -- the sources in force and the clones already here, read and given a verdict; nothing attached |
 | [tools/precedent_stale_branches.py](tools/precedent_stale_branches.py) | precedent_stale_branches.py -- the remote branches you can delete, across |
+| [tools/precedent_stop_check.py](tools/precedent_stop_check.py) | Measure Stop checks without skipping one: baseline and shadow only. |
 | [tools/precedent_sync_views.py](tools/precedent_sync_views.py) | One command for a consuming repo: precedent_materialize.py + build_views.py --agents-only, glued together |
 | [tools/precedent_time.py](tools/precedent_time.py) | The ONE emitter for every date and time this repo writes down — resolves whose zone, always carries the offset; run it bare to see which rung answered |
 | [tools/precedent_update.py](tools/precedent_update.py) | Update Vendors as one command: run from the BestPractice clone against a consuming repo, it refreshes the engine and catalogue, regenerates the views and runs the deep check, then reports DONE, LEFT FOR YOU (only that repo's own calls) or FAILED (spec/ONE_COMMAND_UPDATE_PLAN.md) |

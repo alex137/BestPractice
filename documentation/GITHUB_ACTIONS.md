@@ -6,8 +6,18 @@ This is especially important when working through GitHub-connected ChatGPT. A no
 
 ## Precedent's Own Workflows (This Repo, Not a Template)
 
-Three workflows live in this repo itself, in [.github/workflows/](https://github.com/alex137/BestPractice/tree/staging/.github/workflows).
+Four workflows live in this repo itself, in [.github/workflows/](https://github.com/alex137/BestPractice/tree/staging/.github/workflows).
 
+- **`quick-check.yml`** — runs the same structural changed-files check as
+  the local push check, on each pull request into `main` (opened, reopened,
+  ready for review and synchronized). It catches an unregistered harness
+  test even when an API merge bypasses local hooks. Its one short job is
+  **Quick changed-files check**. In
+  [branch settings](https://github.com/alex137/BestPractice/settings/branches),
+  make that job a required check for `main`, including merges by repository
+  administrators, without requiring the long deep check. The required status
+  is an owner configuration, not something the workflow declares by itself.
+  No second full suite is run.
 - **`deep-check.yml`** — runs
   [tools/verify_harness.py](https://github.com/alex137/BestPractice/blob/staging/tools/verify_harness.py),
   [tools/precedent_check.py](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_check.py) and
@@ -17,7 +27,8 @@ Three workflows live in this repo itself, in [.github/workflows/](https://github
   (CI) check a bug in either can sit undetected on a branch whose
   merges are all green. It runs on a pull request into `main` and on every
   push to `main`, where it stops after a few seconds if
-  those exact files already passed it -- this repo's one GitHub test
+  those exact files already passed it, or defers to an actual in-flight PR test; a
+  decision-only successful run is never evidence of a pass -- this repo's full GitHub test
   ([spec/BRANCH_TIERS_PLAN.md](https://github.com/alex137/BestPractice/blob/staging/spec/BRANCH_TIERS_PLAN.md)); every other
   push is checked locally by the push check first.
   **It is one job that runs the suite with

@@ -18,13 +18,14 @@ def check_worktree_snapshot_needs_no_git_identity():
     anywhere -- empty $HOME, no global or system config -- the shape of the
     isolated --as-ci run and of GitHub's runner (2026-09-30: a full check
     failed with "Author identity unknown" and named no test)."""
-    import tempfile
+    import contextlib, io, tempfile
     cases = []
     tmp = pathlib.Path(tempfile.mkdtemp(prefix='snapshot-identity-'))
     saved = {k: os.environ.get(k) for k in ('HOME', 'GIT_CONFIG_NOSYSTEM',
                                               'GIT_CONFIG_GLOBAL', 'GIT_AUTHOR_NAME',
                                               'GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_NAME',
-                                              'GIT_COMMITTER_EMAIL', 'EMAIL')}
+                                              'GIT_COMMITTER_EMAIL', 'EMAIL',
+                                              WORKTREE_REF_ENV)}
     try:
         repo = tmp / 'r'
         repo.mkdir()
@@ -53,6 +54,48 @@ def check_worktree_snapshot_needs_no_git_identity():
                                      ref], capture_output=True, text=True).stdout.split()
             cases.append(('...and the snapshot holds the new file',
                           'b.txt' in listed, str(listed)))
+            # One snapshot per --as-ci run (2026-12-25, issue #1771: a shard
+            # died because another's temporary file vanished during its
+            # `add -A`). What the run hands down is used as it is for the
+            # same repository, whatever has appeared there since, and for
+            # no other one.
+            (repo / 'c.txt').write_text('another shard\n', encoding='utf-8')
+            os.environ[WORKTREE_REF_ENV] = f'{ref} {repo.resolve()}'
+            got = _ref_including_worktree(repo)
+            cases.append(('a shard uses the snapshot its run handed it',
+                          got == ref, got))
+            os.environ[WORKTREE_REF_ENV] = f'{ref} {tmp.resolve()}'
+            got = _ref_including_worktree(repo)
+            cases.append(("...and never one taken of another repository",
+                          got != ref, got))
+        # ...and run_as_ci() hands it to every shard it starts.
+        g, seen = globals(), []
+        class Started(Exception):
+            pass
+        def popen(args, *a, _real=subprocess.Popen, **k):
+            if WORKTREE_REF_ENV in (k.get('env') or {}):
+                seen.append(k['env'][WORKTREE_REF_ENV])
+                raise Started
+            return _real(args, *a, **k)
+        kept = {n: g[n] for n in ('_as_ci_scope', '_as_ci_runs',
+                                  '_planted_sweep_runs', '_ref_including_worktree')}
+        real_popen, real_tempdir = subprocess.Popen, tempfile.tempdir
+        try:
+            g.update(_as_ci_scope=lambda every: (None, 'planted', None),
+                     _as_ci_runs=lambda jobs, names=None: [('planted', {})],
+                     _planted_sweep_runs=lambda every: True,
+                     _ref_including_worktree=lambda r: 'planted-ref')
+            subprocess.Popen = popen
+            tempfile.tempdir = str(tmp)   # its folder goes with this check's
+            with contextlib.redirect_stdout(io.StringIO()):
+                run_as_ci()
+        except Started:
+            pass
+        finally:
+            subprocess.Popen, tempfile.tempdir = real_popen, real_tempdir
+            g.update(kept)
+        cases.append(('an --as-ci run hands its shards one snapshot',
+                      seen == [f'planted-ref {ROOT.resolve()}'], str(seen)))
     finally:
         for k, v in saved.items():
             if v is None:
@@ -787,12 +830,14 @@ def check_push_to_main_skips_what_already_passed():
             '#!/bin/sh\n'
             '[ -n "${FAKE_GH_FAIL:-}" ] && exit 1\n'
             'case "$2" in\n'
+            '  */actions/runs/99/jobs*)\n'
+            '    if [ -n "${FAKE_HOLLOW:-}" ]; then echo 0; else echo 1; fi ;;\n'
             '  */actions/runs/*) echo 42 ;;\n'
             '  */actions/workflows/42/runs*)\n'
             '    sha=$(printf %s "$2" | sed \'s/.*head_sha=\\([0-9a-f]*\\).*/\\1/\')\n'
             '    case "$2" in\n'
             '      *status=success*)\n'
-            '        if grep -qx "$sha" "$FAKE_GH_PASSED"; then echo 1; else echo 0; fi ;;\n'
+            '        if grep -qx "$sha" "$FAKE_GH_PASSED"; then echo 99; fi ;;\n'
             '      *) if grep -qx "$sha" "$FAKE_GH_RUNNING" 2>/dev/null; then echo 1; else echo 0; fi ;;\n'
             '    esac ;;\n'
             '  *) exit 1 ;;\n'
@@ -803,7 +848,7 @@ def check_push_to_main_skips_what_already_passed():
 
         running = tmp / 'running.txt'
 
-        def decide(sha, passed_shas, fail=False, running_shas=()):
+        def decide(sha, passed_shas, fail=False, running_shas=(), hollow=False):
             passed.write_text(''.join(s + '\n' for s in passed_shas), encoding='utf-8')
             running.write_text(''.join(s + '\n' for s in running_shas), encoding='utf-8')
             out, summ = tmp / 'out', tmp / 'summary'
@@ -813,6 +858,8 @@ def check_push_to_main_skips_what_already_passed():
                      GITHUB_REPOSITORY='o/r', GITHUB_RUN_ID='7',
                      GITHUB_OUTPUT=str(out), GITHUB_STEP_SUMMARY=str(summ),
                      FAKE_GH_PASSED=str(passed), FAKE_GH_RUNNING=str(running))
+            if hollow:
+                e['FAKE_HOLLOW'] = '1'
             if fail:
                 e['FAKE_GH_FAIL'] = '1'
             r = subprocess.run(['bash', str(script)], cwd=str(repo), env=e,
@@ -839,6 +886,9 @@ def check_push_to_main_skips_what_already_passed():
         rc, out, _ = decide(c4, [m3])
         cases.append(('a direct push of new files, its parent passed: runs',
                       'skip=false' in out, out))
+        rc, out, _ = decide(m1, [h1], hollow=True)
+        cases.append(('a successful decision-only run is not a passing test',
+                      rc == 0 and 'skip=false' in out, out))
         # 2026-10-12: a direct-route merge lands while its pull request's
         # own run of the same files is still going; main waits on that
         # run's verdict instead of starting a second one beside it.
@@ -1002,7 +1052,8 @@ def check_every_verdict_returning_check_is_recorded():
     backstop."""
     import precedent_push_check as ppc
     src = harness_parts.read_all(ROOT)
-    bad = ppc.unrecorded_harness_checks(src)
+    bad = ppc.unrecorded_harness_checks(
+        path.read_text(encoding='utf-8') for path in harness_parts.paths(ROOT))
     defined = len(re.findall(r'^def check_[a-z_0-9]+\(', src, re.M))
     return (not bad, f'{defined} check(s), all recorded',
             '; '.join(f'{n}: {d}' for n, d in bad))
@@ -1036,8 +1087,9 @@ def check_changed_files_refuses_an_uncalled_harness_check():
                  + added})
         rc2, out2 = run2()
         commit3, run3 = _changed_files_fixture(td / 'bare', {rel: base})
-        commit3({rel: base + verdict + '\n\ndef _go():\n'
-                 '    check_zz_verdict()\n'})
+        commit3({rel: base.replace('def main():\n    pass',
+                                   'def main():\n    check_zz_verdict()')
+                 + verdict})
         rc3, out3 = run3()
     want = ('tools/verify_harness.py: check_zz_uncalled defined but never '
             'called from main()')
@@ -1048,6 +1100,22 @@ def check_changed_files_refuses_an_uncalled_harness_check():
         ('a verdict-returning check called bare is refused, by name',
          rc3 == 1 and 'check_zz_verdict called bare' in out3),
     ]
+    import precedent_push_check as ppc
+    real_verdict = verdict.replace('not bad', 'len(bad) == 0')
+    for name, body, expected in (
+            ('a different tuple expression called bare', '    check_zz_verdict()', True),
+            ('only a comment names the check', '    # check_zz_verdict()\n    pass', True),
+            ('only a string names the check', '    "check_zz_verdict()"', True),
+            ('a dead helper calls it', '    pass\n\ndef _dead():\n    check_zz_verdict()', True),
+            ('registered in a never-entered branch', '    if False:\n        check("z", *check_zz_verdict())', True),
+            ('control: the tuple is recorded', '    check("z", *check_zz_verdict())', False)):
+        src = base.replace('def main():\n    pass', 'def main():\n' + body) + real_verdict
+        cases.append((name, bool(ppc.unrecorded_harness_checks(src)) == expected))
+    quick = (ROOT / '.github/workflows/quick-check.yml').read_text(encoding='utf-8')
+    cases.append(('the server PR check invokes the same changed-files check',
+                  'pull_request:' in quick and 'branches: [main]' in quick
+                  and 'name: Quick changed-files check' in quick
+                  and 'precedent_push_check.py --changed-files-check "$BASE_SHA"' in quick))
     bad = [n for n, ok in cases if not ok]
     return (not bad, f'{len(cases)} stated cases',
             '; '.join(bad) + ('' if not bad else
@@ -1651,7 +1719,9 @@ def check_a_new_test_lands_with_its_time():
                  'tools/harness_check_times.json': times(['check_old', 'check_zz_new'])})
         rc2, out2 = run2()
         commit3, run3 = _changed_files_fixture(pathlib.Path(td) / 'edit', base)
-        commit3({'tools/verify_harness.py': harness({'check_old': 'return 1'})})
+        # Edit an existing self-reporting test without turning it into a
+        # value-returning test (which must be adjudicated by its caller).
+        commit3({'tools/verify_harness.py': harness({'check_old': 'pass # edited'})})
         rc3, out3 = run3()
     cases = [
         ('a new test with no recorded time is refused, naming the command',
@@ -1662,7 +1732,9 @@ def check_a_new_test_lands_with_its_time():
     ]
     failed = [n for n, ok in cases if not ok]
     check(f'{name} ({len(cases)} stated cases)', not failed,
-          '; '.join(failed) + ('' if not failed else f' -- {failure_detail(out, 300)} / {failure_detail(out2, 300)}'))
+          '; '.join(failed) + ('' if not failed else
+                               f' -- {failure_detail(out, 300)} / {failure_detail(out2, 300)}'
+                               f' / {failure_detail(out3, 300)}'))
 
 
 def check_push_check_list_is_never_refused():
@@ -1756,6 +1828,9 @@ def check_push_check_gate():
         ran |= set(_re.findall(r'python3?\s+tools/(\w+)\.py',
                                wf.read_text(encoding='utf-8')))
     missing = sorted(t for t in ran if f'tools/{t}.py' not in listed)
+    if 'precedent_push_check' in ran and not _re.search(
+            r'tools/precedent_push_check\.py --changed-files-check\b', listed):
+        missing.append('precedent_push_check.py --changed-files-check')
     cases.append((f'the upstream list names every tool a workflow here runs'
                   f'{" (missing: " + ", ".join(missing) + ")" if missing else ""}',
                   bool(ran) and not missing))
@@ -2443,6 +2518,64 @@ def check_push_check_streams_a_gate_progress_live():
         shutil.rmtree(tmp, ignore_errors=True)
     bad = [(c[0], c[2]) for c in cases if not c[1]]
     check(f'the push check shows a long gate\'s progress as it runs '
+          f'({len(cases)} stated cases)',
+          not bad, '; '.join(f'{n} -- {d[:300]}' for n, d in bad))
+
+
+def check_push_check_says_a_killed_check_could_not_read():
+    """A check the kernel kills is reported as unread, never as a finding
+    (2026-12-18; practice: check-says-what-it-could-not-read). The leak gate
+    ran out of memory on a landing of 34 merges and the out-of-memory killer
+    stopped it five times in one evening; each time the push check printed
+    "FAILED (exit -9)" over an empty tail and ended "Fix the finding", which
+    read as a leak or a timeout. Planted: a gate that SIGKILLs itself.
+    Control: an ordinary failing gate is still a FAILED with a finding."""
+    import contextlib, io, shutil, signal, tempfile
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import precedent_push_check as ppc
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix='push-check-killed-'))
+    cases = []
+    try:
+        (tmp / 'gates').mkdir()
+        (tmp / 'gates' / 'killed.py').write_text(
+            'import os, signal\nos.kill(os.getpid(), signal.SIGKILL)\n',
+            encoding='utf-8')
+        (tmp / 'gates' / 'bad.py').write_text(
+            'import sys\nprint("VIOLATION: zz-found")\nsys.exit(1)\n',
+            encoding='utf-8')
+        ppc.KILLED.clear()
+        out = io.StringIO()
+        with contextlib.redirect_stderr(io.StringIO()), \
+                contextlib.redirect_stdout(out):
+            failed, _missing, total, _findings = ppc.run(tmp, [
+                ('zz_killed', [sys.executable, 'gates/killed.py'], 'nothing'),
+                ('zz_bad', [sys.executable, 'gates/bad.py'], 'nothing')])
+        text = out.getvalue()
+        closing = ppc._failed_summary(failed, total, 'Fix the finding.')
+        cases.append(('THE CASE: the killed gate still blocks, and is recorded '
+                      'with its signal', 'zz_killed' in failed
+                      and ppc.KILLED.get('zz_killed') == signal.SIGKILL,
+                      f'failed={failed} killed={ppc.KILLED}'))
+        cases.append(('its line says KILLED and that it read nothing, naming '
+                      'SIGKILL and the out-of-memory killer',
+                      'KILLED by SIGKILL' in text and 'read nothing' in text
+                      and 'out-of-memory' in text,
+                      failure_detail(text, 400)))
+        cases.append(('the closing line names it as COULD NOT READ, apart '
+                      'from the findings, and never tells anyone to fix it',
+                      'COULD NOT READ -- zz_killed' in closing
+                      and 'FAILED -- zz_bad' in closing
+                      and 'zz_killed' not in closing.split('COULD NOT READ')[0],
+                      closing))
+        cases.append(('CONTROL: the ordinary failing gate is still a FAILED '
+                      'with its finding', 'zz_bad' in failed
+                      and 'zz_bad' not in ppc.KILLED and 'zz-found' in text,
+                      failure_detail(text, 400)))
+    finally:
+        ppc.KILLED.clear()
+        shutil.rmtree(tmp, ignore_errors=True)
+    bad = [(c[0], c[2]) for c in cases if not c[1]]
+    check(f'the push check says a killed check could not read '
           f'({len(cases)} stated cases)',
           not bad, '; '.join(f'{n} -- {d[:300]}' for n, d in bad))
 

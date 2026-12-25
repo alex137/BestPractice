@@ -252,7 +252,32 @@ def declared_requirements(repo):
                 continue
             item['_source'] = f"{s['level']}/{s['name']}"
             reqs.append(item)
-    return _settle(reqs, repo), notes
+    reqs = _settle(reqs, repo)
+    if _form_refuses(repo):
+        reqs = [dict(r, advisory=False) if r.get('advisory') == FORM else r
+                for r in reqs]
+    return reqs, notes
+
+
+# MATTERS OF FORM ARE NOTES (Alex, 2026-12-22, strength: assented). In one
+# shift 8 of 10 refusals changed no fact, by that session's own count, and
+# each put a second message in front of a person who had read the first. So a
+# requirement about shape carries `"advisory": "form"`: an unmet one is named
+# at the next turn's start and never refuses. What misleads the reader or
+# loses work still refuses. A repository that must keep the refusals as they
+# were -- one measuring them -- sets `"reply_form": "refuse"` in its
+# precedent.json. practice: the-boildown
+FORM = 'form'
+
+
+def _form_refuses(repo):
+    """-> True when the repository's precedent.json says matters of form
+    still refuse. Unreadable or unset: they are notes."""
+    try:
+        d = json.loads((pathlib.Path(repo) / 'precedent.json').read_text(encoding='utf-8'))
+        return d.get('reply_form') == 'refuse'
+    except (OSError, ValueError, AttributeError):
+        return False
 
 
 # WHAT A STANDING SESSION IS STILL HELD TO (S. Alexander Jacobson,
@@ -480,7 +505,7 @@ def _settle(reqs, repo):
     return kept
 
 
-def last_assistant_text(transcript):
+def last_assistant_text(transcript, *, records=None):
     """The text of the most recent assistant message in a Claude Code JSONL
     transcript -- every text block of it, joined.
 
@@ -489,8 +514,11 @@ def last_assistant_text(transcript):
     check, and blocking one would be a gate firing at a moment its practice
     never named."""
     try:
-        lines = [json.loads(l) for l in
-                 pathlib.Path(transcript).read_text(encoding='utf-8').splitlines() if l.strip()]
+        if records is not None:
+            lines = records
+        else:
+            lines = [json.loads(l) for l in
+                     pathlib.Path(transcript).read_text(encoding='utf-8').splitlines() if l.strip()]
     except (OSError, json.JSONDecodeError):
         return None
     for d in reversed(lines):
@@ -509,7 +537,7 @@ def last_assistant_text(transcript):
     return ''
 
 
-def assistant_timeline(transcript):
+def assistant_timeline(transcript, *, records=None):
     """-> [(context_tokens, text), ...] for every assistant message in the
     transcript, oldest first, or None if the transcript could not be read.
 
@@ -527,9 +555,12 @@ def assistant_timeline(transcript):
     is read, not estimated).
     """
     try:
-        lines = [json.loads(l) for l in
-                 pathlib.Path(transcript).read_text(encoding='utf-8').splitlines()
-                 if l.strip()]
+        if records is not None:
+            lines = records
+        else:
+            lines = [json.loads(l) for l in
+                     pathlib.Path(transcript).read_text(encoding='utf-8').splitlines()
+                     if l.strip()]
     except (OSError, json.JSONDecodeError):
         return None
     out = []
@@ -612,15 +643,18 @@ def _is_prompt_row(d):
     return True
 
 
-def turn_text_count(transcript):
+def turn_text_count(transcript, *, records=None):
     """-> how many assistant rows with prose this turn has written so far
     (the rows after the last prompt row), or None when the transcript cannot
     be read or shows no prompt row to count from. previous_section() skips
     that many: a reply is never compared with any part of its own turn."""
     try:
-        rows = [json.loads(l) for l in
-                pathlib.Path(transcript).read_text(encoding='utf-8').splitlines()
-                if l.strip()]
+        if records is not None:
+            rows = records
+        else:
+            rows = [json.loads(l) for l in
+                    pathlib.Path(transcript).read_text(encoding='utf-8').splitlines()
+                    if l.strip()]
     except (OSError, json.JSONDecodeError):
         return None
     count = None
@@ -638,16 +672,19 @@ def turn_text_count(transcript):
     return count
 
 
-def turn_written_paths(transcript):
+def turn_written_paths(transcript, *, records=None):
     """-> the file paths this turn created with the Write tool (the rows
     after the last prompt row), or [] when the transcript cannot be read.
     require_finished_plan_asks_to_act reads it: a plan file written this
     turn is a plan finished this turn. Write only, never Edit -- touching
     an existing document is not making a plan."""
     try:
-        rows = [json.loads(l) for l in
-                pathlib.Path(transcript).read_text(encoding='utf-8').splitlines()
-                if l.strip()]
+        if records is not None:
+            rows = records
+        else:
+            rows = [json.loads(l) for l in
+                    pathlib.Path(transcript).read_text(encoding='utf-8').splitlines()
+                    if l.strip()]
     except (OSError, json.JSONDecodeError):
         return []
     paths = None
@@ -667,11 +704,14 @@ def turn_written_paths(transcript):
     return paths or []
 
 
-def last_prompt_text(transcript):
+def last_prompt_text(transcript, *, records=None):
     """-> the text of the prompt that started this turn (the last user row
     that is not a tool result or meta row), or '' when the transcript cannot
     be read. What the person sent, a message relayed from another session
     included -- which is how a reply knows where its paste block goes."""
+    if records is not None:
+        return next((_row_text(d) for d in reversed(records)
+                     if isinstance(d, dict) and _is_prompt_row(d)), '')
     last = ''
     try:
         with open(transcript, encoding='utf-8') as fh:
@@ -685,6 +725,29 @@ def last_prompt_text(transcript):
     except OSError:                              # practice: fail-gracefully
         return ''
     return last
+
+
+# No background command outlives this: the harness stops one at two hours
+# (its longest timeout, read 2026-12-22). A start older than that whose end
+# never reached the transcript is a lost notice, not a running job -- a reply
+# was told it owed one line because of jobs that had ended long before. A
+# helper has no such limit; judging one done early only lets the session
+# speak, the safe direction.
+BG_MAX_AGE_HOURS = 2
+
+
+def _started_too_long_ago(row, wake, hours):
+    """True when `row` is stamped over `hours` before `wake`. False when
+    either carries no readable time, or `hours` is None."""
+    if hours is None:
+        return False
+    import datetime
+    try:
+        a, b = (datetime.datetime.fromisoformat(
+            str(x['timestamp']).replace('Z', '+00:00')) for x in (row, wake))
+        return (b - a).total_seconds() > hours * 3600
+    except (KeyError, TypeError, ValueError):
+        return False
 
 
 def _output_is_gone(started_text):
@@ -706,7 +769,7 @@ def _output_is_gone(started_text):
     return path.startswith('/') and not os.path.exists(path)
 
 
-def turn_wake(transcript):
+def turn_wake(transcript, *, records=None, max_age_hours=BG_MAX_AGE_HOURS):
     """What started this turn, when a background job did -> dict, else None.
 
     None for a turn a person started, and for a transcript that cannot be
@@ -744,9 +807,12 @@ def turn_wake(transcript):
     behavior, never a wrong refusal.
     """
     try:
-        rows = [json.loads(l) for l in
-                pathlib.Path(transcript).read_text(encoding='utf-8').splitlines()
-                if l.strip()]
+        if records is not None:
+            rows = records
+        else:
+            rows = [json.loads(l) for l in
+                    pathlib.Path(transcript).read_text(encoding='utf-8').splitlines()
+                    if l.strip()]
     except (OSError, json.JSONDecodeError):
         return None
     wake_at = None
@@ -791,6 +857,8 @@ def turn_wake(transcript):
                     c = c if isinstance(c, str) else '\n'.join(
                         x.get('text', '') for x in (c or [])
                         if isinstance(x, dict) and isinstance(x.get('text'), str))
+                    if _started_too_long_ago(d, wake, max_age_hours):
+                        continue
                     m = _BG_STARTED_RE.match(c.lstrip())
                     if m and m.group(1) not in started \
                             and not _output_is_gone(c):
@@ -1992,6 +2060,7 @@ def violations(text, reqs, timeline=None, wake=None, prompt=None, turn=None,
     # with the batch still running, owes NO reply at all -- and so none of
     # the requirements below, which all describe a reply that has something
     # to say (Morgan, 2026-10-05). turn_wake() decides; this only applies it.
+    quiet_note = None
     if wake and wake.get('quiet_owed'):
         quiet = [r for r in reqs if r.get('require_quiet_while_background_runs')]
         if quiet:
@@ -2009,14 +2078,18 @@ def violations(text, reqs, timeline=None, wake=None, prompt=None, turn=None,
             what = (f"background job(s) {', '.join(wake['running'])} are still "
                     f"running" if wake.get('running') else
                     "this wake is a progress event, not the end of a job")
-            return [{'kind': 'quiet', 'advisory': bool(r.get('advisory')),
-                     'message': (
+            quiet_note = {'kind': 'quiet', 'advisory': bool(r.get('advisory')),
+                          'message': (
                 f"[{r.get('_source', '?')}] a background job woke this turn and "
                 f"{what}, so this reply owed at most one short line, such as "
                 f"\"(Waiting on <what>.)\": no status report, no Boildown. "
                 f"Report once, when the last job ends or one fails."
                 + (f" -- {q['why']}" if isinstance(q, dict) and q.get('why') else '')
-                + (f" (practice: {r['practice']})" if r.get('practice') else ''))}]
+                + (f" (practice: {r['practice']})" if r.get('practice') else ''))}
+            # Refused, it is the only thing said. As a note it must not hide
+            # a false archive line, so the rest is judged as a wake's note is.
+            if not quiet_note['advisory']:
+                return [quiet_note]
     # A SHORT NOTE ANSWERS A WAKE (2026-11-24). When something other than a
     # person started the turn and the reply is a few plain lines, the
     # closing HEADING is not owed -- and with no heading, nothing that
@@ -2024,8 +2097,9 @@ def violations(text, reqs, timeline=None, wake=None, prompt=None, turn=None,
     # judged: a short note that says "You can archive this session" over
     # unlanded work is refused exactly as a long one is.
     _short = _short_note_limits(reqs, wake)
-    short_note = _short is not None and _is_short_note(text, _short)
-    out = []
+    short_note = (_short is not None and _is_short_note(text, _short)) \
+        or (quiet_note is not None and not _has_heading(text))
+    out = [quiet_note] if quiet_note else []
     # A wake's note names unlanded work in one plain sentence (2026-12-10).
     # Advisory, never a refusal: the full section, with its unlanded count,
     # is owed on the next turn the person starts, and a refusal here would
@@ -2121,12 +2195,31 @@ def violations(text, reqs, timeline=None, wake=None, prompt=None, turn=None,
         lead = r.get('require_first_item_leads_with_unlanded')
         if lead and lead.get('heading'):
             item = first_item_under_heading(text, lead['heading'])
-            unlanded = _unlanded_names() if item is not None else []
+            # NO SECTION AT ALL is a note since 2026-12-22, and the section
+            # was where unlanded work got named: so a live reply without one
+            # must still name it, anywhere, or work is lost in silence.
+            unsaid = (item is None and turn is not None and not short_note
+                      and any(q.get('require_heading_matching')
+                              and q.get('advisory') for q in reqs))
+            unlanded = _unlanded_names() if item is not None or unsaid else []
             unlanded = [b for b in unlanded
                         if not re.search(r'\*\*branch disposition:\*\*\s*`?'
                                          + re.escape(b) + r'`?\s*[—-]+\s*drop',
                                          text, re.I)]
-            if unlanded:
+            if unsaid:
+                unlanded = [b for b in unlanded if b not in text]
+                if unlanded:
+                    out.append({'kind': 'unlanded_unnamed', 'advisory': advisory,
+                                'repair': 'It left work off the landing branch '
+                                'and did not say so. Output ONE plain line '
+                                'naming the branch(es) below and that they are '
+                                'not landed yet; nothing else.',
+                                'message': (
+                        f"[{r.get('_source', '?')}] this session's work on "
+                        + ', '.join(unlanded[:6])
+                        + ' is not landed, and the reply does not say so'
+                        + (f" (practice: {r['practice']})" if r.get('practice') else ''))})
+            elif unlanded:
                 body = _strip_markdown_emphasis(item)
                 body = body.split(':', 1)[1] if ':' in body else body
                 marker = re.search(lead.get('not_landed_matching')
@@ -2196,7 +2289,7 @@ def violations(text, reqs, timeline=None, wake=None, prompt=None, turn=None,
                     + (f" -- {rep['why']}" if rep.get('why') else '')
                     + (f" (practice: {r['practice']})" if r.get('practice') else ''))})
         one_of = r.get('require_one_of') or []
-        if one_of and not any(_norm(o) in _norm(text) for o in one_of):
+        if one_of and not (short_note and advisory) and not any(_norm(o) in _norm(text) for o in one_of):
             out.append({'kind': 'sentence', 'advisory': advisory, 'message': (
                 f"[{r.get('_source', '?')}] this reply says none of: "
                 + '; '.join(f'"{o}"' for o in one_of)
@@ -3028,7 +3121,9 @@ def _one_line_wins(out, text, reqs):
     its one-line form was refused for not listing branches. When the reply
     owes, or already is, the one-line form, only that and the findings that
     guard work stand; whatever else was owed is owed in the next full reply."""
-    if not (any(b['kind'] in ONE_LINE_KINDS for b in out)
+    # A NOTE wins nothing: it asks for no second message, so it must not hide
+    # a finding that refuses (2026-12-22).
+    if not (any(b['kind'] in ONE_LINE_KINDS and not b.get('advisory') for b in out)
             or _is_one_line_form(text, reqs)):
         return out
     return [b for b in out if b['kind'] in ONE_LINE_KINDS + GUARD_KINDS]
@@ -3262,9 +3357,26 @@ def _landing_word(root=None):
         return 'the landing branch'
 
 
-def _go_ahead_words(root=None):
+TASKER_GO_AHEAD = 'once the session that tasked this one says to land it'
+
+
+def _go_ahead_words(root=None, transcript=None):
     """The ladder's word for a person on it, plain words for everyone else
-    (off the ladder, the engine says no ladder word)."""
+    (off the ladder, the engine says no ladder word).
+
+    A SESSION NO PERSON HAS TYPED INTO WAITS ON ITS TASKER (2026-12-20,
+    practice: report-up-the-chain). Workers ended "lands when you say
+    Booked" because this line put those words in their mouths, and the app
+    showed each one as waiting on the person, who asked three times in one
+    day whether he had to answer. Until a person types into the session,
+    the hold is named as its tasker's."""
+    try:
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+        import precedent_role as _pr
+        if _pr.typed_by_person(transcript or _pr.transcript_for()) is False:
+            return TASKER_GO_AHEAD
+    except Exception:                                         # noqa: BLE001
+        pass
     try:
         sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
         import precedent_ladder as _pl
@@ -3647,7 +3759,9 @@ def main():
         # A turn a background job woke is judged by its own words only --
         # never by the last reply's, which last_assistant_text() falls back
         # to when this turn said nothing (2026-10-05).
-        wake = turn_wake(transcript)
+        # A repository that keeps the old refusals keeps this one whole too.
+        wake = turn_wake(transcript, max_age_hours=(
+            None if _form_refuses(repo) else BG_MAX_AGE_HOURS))
         if wake is not None:
             text = wake['text']
         if not text:
@@ -3789,8 +3903,10 @@ def main():
               'bare mention(s).', file=sys.stderr)
     else:
         print('The reply gate blocked this turn. The person has ALREADY SEEN '
-              'the reply above, and it ALREADY CARRIES every closing heading '
-              'it needs -- what is missing is a SENTENCE. Output that one line '
+              'the reply above, and '
+              + ('it ALREADY CARRIES every closing heading it needs'
+                 if _has_heading(text) else 'no heading is owed')
+              + ' -- what is missing is a SENTENCE. Output that one line '
               'and nothing else. Do NOT repeat the closing section you just '
               'wrote: a second copy of it is the exact failure this message '
               'exists to prevent. No new heading, no summary, no restatement, '

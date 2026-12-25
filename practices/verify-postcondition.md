@@ -85,6 +85,13 @@ action:
 - **In general:** if you cannot state the postcondition, you do not yet know
   what the command was for.
 
+- **A successful workflow isn't necessarily a successful test.** Before saying
+  main passed full validation or recommending a vendor update, name main's
+  exact commit and the successful run that actually executed the required
+  checks, or its verified receipt for those exact files. A deferred, skipped,
+  cancelled-before-running, unreadable or still-running test is not a pass.
+  When verification is unavailable, say so and keep the rollout on hold.
+
 Cheap and worth it: end a work session by re-deriving the finished state from
 the repository rather than from your own transcript.
 

@@ -10,7 +10,9 @@ start of every session.
 When a project grows past what one thread can carry, you can keep talking
 with one thread while a coordinator behind it hands the jobs to helper
 sessions and brings their work in. It stays off until you say **"Set up a
-coordinator"**, and a small project with one thread does not need it.
+coordinator"**, and most projects do not need it: one session that does the work
+itself is the default. It earns its cost only when several pieces of work
+can truly run at the same time.
 
 ## In Full
 
@@ -29,7 +31,8 @@ never need to open.
   itself.
 - **A worker does one job.** It is a fresh session each time. It does its
   job, reports once to the coordinator, and is closed.
-- **A reader checks each finished job.** It is another fresh session, one
+- **A reader checks a job whose result decides something, or that comes
+  before money is spent.** It is another fresh session, one
   that did not do the work. It checks the work against the results the
   project has saved, says "land" or "do not land", and on "land" adds the
   work to the project.
@@ -164,7 +167,7 @@ has, so you know before you start what will be yours to do.
 
 Every session is paid for on its own, so this arrangement runs at least
 three where you had one: the thread you talk with, the coordinator, and a
-worker and a reader for each job. **For a small piece of work that costs more than doing
+worker for each job, with a reader for the jobs that decide something. **For a small piece of work that costs more than doing
 it in one thread.** For a large one it costs less. A single thread that
 does everything grows with every exchange, and each new reply is charged
 for the whole of that history. Here the thread you talk with stays short,

@@ -287,6 +287,116 @@ def check_leak_gate_fires():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def check_leak_gate_reads_a_merge_for_what_it_adds():
+    """A merge is scanned for what it adds, not for every file that differs
+    from one of its parents (2026-12-18). A landing of 34 merges of branches
+    cut from an old main made the range walk list thousands of files per
+    merge and hold every blob; the kernel killed the gate, five times in one
+    evening. Planted: a merge of an old branch into a main that changed many
+    files since. The merge itself must add almost no units, while what a
+    merge really carries is still caught: a word put in by a conflict
+    resolution, a file added in the merge commit, and the merged branch's
+    own commit."""
+    import re as _re, shutil, tempfile
+
+    def git(cwd, *args, check_rc=True):
+        r = subprocess.run(['git', '-C', str(cwd), *args],
+                           capture_output=True, text=True)
+        if check_rc and r.returncode != 0:
+            raise RuntimeError(f"git {' '.join(args)}: {r.stderr.strip()}")
+        return r.stdout.strip()
+
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix='precedent-leakmerge-'))
+    cases = []
+    try:
+        repo = tmp / 'repo'
+        (repo / 'tools').mkdir(parents=True)
+        for f in ('leak_gate.py', 'leak-blocklist.default.txt'):
+            shutil.copy(ROOT / 'tools' / f, repo / 'tools' / f)
+        blocklist = tmp / 'blocklist.txt'
+        blocklist.write_text('zorbulon\n', encoding='utf-8')
+        home = tmp / 'home'
+        home.mkdir()
+        git(repo, 'init', '-q', '-b', 'main')
+        git(repo, 'config', 'user.email', 'harness@example.com')
+        git(repo, 'config', 'user.name', 'harness')
+        many = 200
+        for i in range(many):
+            (repo / f'f{i}.txt').write_text(f'one {i}\n', encoding='utf-8')
+        (repo / 'shared.txt').write_text('base\n', encoding='utf-8')
+        git(repo, 'add', '-A')
+        git(repo, 'commit', '-qm', 'base')
+        git(repo, 'checkout', '-qb', 'old')
+        (repo / 'side.txt').write_text('side\n', encoding='utf-8')
+        (repo / 'shared.txt').write_text('old side\n', encoding='utf-8')
+        git(repo, 'add', '-A')
+        git(repo, 'commit', '-qm', 'old side')
+        git(repo, 'checkout', '-q', 'main')
+        for i in range(many):
+            (repo / f'f{i}.txt').write_text(f'two {i}\n', encoding='utf-8')
+        (repo / 'shared.txt').write_text('main side\n', encoding='utf-8')
+        git(repo, 'commit', '-qam', 'churn')
+        base = git(repo, 'rev-parse', 'HEAD')
+
+        def gate(rng):
+            env = dict(os.environ, HOME=str(home),
+                       PRECEDENT_LEAK_BLOCKLIST=str(blocklist))
+            r = subprocess.run([sys.executable, str(repo / 'tools' / 'leak_gate.py'),
+                                '--range', rng], capture_output=True, text=True,
+                               cwd=str(repo), env=env)
+            m = _re.search(r'(\d+) unit\(s\)', r.stdout)
+            return r.returncode, int(m.group(1)) if m else None, r.stdout + r.stderr
+
+        def merge_old(resolution, added=None):
+            git(repo, 'checkout', '-q', base)
+            git(repo, 'merge', '-q', '--no-edit', 'old', check_rc=False)
+            (repo / 'shared.txt').write_text(resolution, encoding='utf-8')
+            if added:
+                (repo / added).write_text('zorbulon\n', encoding='utf-8')
+            git(repo, 'add', '-A')
+            git(repo, 'commit', '-qm', 'merge old', check_rc=False)
+
+        merge_old('both sides\n')
+        rc, units, out = gate('HEAD~1..HEAD')
+        cases.append((f'THE CASE: a clean merge of an old branch passes and its '
+                      f'own walk lists a handful of units, not the {many} files '
+                      f'main changed since', rc == 0 and units is not None
+                      and units < 10, f'rc={rc} units={units} '
+                      f'{failure_detail(out, 300)}'))
+        rc, _u, out = gate(f'{base}..HEAD')
+        cases.append(("the merged branch's own commits are in the range and "
+                      'pass clean', rc == 0, failure_detail(out, 300)))
+
+        merge_old('zorbulon in the resolution\n')
+        rc, _u, out = gate('HEAD~1..HEAD')
+        cases.append(('a blocked word put in by a conflict resolution is still '
+                      'caught', rc == 1 and 'shared.txt' in out,
+                      failure_detail(out, 300)))
+
+        merge_old('both sides\n', added='added-in-merge.txt')
+        cases.append(('CONTROL: the planted merge really is a merge',
+                      len(git(repo, 'rev-list', '--parents', '-1', 'HEAD').split()) == 3,
+                      git(repo, 'rev-list', '--parents', '-1', 'HEAD')))
+        rc, _u, out = gate('HEAD~1..HEAD')
+        cases.append(('a file added in the merge commit itself is still caught',
+                      rc == 1 and 'added-in-merge.txt' in out,
+                      failure_detail(out, 300)))
+
+        git(repo, 'checkout', '-q', 'old')
+        (repo / 'side.txt').write_text('zorbulon on the side\n', encoding='utf-8')
+        git(repo, 'commit', '-qam', 'leak on the old branch')
+        merge_old('both sides\n')
+        rc, _u, out = gate(f'{base}..HEAD')
+        cases.append(("a word on the merged branch's own commit is caught there, "
+                      'in the same range', rc == 1 and 'side.txt' in out,
+                      failure_detail(out, 300)))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    bad = [(c[0], c[2]) for c in cases if not c[1]]
+    check(f'the leak gate reads a merge for what it adds ({len(cases)} stated '
+          f'cases)', not bad, '; '.join(f'{n} -- {d[:300]}' for n, d in bad))
+
+
 def _b64_ssh():
     """The fixture's SSH remote, encoded so this scanned file carries no
     literal that the gate's email rule refuses. See its call site."""

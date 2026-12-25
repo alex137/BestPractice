@@ -14,7 +14,7 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-10-05"
-approved_by: "Morgan F, drafted 2026-10-05, moved from the shared set precedent-shared-working-style; merged in PR #879 on 2026-10-05; part 2's exception narrowed to the quick checks by Morgan F, 2026-10-07; the clock-time sentence added by S. Alexander Jacobson, 2026-10-07; tightened back under 150 words, Morgan F, 2026-10-07; part 1 widened from easy answers to anything the person can have now, documents and files included, Morgan F, 2026-10-14 (\"I like your change - please implement it\")"
+approved_by: "Morgan F, drafted 2026-10-05, moved from the shared set precedent-shared-working-style; merged in PR #879 on 2026-10-05; part 2's exception narrowed to the quick checks by Morgan F, 2026-10-07; the clock-time sentence added by S. Alexander Jacobson, 2026-10-07; tightened back under 150 words, Morgan F, 2026-10-07; part 1 widened from easy answers to anything the person can have now, documents and files included, Morgan F, 2026-10-14 (\"I like your change - please implement it\"); an estimate names the steps it rests on that have not passed, Alex, 2026-12-20, relayed by another project's thread under his standing word of 2026-12-18 (\"You clearly can start threads that do BestPractice updates. You do it.\"), after asking \"BestPractice or process things we need to fix?\" (assented: the findings were that thread's, the wording this change's)"
 strength:    decided
 ---
 ## Rule
@@ -30,7 +30,8 @@ pauses the work:** ask it early; do whatever its answer doesn't touch.
 **Every "how long" carries when it lands, in the zone
 [`tools/precedent_time.py`](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_time.py) resolves
 (the repository's declared one, else the person's), named:**
-"about 15 minutes, done around 15:35 <their city> time".
+"about 15 minutes, done around 15:35 <their city> time". **An estimate that
+rests on steps not yet passed names them, by count at least.**
 
 ## Detail
 **Part (1) for a question is held by a gate, not only by this text.**
@@ -215,6 +216,9 @@ for two days, reading the clock by hand in the example's zone.
 bare 'still running'" was in the Rule until 2026-10-14 and moved to the
 Detail when part 1 widened. The examples of a long task were in the Rule
 until 2026-09-21, the compression told above.
+
+
+**2026-12-20: an estimate with four steps hidden in it.** In one project the person was told three runs would rent together between 13:00 and 14:00. Four steps had not yet passed and stood in the way, and none of them was named with the time. It slipped three hours, and the person had no way to see that coming from the estimate.
 
 ## Install
 Adopt the rule in the working-conventions file and name the cost-line

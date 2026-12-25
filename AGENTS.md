@@ -54,7 +54,8 @@ pauses the work:** ask it early; do whatever its answer doesn't touch.
 **Every "how long" carries when it lands, in the zone
 [`tools/precedent_time.py`](https://github.com/alex137/BestPractice/blob/staging/tools/precedent_time.py) resolves
 (the repository's declared one, else the person's), named:**
-"about 15 minutes, done around 15:35 <their city> time".
+"about 15 minutes, done around 15:35 <their city> time". **An estimate that
+rests on steps not yet passed names them, by count at least.**
 
 **current-rule-governs.** **A standing command means what the rule in force says today: do it.**
 `precedent_show.py SLUG` resolves it, following a deduplicated copy to the
@@ -76,7 +77,10 @@ one. **A reviewer returns a fix whose report lacks the phrase, and whoever
 tasked the work asks when nobody has.** **Two of a kind means a shared
 fix, never a third patch:** a failure is written where the next session
 will read it before it is patched, and a second of its kind stops the
-patching until the shared cause is fixed.
+patching until the shared cause is fixed, **starting with a search of the
+repository's decisions for a fix already found or approved.** **A second ask is a report of a
+miss:** when a person asks for the same thing again, the reply first says
+what the first ask left undone and why, then does it.
 
 **no-invented-specifics.** Being concrete makes writing better, and **it never licenses invention.** Do
 not manufacture a statistic, a date, a name, a version number or a citation
@@ -148,6 +152,8 @@ When a person gives a standing instruction, or proposes a new rule:
   rule-scope-ask — home it this turn; true elsewhere, propose it upstream and say so
 When a person's account of their own situation seems contradicted by the evidence:
   their-constraints-are-given — say it once, then work from theirs
+When a repository vendors Precedent or a shared set, or a session's own change to a source has just passed upstream:
+  update-vendors-daily — at least daily once main has passed; at once after a source update you caused
 When a source, dataset or page the work needs will not download, or sits behind a paywall or a login:
   fetch-by-hand — plain download, page reader, quoted note; then ask the person, with exact URLs
 When a tool, check or task cannot reach a repository, service, credential or file it needs:
@@ -231,21 +237,23 @@ When starting work the repository or another session may already cover:
   lease-in-flight-work — lease slow, costly or external work on a branch; its tool checks the board first
 When starting work, or packaging a change for review, in a repository several members work in:
   working-in-parallel — claim first; flag who the diff touches; warn your own member first
-When tasking a session with long work, changing its plan, or working for one:
-  coordinating-sessions-through-models — several sessions: one registry, one build tool, computed figures
+When tasking a session with long work, changing its plan, or working for one; or the day's first session on a project of several days:
+  coordinating-sessions-through-models — one lead does the work; each day starts from the goal; one registry, one build
   tasked-session-stays-reachable — plan changes interrupt and are acked; reports open with the time; read the clock
 When testing a design, or choosing what a result is scored on:
-  prediction-before-the-run — predict first; its additions cover pass marks, data, stand-ins, batches
+  prediction-before-the-run — predict first; its additions cover adopted choices, pass marks, data, batches
 When tracking state several documents must agree on:
   registry-source-of-truth — state lives in one machine-readable registry; documents derive
+When two or more reviewed changes are ready for the same landing branch, or two or more jobs are waiting to start:
+  ready-changes-land-together — ready changes land together, one check; no start waits; name what chains read
 When working on an open item, or writing a next-step list or unchecked box anywhere:
   todo-is-a-handoff — queue only for a stated blocked-on/out-of-scope reason; else just do it
 When writing a deliverable an outside reader will see:
   outward-summary-discipline — claims summary: claims-to-source table, honest sums, a recorded adversarial pass
 When writing a number into a document, table or model:
   numbers-are-sourced — a number is a choice, a stored-source figure or a model output; no estimates
-When writing a rule that depends on the outside world:
-  volatile-rules-carry-dates — it carries its date, inline
+When writing a rule that depends on the outside world, or making a plan, schedule or sizing that rests on a limit, quota or price an outside service sets:
+  volatile-rules-carry-dates — it carries its date, inline; a plan reads an outside limit live, not a note
 When writing content that ships into another repo:
   private-repo-scrub — name a private repo only in general terms
 When writing or changing a script that pushes to a remote:

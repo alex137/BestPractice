@@ -36,7 +36,8 @@ are for the session that sets the arrangement up.
 - **Where section 4 says reports are kept as messages, you relay
   nothing.** When the person writes, first run
   `python3 tools/coordination_messages.py new --for NAME --since MOMENT`,
-  the moment being the one in "Where We Are"; tell them what bears on what
+  the moment being the "Next --since" line that read last printed, kept in
+  "Where We Are" and never typed; tell them what bears on what
   they asked and point to the page for the rest. Write each answer of
   theirs as a message of status "answer", their words quoted and dated,
   naming the question, and send the coordinator its id. Between their

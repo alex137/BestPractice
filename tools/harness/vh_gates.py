@@ -730,7 +730,8 @@ def check_gate_channel():
             _t = pathlib.Path(_td) / 't.jsonl'
             _t.write_text(json.dumps({'type': 'user', 'message': {
                 'role': 'user', 'content': 'hi'}}) + '\n', encoding='utf-8')
-            # A reply the check refuses (no closing heading), for the
+            # A reply the check refuses (it holds the session and says
+            # nothing is outstanding, whatever git says here), for the
             # refusal-prints-only-what-failed cases further down.
             _tr = pathlib.Path(_td) / 'refused.jsonl'
             _tr.write_text(
@@ -738,7 +739,8 @@ def check_gate_channel():
                     'role': 'user', 'content': 'please do the thing'}}) + '\n'
                 + json.dumps({'type': 'assistant', 'message': {
                     'role': 'assistant', 'content': [
-                        {'type': 'text', 'text': 'Done, all of it.'}]}}) + '\n',
+                        {'type': 'text', 'text': "Don't archive this "
+                         'session. There is nothing outstanding.'}]}}) + '\n',
                 encoding='utf-8')
             for k, payload in (('with', json.dumps({'transcript_path': str(_t)})),
                                ('without', '{}'),
@@ -1945,7 +1947,8 @@ def check_reply_check_keeps_practice_ideas_at_the_close():
     natural end of a conversation, not after every message.
 
     practice: control-asserts-which-failure -- the positive case asserts the
-    pair's own repair text; the controls prove the closing reply passes and
+    pair's own repair text (a matter of form since 2026-12-22, so the fixture
+    declares `reply_form: refuse`); the controls prove the closing reply passes and
     that prose merely mentioning practice ideas is not read as offering them.
     """
     import tempfile
@@ -1955,7 +1958,8 @@ def check_reply_check_keeps_practice_ideas_at_the_close():
         fx = tmp / 'repo'
         fx.mkdir()
         (fx / 'precedent.json').write_text(json.dumps({'sources': [
-            {'level': 'universal', 'name': 'precedent', 'path': '.'}]}),
+            {'level': 'universal', 'name': 'precedent', 'path': '.'}],
+            'reply_form': 'refuse'}),
             encoding='utf-8')
         decl = [r for r in json.loads((ROOT / 'reply_check.json').read_text(
             encoding='utf-8')) if r.get('id') == 'practice-ideas-only-at-the-close']
@@ -4531,6 +4535,90 @@ def check_turn_start_names_what_the_last_reply_left_out():
           '; '.join(f'{n} -- {str(d)[:200]}' for n, d in bad))
 
 
+def check_reply_check_blocks_only_what_misleads_or_loses_work():
+    """The shipped reply requirements refuse a reply that misleads or loses
+    work, and only note a matter of form; `reply_form: refuse` keeps the
+    refusals as they were.
+
+    2026-12-22: in one shift 8 of 10 refusals changed no fact. The three
+    false hits reported are planted here: a reply to a wake told it owes one
+    line because of a job that ended long ago, a full report refused for
+    having no closing heading, and the second message each one forced.
+
+    practice: control-asserts-which-failure -- each blocking case names the
+    finding it expects, and a false archive line inside a noted reply proves
+    a note never hides a refusal.
+    """
+    import tempfile
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import precedent_reply_check as prc
+    cases = []
+    shipped = json.loads((ROOT / 'reply_check.json').read_text(encoding='utf-8'))
+
+    def blocks(text, wake=None, turn=None, reqs=shipped):
+        return sorted({v['kind'] for v in prc.violations(text, reqs, None, wake, None, turn)
+                       if not v.get('advisory')})
+    saved = prc._unlanded_names
+    try:
+        prc._unlanded_names = lambda *a, **k: []
+        report = 'The count is done: 14 of 15 pass, and the last needs a new input.\n'
+        cases.append(('a full report with no closing heading is not refused',
+                      blocks(report, turn=1) == [], blocks(report, turn=1)))
+        late = {'quiet_owed': True, 'running': ['b1'], 'failed': False, 'text': report}
+        cases.append(('a report on a wake with a job still listed is not refused',
+                      blocks(report, late, 1) == [], blocks(report, late, 1)))
+        cases.append(('and the miss is still named, as a note',
+                      any(v['kind'] == 'quiet' and v.get('advisory') for v in
+                          prc.violations(report, shipped, None, late)), ''))
+        false_line = report + 'You can archive this session. It is not yet merged.\n'
+        cases.append(('THE DISCRIMINATING CASE: a note does not hide a false archive line',
+                      'contradiction' in blocks(false_line, late), blocks(false_line, late)))
+        ask = 'Done. Should I widen it to the deck engine?\n'
+        cases.append(('a question left in the prose is still refused',
+                      blocks(ask, turn=1) == ['ask_outside_section'], blocks(ask, turn=1)))
+        prc._unlanded_names = lambda *a, **k: ['claude/x']
+        cases.append(('unlanded work that a reply with no section leaves unsaid is refused',
+                      blocks(report, turn=1) == ['unlanded_unnamed'], blocks(report, turn=1)))
+        said = report + 'It is on claude/x, not landed yet.\n'
+        cases.append(('and saying it in one plain line is enough',
+                      blocks(said, turn=1) == [], blocks(said, turn=1)))
+    finally:
+        prc._unlanded_names = saved
+
+    def rows(end):
+        return [{'type': 'user', 'timestamp': '2026-12-22T09:00:00.000Z', 'message': {
+                    'role': 'user', 'content': [{'type': 'tool_result', 'content':
+                    'Command running in background with ID: b1.'}]}},
+                {'type': 'user', 'timestamp': end, 'promptSource': 'system',
+                 'message': {'role': 'user', 'content': 'a message from another session'}},
+                {'type': 'assistant', 'message': {'role': 'assistant', 'content': [
+                    {'type': 'text', 'text': 'x'}]}}]
+    old = prc.turn_wake(None, records=rows('2026-12-22T14:00:00.000Z'))
+    cases.append(('a job started five hours ago is not still running',
+                  old['running'] == [] and not old['quiet_owed'], old))
+    fresh = prc.turn_wake(None, records=rows('2026-12-22T09:20:00.000Z'))
+    cases.append(('negative control: one started twenty minutes ago is',
+                  fresh['running'] == ['b1'], fresh))
+
+    with tempfile.TemporaryDirectory() as td:
+        fx = pathlib.Path(td)
+        (fx / 'reply_check.json').write_text(json.dumps(shipped), encoding='utf-8')
+        for setting, want in ((None, False), ('refuse', True)):
+            d = {'sources': [{'level': 'universal', 'name': 'precedent', 'path': '.'}]}
+            if setting:
+                d['reply_form'] = setting
+            (fx / 'precedent.json').write_text(json.dumps(d), encoding='utf-8')
+            reqs, _ = prc.declared_requirements(str(fx))
+            got = blocks('Done.\n', reqs=reqs)
+            cases.append((f'reply_form {setting}: a missing heading '
+                          f'{"refuses" if want else "is a note"}',
+                          ('heading' in got) is want, got))
+    bad = [(n, d) for n, ok, d in cases if not ok]
+    check(f'the reply check refuses only what misleads or loses work '
+          f'({len(cases)} stated cases)', not bad,
+          '; '.join(f'{n} -- {str(d)[:200]}' for n, d in bad))
+
+
 def check_reply_gate_trims_for_standing_sessions_and_one_line_forms():
     """tools/precedent_reply_check.py, the five trims of 2026-10-20 (S.
     Alexander Jacobson, strength: decided): a standing session is held only
@@ -5821,3 +5909,12 @@ def check_reply_gate_reports_only_this_sessions_flow():
     check(f'{name} ({len(cases)} stated cases)', not failed, '; '.join(failed))
 
 
+
+
+def check_closing_check_shadow_pilot():
+    """The opt-in shadow must never replace a full Stop verdict."""
+    result = subprocess.run(
+        [sys.executable, str(ROOT / 'evals' / 'coordinator' / 'closing-checks' / 'test_shadow.py')],
+        cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+    return (result.returncode == 0, 'closing-check shadow fixtures',
+            (result.stdout + result.stderr)[-2000:] if result.returncode else '')

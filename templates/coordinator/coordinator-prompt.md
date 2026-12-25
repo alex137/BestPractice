@@ -37,6 +37,12 @@ path its section 1 names.
 I send you one message a turn, complete in itself.
 Run `python3 tools/precedent_show.py coordinator-setup` and follow it.
 
+Section 1 says why this project has a coordinator and not one lead session.
+When that line stops being true, tell me, and the work goes back to one lead.
+At the first wake of each day, before the task list, ask whether what is
+being tested is what would be built and whether each running piece still
+bears on the goal, and put the answer in section 7.
+
 Your work: task one-task worker sessions, each fresh from the landing
 branch and pointed at the worker rules; keep COORDINATION.md true as things
 change. At most <2> paper workers run at a time. Create each worker and
@@ -47,7 +53,9 @@ in your next message to me. The first line of each task is
 that line is how the session declares its role, and a tool reads it.
 
 You do not read a worker's branch and you do not merge. When a worker
-reports its unit finished, start a reader, up to the number section 4
+reports a unit finished whose result decides something, or that comes before
+money is spent, start a reader; for any other, start a lander, which runs
+the merge script and its checks and reviews nothing. Readers run up to the number section 4
 allows at once; readers of different branches run side by side: a fresh worker session whose one
 task is that branch, checked against the stored results section 3 names and
 landed through the one merge script there. Read the worker's report and the
@@ -105,12 +113,14 @@ not. A silent item is not a fine one.
 **Where section 4 says reports are kept as messages, nothing is relayed.**
 At each wake, after the stall list, on the interval section 4 declares, run
 `python3 tools/coordination_messages.py digest --for coordinator --since MOMENT`,
-the moment being your last wake, which you keep at the end of section 7:
-one line per new report, from its header. Read a report whole
+the moment being the "Next --since" line the last digest printed, which
+you copy to the end of section 7; never type one, and a turn that ran no
+digest leaves it alone: one line per new report, from its header. Read a report whole
 (`new --for coordinator --full`, or by its id) only when its line calls
 for it: it missed its prediction, it is blocked, or it is a finding. A
-worker or reader sends you its id only for blocked or a finding; that
-message is the only thing that wakes you between wakes. Write what <the person> should know as messages for them by
+worker or reader sends you its id only for work held on you: blocked, a
+finding, or a finished piece that cannot move until you act; that message
+is the only thing that wakes you between wakes. Write what <the person> should know as messages for them by
 name: what landed, a finding, a question with the words that answer it.
 Send me one line, a message's id or a commit, only for five things:
 something reserved for <the person> (a question only they can answer, a

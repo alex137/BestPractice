@@ -18,7 +18,7 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-11-30"
-approved_by: "Alex, 2026-11-30: \"I like the interface coordinator architecture we have here? is that in best practice?\", then, to the proposal to write it in, \"Yes, write the coordinator setup and registry shape into BestPractice\"; the open-for-the-person guard the same day: \"fix the bestpractice on this inferface and orchestrator pattern to prevent this in the future when others use this pattern?\"; the introduction and the gathering of existing threads the same day: \"Yes, add the introduction and the adopt step.\"; five additions the same day (a question line a check can read, one waiting list across repositories, a spend line, a thread that batches and checks, two decision lists), asked for with \"Any other suggestions here to make this really great?\" and released with \"Yes, add all five suggestions.\"; Alex, 2026-12-01, one repository only (decided) and seven changes proposed to him (assented), with the page: \"what's waiting for me should only be the repo in which it is working. I don't want cross-repo contamination. Yes, I like your ideas here too. Do you want to have it maintain an artifact of all the things I should be paying attention to so I don't have to read through a blizzard of messages that accumulate overnight or is that too much overhead?\"; then, the same morning, as relayed by the conversation thread (decided): \"The page should be on by default.\"; Alex, 2026-12-01, the conversation thread handing itself over (decided): \"Can we make starting a fresh thread automatic when its context gets too long as part of the bestpractice?\" and \"I'd like it so when we start our new thread, its behavior is governed by the BestPractice version so we have the easiest to compare way to see whether all these improvements really worked properly.\"; the rented machine's limits and the refusal rule came in the same task, released by those words and not named in them (assented); a rented machine's limits read from the provider, Alex, 2026-12-01, of Amazon Web Services (AWS): \"Rented machine limits seem like something you get from AWS?\" (decided); Alex, 2026-12-01, after the first hand-off onto the practice as written, to the new conversation thread: \"Sounds like this handoff failed in a big way. Can you communicate back to thread that did this handoff to fix so we maybe it works when we try again?\"; the mends that followed (setup never done by a conversation thread, the seat never empty, moving an existing arrangement, the paraphrased rules to confirm) were that thread's findings, relayed, released by those words and not named in them (assented); the model each seat runs on, Alex, 2026-12-01: \"you should pick the model that makes sense for each task.  Assuming we were not optimizing for cost.  Would it be better for the coordiator to be opus of fable.  Can we have a practice of picking the right model for each thread?\" (decided, for a declared model per seat; the tiers in the starter table, the next-one-down rule and the first-message check are the conversation thread's proposal, assented), and the same day: \"And then new models are available you should update the table.\" (decided); the starter hand-over mark of 750,000 tokens for both the coordinator and the conversation thread, Alex, 2026-12-02 (decided): \"750k works.\" and, of the mark and the slimming of the seats, \"Both should get to BestPractice\"; archiving finished sessions without the person's word, and a sweep at each change of seat, Alex, 2026-12-03, in a conversation thread of another repository, relayed by it (decided for the generic rule; the done test, what stays the person's and the refusal wording are that thread's proposal and this change's, assented): \"Can we make archiving [that repository's] threads a BestPractice of just archiving them when they are done or doing a sweep every time we swap coordinator or conversation threads\"; landings relayed in batches, Alex, 2026-12-03, in a conversation thread of another repository, read in that thread's own record by the session that made this change (decided for batching and for making it a practice; the half hour was in the question put to him; what is never held, the declared row and one set of fixed lines for a batch are that thread's reading, assented): \"Yes batch and make that a best practice\"; a sole-role session retired only after its replacement has done the step, Alex, 2026-12-08, relayed word for word by the thread that heard him (decided): \"Let's adopt all four.\" and \"As best practices\"; a conversation thread's reply as four sections printed from the file it keeps, unread sizes left out, \"What's blocking\" kept for what is stopped, asks in one place, a number with a unit read as a measure, and less sent to the thread between the person's turns, Alex, 2026-12-09, relayed word for word by the two_am conversation thread after its 18 replies in about 70 minutes (assented; the eight parts were that thread's proposal, adopted, amended or refused one by one in decisions/2026-12-09-managing-thread-reply-pattern.md): \"Yes on your picks and the fixes to BestPractice\""
+approved_by: "Alex, 2026-11-30: \"I like the interface coordinator architecture we have here? is that in best practice?\", then, to the proposal to write it in, \"Yes, write the coordinator setup and registry shape into BestPractice\"; the open-for-the-person guard the same day: \"fix the bestpractice on this inferface and orchestrator pattern to prevent this in the future when others use this pattern?\"; the introduction and the gathering of existing threads the same day: \"Yes, add the introduction and the adopt step.\"; five additions the same day (a question line a check can read, one waiting list across repositories, a spend line, a thread that batches and checks, two decision lists), asked for with \"Any other suggestions here to make this really great?\" and released with \"Yes, add all five suggestions.\"; Alex, 2026-12-01, one repository only (decided) and seven changes proposed to him (assented), with the page: \"what's waiting for me should only be the repo in which it is working. I don't want cross-repo contamination. Yes, I like your ideas here too. Do you want to have it maintain an artifact of all the things I should be paying attention to so I don't have to read through a blizzard of messages that accumulate overnight or is that too much overhead?\"; then, the same morning, as relayed by the conversation thread (decided): \"The page should be on by default.\"; Alex, 2026-12-01, the conversation thread handing itself over (decided): \"Can we make starting a fresh thread automatic when its context gets too long as part of the bestpractice?\" and \"I'd like it so when we start our new thread, its behavior is governed by the BestPractice version so we have the easiest to compare way to see whether all these improvements really worked properly.\"; the rented machine's limits and the refusal rule came in the same task, released by those words and not named in them (assented); a rented machine's limits read from the provider, Alex, 2026-12-01, of Amazon Web Services (AWS): \"Rented machine limits seem like something you get from AWS?\" (decided); Alex, 2026-12-01, after the first hand-off onto the practice as written, to the new conversation thread: \"Sounds like this handoff failed in a big way. Can you communicate back to thread that did this handoff to fix so we maybe it works when we try again?\"; the mends that followed (setup never done by a conversation thread, the seat never empty, moving an existing arrangement, the paraphrased rules to confirm) were that thread's findings, relayed, released by those words and not named in them (assented); the model each seat runs on, Alex, 2026-12-01: \"you should pick the model that makes sense for each task.  Assuming we were not optimizing for cost.  Would it be better for the coordiator to be opus of fable.  Can we have a practice of picking the right model for each thread?\" (decided, for a declared model per seat; the tiers in the starter table, the next-one-down rule and the first-message check are the conversation thread's proposal, assented), and the same day: \"And then new models are available you should update the table.\" (decided); the starter hand-over mark of 750,000 tokens for both the coordinator and the conversation thread, Alex, 2026-12-02 (decided): \"750k works.\" and, of the mark and the slimming of the seats, \"Both should get to BestPractice\"; archiving finished sessions without the person's word, and a sweep at each change of seat, Alex, 2026-12-03, in a conversation thread of another repository, relayed by it (decided for the generic rule; the done test, what stays the person's and the refusal wording are that thread's proposal and this change's, assented): \"Can we make archiving [that repository's] threads a BestPractice of just archiving them when they are done or doing a sweep every time we swap coordinator or conversation threads\"; landings relayed in batches, Alex, 2026-12-03, in a conversation thread of another repository, read in that thread's own record by the session that made this change (decided for batching and for making it a practice; the half hour was in the question put to him; what is never held, the declared row and one set of fixed lines for a batch are that thread's reading, assented): \"Yes batch and make that a best practice\"; a sole-role session retired only after its replacement has done the step, Alex, 2026-12-08, relayed word for word by the thread that heard him (decided): \"Let's adopt all four.\" and \"As best practices\"; a conversation thread's reply as four sections printed from the file it keeps, unread sizes left out, \"What's blocking\" kept for what is stopped, asks in one place, a number with a unit read as a measure, and less sent to the thread between the person's turns, Alex, 2026-12-09, relayed word for word by the two_am conversation thread after its 18 replies in about 70 minutes (assented; the eight parts were that thread's proposal, adopted, amended or refused one by one in decisions/2026-12-09-managing-thread-reply-pattern.md): \"Yes on your picks and the fixes to BestPractice\"; the coordinator woken on its interval, the direct line kept for work held on it, and the read time printed by the read, Alex, 2026-12-17, relayed by another project's thread (assented; the wording was that thread's proposal, amended here): \"Make the batching a BestPractice?\"; the account's unpushed-work and open-ask flags read before every archive, and a standing duty read from its dated record with the sweep's age checked, Alex, 2026-12-20, relayed by another project's thread under his standing word of 2026-12-18 (\"You clearly can start threads that do BestPractice updates. You do it.\"), after asking \"does this imply a bestpractice fix?\" (assented: the findings were that thread's, the wording and the check this change's); one lead by default, the coordinator justified in a line, and a reader only for a result that decides something, Alex, 2026-12-22, relayed by another project's thread (assented; the wording is this change's): \"Yes\" to \"BestPractice fixes: yes starts one session on the five above\""
 strength:    assented
 ---
 ## Rule
@@ -26,7 +26,11 @@ strength:    assented
 there.** It shows the introduction, gathers the threads already open into
 one list, puts the starter files in place and hands back the coordinator's
 opening prompt. **It is never turned on unasked,** and gathering archives
-nothing and answers nothing. **Setup, and moving an arrangement the
+nothing and answers nothing. **The default is one lead session that does the
+work itself** ([coordinating-sessions-through-models](coordinating-sessions-through-models.md));
+a coordinator is for work that can truly run side by side, and setup writes
+the one line saying which work that is in the handover file's section 1. With no such work, setup
+says so and recommends one lead; the person's word settles it. **Setup, and moving an arrangement the
 repository already runs, is one session's only job:** the session the
 phrase was said to, or a throwaway one it starts. **A conversation thread,
 first or successor, never does either.** It starts from the finished file
@@ -44,9 +48,11 @@ only what has landed, in a batch, a conclusion that changed or a decision
 that is the person's. A worker reports once and never merges.
 
 **The coordinator reads reports, not branches, and does not merge.** A
-reader, a fresh session that did not write the work, checks a finished
-branch against the stored results; it or a lander lands it through the
-repository's one merge script.
+branch whose result decides something, or that comes before money is spent,
+goes to a reader, a fresh session that did not write the work, which checks
+it against the stored results; it or a lander lands it through the
+repository's one merge script. **Any other branch goes straight to a
+lander,** on that script's own checks.
 
 **The coordinator hands over at a declared context size,** read from outside
 at every batch of landings and judged by
@@ -276,8 +282,8 @@ so that a reply can be those words and nothing more.
   and does no other work.** It passes the person's words to the coordinator
   quoted exactly, with the date, and relays the coordinator's reports to the
   person in plain language. It tasks nobody else.
-- **The coordinator tasks the workers, starts a reader for each finished
-  branch and keeps the handover file true.** It writes up only what has
+- **The coordinator tasks the workers, starts a reader or a lander for each
+  finished branch and keeps the handover file true.** It writes up only what has
   landed, a conclusion that has changed, or a decision that is the person's
   (money, permissions, something they said to hold, a strategic call): one
   message for each batch of landings and one at once for each of the
@@ -289,7 +295,8 @@ so that a reply can be those words and nothing more.
   read, and it never merges.
 
 **A lighter coordinator: it reads reports, and others read the work.** When
-a worker reports its unit finished, the coordinator starts a **reader**: a
+a worker reports a unit finished whose result decides something, or that
+comes before money is spent, the coordinator starts a **reader**: a
 fresh worker session whose one task is that branch and which did not write
 it. The reader reads the diff against the landing branch, checks each figure
 and claim in the worker's report against the stored results the handover
@@ -508,9 +515,15 @@ the list's upkeep: a closed line still leaves the section, as above, and
 the count on the page says how many have not.
 
 **The coordinator reads reports as one digest per wake, not one turn per
-report:** `coordination_messages.py digest --for coordinator --since
-MOMENT` prints one line per new message from its header, and only a
-blocked report or a finding is sent to wake it between wakes. A worker's
+report:** it wakes on the declared interval, never on each message, and
+`coordination_messages.py digest --for coordinator --since MOMENT` prints
+one line per new message from its header. **A sender uses the direct line
+only for work held on the coordinator:** a blocked report, a finding, or a
+finished piece that cannot move until the coordinator acts. Everything else
+waits on the messages branch for the next read. **The moment it reads from
+is written by the read that ran, never typed:** the digest's last line,
+`Next --since`, is copied into the handover file, and a turn that ran no
+digest, a direct line's included, leaves the moment where it was. A worker's
 or reader's result carries `--predicted` and `--figure`, so the line says
 whether it held. Several readers run at once, and where the landing queue
 is used `tools/land_next.py --batch N` lands branches that share no file
@@ -864,7 +877,13 @@ what; its report is recorded in section 10; its last turn has ended and it
 is idle; nothing is unpushed in it, which from outside means the commit its
 report names is on the remote after a fetch and the report says nothing is
 left behind; and no question of its is still open with the person. The
-open check runs first, as for any archive. A session left open after its
+open check runs first, as for any archive. **And the account's own flags
+are read for every session, one at a time or in a sweep:** before any
+archive of another session, `get_session` is read and a session whose
+`external_metadata` carries `unpushed_work` or `open_ask` is not archived;
+it is listed with its link and the flag. Archiving releases the container,
+so unpushed work there is gone. A helper that sweeps gets this in its
+brief in those words, because a helper does only what its brief says. A session left open after its
 work is done can still be written to by mistake and keeps its container,
 and the person was being asked to close each one by hand.
 
@@ -881,6 +900,14 @@ table;** archiving them one call at a time pulls every session record into
 the seat, which once cost a coordinator about 60,000 tokens by its own
 count for eighteen archives. The seat archives by its own call only a
 single named session.
+
+**A standing duty is read from its dated record, never from the last
+brief.** The sweep, and any other duty a seat repeats, is listed in the
+terms file and leaves a dated line on the page each time it is done. A
+new seat's brief may be shortened, but it points at that list and never
+restates it, so a duty cannot drop out with the words around it.
+[`tools/coordination_open_check.py`](https://github.com/alex137/BestPractice/blob/staging/tools/coordination_open_check.py) refuses a page whose last sweep is
+older than the seat now holding it.
 
 **What stays the person's:** a session with unpushed work, one with a
 question still open, and one the arrangement did not create, such as the
@@ -1295,6 +1322,12 @@ paraphrase of "yes" drifts toward whatever the paraphraser was hoping for.
 
 ## Story
 
+**The paperwork that hid the fault (2026-12-22).** In one project, in one
+day, about 155 sessions wrote about 480 notes around some two dollars of
+machine time, and between them hid an approved fix that no run had used. A
+reader on every branch was part of the count. The default became one lead,
+and readers went only to results that decide something.
+
 **The first-ranked item nobody touched (2026-12-10).** In one project with a
 ranked list of open items, the first-ranked one sat untouched for a day
 while every coordinator seat worked a noisier one, and a decision that was
@@ -1651,6 +1684,34 @@ the card again, because nothing told it to. Alex approved adding a
 re-read ("Yes", relayed by the same thread), and the role-page line in
 `--reply` came from it.
 
+**2026-12-17: direct messages and a typed read time.** In a long-running
+project a coordinating session took about forty direct messages in three
+hours. Each one woke it, each wake re-read its whole conversation, and its
+cost grew until it was replaced after three hours where earlier seats had
+lasted seven. Separately, it kept its last read time by hand and moved it
+on turns where a message woke it but no full read ran, so five worker
+notes sat unread for up to an hour, one of them a finished piece cleared
+to land. Both stopped once senders kept the direct line for held work, the
+coordinator woke on its timer and batched the rest, and the read time
+moved only in the turn that ran the read. Those are that project's
+figures, relayed and not measured here. Asked "Make the batching a
+BestPractice?", Alex was answered yes by that project's thread; the
+wording, and the `Next --since` line that makes the read time something a
+read prints rather than something a session types, are this change's.
+
+
+**Six archived with work in them, and a sweep that stopped (2026-12-20).**
+In one project a coordinator's helper archived eighteen finished sessions
+in one sweep. Six carried the account's unpushed-work or open-ask flag and
+were archived anyway, because the helper's brief did not say to read
+them. The same arrangement had stopped sweeping days earlier: the duty was
+carried in the brief each new seat started from, and when that brief was
+shortened to make startup cheaper the sweep dropped out with it. The page
+lost its sweep line and nothing said so, while finished sessions piled up
+and the person's app showed a row of them as waiting on them. The flags
+were written into the open check, and the coordination check now refuses
+a sweep older than the seat.
+
 ## Install
 The starter files arrive with the practice
 ([practice-carries-its-files](practice-carries-its-files.md)), under
@@ -1751,9 +1812,9 @@ coordinator's quiet against the declared numbers, prints the digest and
 builds the page, which it notes for the publish check so that the page can
 be published unedited. With `--first-turn` it judges a thread's first turn
 against its declared figure. `--brief thread` and `--brief coordinator`
-print a new seat's first read, and `--section N` one section whole. The end-of-reply check refuses a reply that opens a
+print a new seat's first read, and `--section N` one section whole. The end-of-reply check notes, on the next turn, a reply that opens a
 landing with "**Coordinator landed:**" and lacks the coordinator's size
-line, the thread's own or the spend line, and refuses a reply whose thread
+line, the thread's own or the spend line, and a reply whose thread
 size line says "hand over now" unless it opens with "**This thread is
 full.**" and a link. The open check refuses an instruction kept for the
 conversation thread without the person's quoted words and a date.

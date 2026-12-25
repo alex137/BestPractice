@@ -5,7 +5,7 @@ tier:        on-demand
 severity:    default
 applies_to:  ["**"]
 applies_to_why: "Tasking another session, or working for one, is a moment, not a file; the occasion index reaches it."
-occasion:    "tasking a session with long work, changing its plan, or working for one"
+occasion:    "tasking a session with long work, changing its plan, or working for one; or the day's first session on a project of several days"
 gates:       []
 index_clause: "plan changes interrupt and are acked; reports open with the time; read the clock"
 checked_by:  null

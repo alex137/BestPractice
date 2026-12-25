@@ -16,7 +16,7 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-10-31"
-approved_by: "Morgan, 2026-10-31 (strength: decided): moved from the AGENTS.md template's \"Working in parallel\" section into a practice -- \"With all this approved, act booked.\""
+approved_by: "Morgan, 2026-10-31 (strength: decided): moved from the AGENTS.md template's \"Working in parallel\" section into a practice -- \"With all this approved, act booked.\"; a review beside work in flight says what it shares with it, Alex, 2026-12-20, relayed by another project's thread under his standing word of 2026-12-18 (\"You clearly can start threads that do BestPractice updates. You do it.\"), after asking \"BestPractice or process things we need to fix?\" (assented: the findings were that thread's, the wording this change's)"
 ---
 ## Rule
 These conventions exist so several members' threads don't duplicate or
@@ -55,6 +55,12 @@ silently trample each other's work.
   them -- "this conflicts in spirit with X; propose anyway, or discuss?" --
   rather than packaging it silently. Disagreement then happens in review,
   on purpose, not by surprise.
+- **A review beside work in flight says what it shares with it.** A
+  change that lands while other items are still in flight on the same
+  landing branch is read against what each of them depends on, not only
+  against what the branch already holds. The review compares the change's
+  files with every in-flight item's, gives the count, and states either
+  "carries nothing of another item's" or which item's files it touches.
 
 ## Detail
 **Where the accumulated list lives.** In the repository's own AGENTS.md,
@@ -86,6 +92,9 @@ practice, so every repository carries it once, upstream, and loads it when
 the moment comes (strength: decided). The template's own wording is kept
 here; "TODO.md" became "open items", since a repository's open items may
 live under `todo/`.
+
+
+**2026-12-20: two readers said land, and it would have broken a finished run.** In one project a run's tip had been cut from a line that held another run's unfinished join. Two independent readers checked the tip against its own purpose and against what the landing branch held, and both said land. Landing it would have changed files that a finished run's record pinned. Nothing asked them to look at what the work still in flight depended on.
 
 ## Install
 Nothing to install: Update Vendors removes the template's copy of the

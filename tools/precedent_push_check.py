@@ -126,6 +126,7 @@ Run:
 Exit status: 0 everything passed; 1 a check failed; 2 nothing could be run
 (not a git checkout, or a repository of no kind this file knows).
 """
+import ast
 import collections
 import hashlib
 import json
@@ -1502,36 +1503,79 @@ def _harness_text(root):
 
 
 def unrecorded_harness_checks(src):
-    """-> [(name, why)] for each check_* in verify_harness.py's source `src`
-    whose verdict nobody reads: a verdict-returning one (its body ends in
-    `return (not bad...,`) called bare or never passed to check(), and any
-    check_* named nowhere else in the file."""
-    returning, cur = [], None
-    for line in src.splitlines():
-        m = _HARNESS_DEF_RE.match(line)
-        if m:
-            cur = m.group(1)
-        # `not bad,` was the original pattern and it missed
-        # `not bad_cases,` -- which is how
-        # check_reply_check_requires_a_destination_for_a_fence_block sat
-        # unreferenced until 2026-09-22.
-        if cur and re.match(r'^    return \(not bad\w*,', line) \
-                and cur not in returning:
-            returning.append(cur)
-    bare = set(re.findall(r'^\s+(check_\w+)\(\)\s*$', src, re.M))
-    wired = set(re.findall(r'\*(check_\w+)\(\)', src))
+    """Every top-level check_* must report exactly once from main().
+
+    The runner invokes self-reporting checks directly and records tuple
+    verdicts through check(label, *check_fn()). Comments, strings, calls
+    in other functions, and a bare tuple-returning call prove nothing.
+    Inspect syntax rather than the spelling of a verdict expression.
+    """
+    def returns_value(node):
+        # A return inside a local helper is not the enclosing check's verdict.
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef,
+                                  ast.ClassDef, ast.Lambda)):
+                continue
+            if isinstance(child, ast.Return):
+                if child.value is not None and not (
+                        isinstance(child.value, ast.Constant) and child.value.value is None):
+                    return True
+            elif returns_value(child):
+                return True
+        return False
+
+    # Parse each area separately: the suite is several megabytes, and
+    # keeping its combined syntax tree alive is expensive on CI shards.
+    defs, mains = [], []
+    try:
+        for part in [src] if isinstance(src, str) else src:
+            tree = ast.parse(part)
+            for node in tree.body:
+                if isinstance(node, ast.FunctionDef):
+                    if node.name.startswith('check_'):
+                        defs.append((node.name, returns_value(node)))
+                    elif node.name == 'main':
+                        mains.append(node)
+    except SyntaxError as exc:
+        return [('main', f'harness source could not be parsed: {exc}')]
+    if not defs:
+        return []
+    if len(mains) != 1:
+        return [('main', 'harness must have exactly one main()')]
+    counts = collections.Counter(name for name, _ in defs)
+    bare, wired = collections.Counter(), collections.Counter()
+    # All runner registrations are direct statements in main, not
+    # conditional branches, nested functions or unreachable helpers.
+    for stmt in mains[0].body:
+        if isinstance(stmt, (ast.Return, ast.Raise)):
+            break
+        if not isinstance(stmt, ast.Expr) or not isinstance(stmt.value, ast.Call):
+            continue
+        call = stmt.value
+        if not isinstance(call.func, ast.Name):
+            continue
+        if call.func.id in counts:
+            bare[call.func.id] += 1
+        if call.func.id == 'check':
+            for arg in call.args:
+                if (isinstance(arg, ast.Starred) and isinstance(arg.value, ast.Call)
+                        and isinstance(arg.value.func, ast.Name)
+                        and arg.value.func.id in counts):
+                    wired[arg.value.func.id] += 1
+
     bad = []
-    for fn in returning:
-        if fn in bare:
-            bad.append((fn, 'called bare -- its verdict is discarded; '
-                            f"call it as check('<name>', *{fn}())"))
-        elif fn not in wired:
-            bad.append((fn, 'defined but never called from main()'))
-    uses = collections.Counter(re.findall(r'\bcheck_\w+', src))
-    for fn in _HARNESS_DEF_RE.findall(src):
-        if uses[fn] <= 1:
-            bad.append((fn, 'defined but never called from main() -- it has '
-                            'never run'))
+    for name, returns in defs:
+        if counts[name] != 1:
+            bad.append((name, 'defined more than once'))
+        elif bare[name] + wired[name] == 0:
+            bad.append((name, 'defined but never called from main() -- it has never run'))
+        elif bare[name] + wired[name] != 1:
+            bad.append((name, 'registered more than once in main()'))
+        elif returns and bare[name]:
+            bad.append((name, 'called bare -- its verdict is discarded; '
+                        f"call it as check('<name>', *{name}())"))
+        elif not returns and wired[name]:
+            bad.append((name, 'registered as a returned verdict but no tuple is returned'))
     return bad
 
 
@@ -1988,7 +2032,8 @@ def changed_files_check(root, since):
             for fn in _HARNESS_DEF_RE.findall(
                     path.read_text(encoding='utf-8', errors='replace')):
                 where.setdefault(fn, path.relative_to(root).as_posix())
-        for fn, why in unrecorded_harness_checks(_harness_text(root)):
+        for fn, why in unrecorded_harness_checks(
+                path.read_text(encoding='utf-8') for path in (hp.paths(root) if hp else [harness])):
             problems.append(f'{where.get(fn, _RUNNER)}: {fn} {why}')
     problems += _retired_engine_files_unanswered(root, since)
     practice = [f for f in files if f.endswith('.md')
@@ -2445,6 +2490,48 @@ def cheap_first(checks):
         [c for c in checks if c[0] in SLOW_CHECKS]
 
 
+# Checks the kernel killed in this run, name -> signal number. A killed
+# check still blocks the push (it passed nothing), but it is reported as
+# unread, never as a finding to fix.
+KILLED = {}
+
+
+def _signal_name(num):
+    import signal
+    try:
+        return f'{signal.Signals(num).name} (signal {num})'
+    except ValueError:
+        return f'signal {num}'
+
+
+def _killed_hint(num):
+    import signal
+    if num == getattr(signal, 'SIGKILL', 9):
+        return ('A SIGKILL nobody sent is most often the out-of-memory '
+                'killer: the kernel log (`dmesg`) says so if it was.')
+    return 'Something outside the check stopped it.'
+
+
+def _failed_summary(failed, total, fix_line):
+    """The closing FAILED line. A check that was killed is named apart, as
+    unread, because there is no finding in the work to fix."""
+    killed = [n for n in failed if n in KILLED]
+    found = [n for n in failed if n not in KILLED]
+    parts = []
+    if found:
+        parts.append(f'precedent_push_check: FAILED -- {", ".join(found)} '
+                     f'({total:.0f}s). {fix_line}')
+    if killed:
+        parts.append(f'precedent_push_check: COULD NOT READ -- '
+                     f'{", ".join(f"{n} ({_signal_name(KILLED[n])})" for n in killed)} '
+                     f'was killed before it finished ({total:.0f}s), so it '
+                     f'judged nothing: this is not a finding, and there is '
+                     f'nothing in the work to fix. Find what killed it, give '
+                     f'it the room it needs, and run this again; do not push '
+                     f'past it.')
+    return '\n'.join(parts)
+
+
 def _run_streaming_stderr(argv, cwd):
     """subprocess.run(argv, capture_output=True, text=True), except that
     each line the child writes to stderr is ALSO passed through to this
@@ -2593,6 +2680,24 @@ def run(root, checks, landed=None, reported=None):
                 print(f'      | {line}')
             continue
         failed.append(name)
+        if p.returncode < 0:
+            # KILLED IS NOT A FINDING (2026-12-18; practice:
+            # check-says-what-it-could-not-read). A child the kernel kills
+            # returns minus the signal, usually with no output at all, and
+            # this used to print "FAILED (exit -9)" over an empty tail and
+            # end "Fix the finding" -- read five times in one evening as a
+            # leak or a timeout when the leak gate had run out of memory.
+            KILLED[name] = -p.returncode
+            findings[name] = []
+            print(f'      KILLED by {_signal_name(-p.returncode)} after '
+                  f'{took:.0f}s: it did not finish, so it read nothing to a '
+                  f'verdict. {_killed_hint(-p.returncode)}', flush=True)
+            if out:
+                print(f'      last {TAIL_LINES} lines it wrote before it was '
+                      f'killed:', flush=True)
+                for line in out[-TAIL_LINES:]:
+                    print(f'      | {line}')
+            continue
         found = _finding_lines(out)
         findings[name] = found
         if found:
@@ -2857,6 +2962,13 @@ def main(argv):
             mark = 'basic' if name in BASIC_CHECKS else 'full '
             print(f'  {name:16} [{mark}] {shown_interpreter(a)} {" ".join(a[1:])}')
             print(f'  {"":16}         replaces {replaces}')
+        # The basic-tier per-file stage is conditional on a named base.
+        # Account for it even when --list is invoked without a base, just as
+        # the rest of the list accounts for the full and basic tiers.
+        rel = HERE.relative_to(root) if HERE.is_relative_to(root) else HERE
+        print(f'  {CHANGED_FILES_CHECK[0]:16} [basic] python3 '
+              f'{rel / "precedent_push_check.py"} --changed-files-check {since or "REF"}')
+        print(f'  {"":16}         when a changed-since base is known; {CHANGED_FILES_CHECK[1]}')
         wf_text = ''.join(w.read_text(encoding='utf-8', errors='replace')
                           for w in sorted((root / '.github' / 'workflows').glob('*.y*ml')))
         here = {c: w for c, w in GITHUB_ONLY_STEPS.items() if c in wf_text}
@@ -2911,10 +3023,10 @@ def main(argv):
             for name in failed:
                 for line in findings.get(name, []):
                     print(f'  {name} | {line}')
-            print(f'\nprecedent_push_check: FAILED -- {", ".join(failed)} '
-                  f'({total:.0f}s). The files passed before, but a commit '
-                  f'here since then did not. Fix the commit and run this '
-                  f'again; do not push past it.')
+            print('\n' + _failed_summary(
+                failed, total, 'The files passed before, but a commit here '
+                'since then did not. Fix the commit and run this again; do '
+                'not push past it.'))
             note_failed_tree(root, rec.get('tree'), failed)
             return 1
         clear_failed_tree(root, rec.get('tree'))
@@ -2999,9 +3111,9 @@ def main(argv):
         for name in failed:
             for line in findings.get(name, []):
                 print(f'  {name} | {line}')
-        print(f'\nprecedent_push_check: FAILED -- {", ".join(failed)} '
-              f'({total:.0f}s). Fix the finding and run this again; do not '
-              f'push past it.')
+        print('\n' + _failed_summary(
+            failed, total, 'Fix the finding and run this again; do not push '
+            'past it.'))
         # Only a tree the run judged exactly: over uncommitted edits it
         # judged something no push sends.
         note_failed_tree(root, tree or (tree_before if not moved else None), failed)

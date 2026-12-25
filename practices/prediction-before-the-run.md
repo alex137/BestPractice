@@ -7,7 +7,7 @@ applies_to:  ["**"]
 applies_to_why: "Choosing how a result will be tested is a moment, not a file; the occasion index reaches it."
 occasion:    "testing a design, or choosing what a result is scored on"
 gates:       []
-index_clause: "predict first; its additions cover pass marks, data, stand-ins, batches"
+index_clause: "predict first; its additions cover adopted choices, pass marks, data, batches"
 checked_by:  null
 defines:     []
 status:      active
@@ -15,11 +15,11 @@ in_force_at: null
 supersedes:  []
 overrides:   null
 added:       "2026-11-19"
-approved_by: "Alex, 2026-11-19: 'yes to all if they are general and not specific to this project', to a list of practices proposed from two days of simulation work in a dependent repo"
+approved_by: "Alex, 2026-11-19: 'yes to all if they are general and not specific to this project', to a list of practices proposed from two days of simulation work in a dependent repo; the settings naming every adopted choice, Alex, 2026-12-22, relayed by another project's thread (assented; the wording is this change's): \"Yes\" to \"BestPractice fixes: yes starts one session on the five above\""
 strength: assented
 ---
 ## Rule
-**Before a run that will decide something, commit two things: the settings it will use, and what you expect it to show.** The settings go in the repository before any result exists. The prediction goes where the result will be reported, with the reasoning in a line.
+**Before a run that will decide something, commit two things: the settings it will use, and what you expect it to show.** The settings go in the repository before any result exists. The prediction goes where the result will be reported, with the reasoning in a line. **The settings name every design choice adopted so far as in or left out;** a run that leaves one out without saying so does not start ([decision-strength](decision-strength.md)).
 
 ## Detail
 Settings chosen after seeing results are tuned to them, whatever the intent. Committing the configuration first, in its own commit, is what lets a later reader trust that it was not adjusted until it passed. When a configuration has to change after results are in, the change is recorded as a change, with its reason, and the earlier results stay.

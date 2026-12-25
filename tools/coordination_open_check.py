@@ -39,6 +39,10 @@ own line records no first message to the conversation thread: a worker that repo
 and nobody reads its spend. A file whose coordinator line has no "first message" words predates this; the
 check says the seat was not checked and does not fail.
 
+A seat that never swept is refused too: once the coordinator now in the seat has sent its first message, a
+"The last sweep" line older than its start, or one that records none after a change of seat, fails the run. A
+file with no such line is named as not checked and does not fail.
+
 A seat can also be empty from the start. The check refuses a file whose coordinator line gives a start time
 and no first message once more minutes have passed than the Limits row "A new coordinator's first message is
 due within" declares (10 where the row is missing): on 2026-12-01 a coordinator was refused its model three
@@ -325,6 +329,45 @@ def silent_start(text, now=None):
             f"{waited} minutes, against the {due} declared: the seat may be empty. Read the session; if the "
             "product refused its model, start it again on the next model down in the model table and tell "
             "the person in the same reply; record the first message's time when it comes")
+
+
+def stale_sweep(text):
+    """The refusal when the coordinator now in the seat has sent its first message and the last sweep is
+    older than its start, or none was ever made after a change of seat; "" when the sweep is current;
+    None when the file cannot say (no "The last sweep" line, or no dated start and first message).
+
+    WHY (2026-12-20, a dependent repository). The sweep was a duty carried in the brief each new seat was
+    started from. When that brief was shortened to make startup cheaper the sweep dropped out of it, the
+    line went missing from the page, and nothing said so for days, while finished sessions piled up
+    unarchived and the person's app showed them as waiting on him. A standing duty is read from its
+    dated record, not from whatever the last brief remembered (practice: coordinator-setup)."""
+    who = [" ".join(e[2:].split()) for e in re.split(r"\n(?=- )", section(text, WHO_HEADING) or "")
+           if e.startswith("- ")]
+    sweep = next((e for e in who if re.match(r"\*\*The last sweep\*\*", e)), None)
+    seat = next((e for e in who if re.match(r"\*\*The coordinator\*\*", e)), None)
+    before = next((e for e in who if re.match(r"\*\*The coordinator's predecessor\*\*", e)), None)
+    stamp = r"(\d{4}-\d{2}-\d{2})[ T](\d{1,2}:\d{2})"
+    if sweep is None or seat is None:
+        return None
+    started = re.search(r"\bstarted\s+`?" + stamp, seat)
+    messaged = re.search(r"first message[^.;]*?\d{4}-\d{2}-\d{2}", seat, re.I)
+    if not started or not messaged:
+        return None
+    swept = re.search(r"\bwas at\s+`?" + stamp, sweep)
+    seat_changed = before is not None and not re.search(r"\bwas\s+`?none\b", before)
+    when = f"{started.group(1)} {int(started.group(2).split(':')[0]):02d}:{started.group(2).split(':')[1]}"
+    if swept is None:
+        if not seat_changed:
+            return ""
+        return ("the coordinator in the seat has sent its first message and \"The last sweep\" records none: "
+                "every change of seat sweeps. List the arrangement's sessions, archive each that meets the "
+                "done test, and replace the line with what was archived and what was left open")
+    done = f"{swept.group(1)} {int(swept.group(2).split(':')[0]):02d}:{swept.group(2).split(':')[1]}"
+    if done < when:
+        return (f"the last sweep ({done}) is older than the coordinator now in the seat (started {when}): "
+                "the incoming seat has not swept. Sweep, and replace the line with what was archived and "
+                "what was left open")
+    return ""
 
 
 def model_table(text):
@@ -716,6 +759,18 @@ def self_test():
     assert empty_seat(seat.replace("retired " + day + " 09:58", "retired `not yet`")) == ""    # still seated
     assert empty_seat(text) is None                        # a file that predates the line is not judged
     assert empty_seat(seat.replace("arrived `not yet`", "arrived `<date and time>`")) != ""    # a blank is no message
+    seated = seat.replace("arrived `not yet`", "arrived " + day + " 10:04")
+    stale = seated.replace("- **The coordinator's predecessor**",
+                           "- **The last sweep** was at " + day + " 06:00, by the coordinator before.\n"
+                           "- **The coordinator's predecessor**")
+    assert "older than the coordinator now in the seat" in stale_sweep(stale)
+    assert stale_sweep(stale.replace(day + " 06:00", day + " 10:05")) == ""             # this seat swept
+    never = stale.replace("was at " + day + " 06:00", "was at `none yet`")
+    assert "records none" in stale_sweep(never)                                         # a change, no sweep
+    assert stale_sweep(never.replace("was `s8`, retired " + day + " 09:58, for its size",
+                                     "was `none`")) == ""                               # the first seat
+    assert stale_sweep(seated) is None and stale_sweep(text) is None                    # no line: not judged
+    assert stale_sweep(stale.replace("arrived " + day + " 10:04", "arrived `not yet`")) is None  # not yet seated
     import datetime
     later = datetime.datetime.strptime(day + " 10:30 +0000", "%Y-%m-%d %H:%M %z")
     quiet = seat.replace("started " + day + " 10:00", "started " + day + " 10:00 +00:00")
@@ -743,7 +798,8 @@ def self_test():
     assert dict(counts(extra + reports))["Worker reports"] == 2 and dict(counts(seat))["Workers running now"] == 1
     print("coordination_open_check self-test: a predecessor retired with a worker running and no first "
           "message is refused, and each of the three ways out passes; a coordinator silent past the declared "
-          "minutes is refused, inside them or acknowledged it passes, and the model table needs its date; record and data branches are left "
+          "minutes is refused, inside them or acknowledged it passes, and the model table needs its date; a last sweep older than "
+          "the seat, or none after a change of seat, is refused; record and data branches are left "
           "out; a declared path for the worker rules is read; a paraphrased rule needs no quote, and a "
           "repository's own section after the fixed ones is passed over; a second paragraph and a word too many in the current state "
           "are each caught, and a call with no overruling words is counted; a report's question with no line, a report with no question "
@@ -799,6 +855,7 @@ def main(argv=None):
         missing = unrecorded(branches, text)
         seat = empty_seat(text)
         silent = silent_start(text)
+        swept = stale_sweep(text)
         rules, rules_declared = worker_rules(text)
         questions = unasked(text)
         state = overgrown(text)
@@ -806,6 +863,7 @@ def main(argv=None):
                  + unquoted(text, INSTRUCTIONS_HEADING, "the conversation thread's instructions")
                  + ([seat] if seat else [])
                  + ([silent] if silent else [])
+                 + ([swept] if swept else [])
                  + ([f"the worker rules are declared at {rules} and no file is there"]
                     if rules_declared and not (ROOT / rules).is_file() else []))
         bare = no_overrule(text)
@@ -834,6 +892,10 @@ def main(argv=None):
         print(f"coordination_open_check: {args.file}'s coordinator line does not say when its first message "
               "to the conversation thread arrived, so whether the seat is empty was NOT checked; copy the "
               "line's wording in from the starter file")
+    if swept is None and section(text, WHO_HEADING) is not None:
+        print(f'coordination_open_check: {args.file} has no "The last sweep" line, or no dated start and '
+              "first message on the coordinator's line, so whether the seat swept was NOT checked; copy the "
+              "lines in from the starter file")
     if section(text, LIMITS_HEADING) is not None and not model_table(text):
         print(f'coordination_open_check: {args.file}\'s Limits carry no "The model each kind of session runs '
               'on" table with the date it was read against the models the account offers, so each new '
