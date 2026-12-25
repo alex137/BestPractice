@@ -262,6 +262,7 @@ precedent-beta-v01"; "maybe later we'll move them all to follow main").
 This is that later move, decided, and for every install at once.
 """
 import collections
+import contextlib
 import hashlib
 import json
 import os
@@ -7113,9 +7114,9 @@ def _refresh_ci_workflow_files(dest_root, kind, ci_workflows_dir, manifest):
 # this block, which recorded nothing -- the file is byte-identical to SOME
 # past version of the template in the upstream clone's history. Either way
 # it is stock content nobody touched, so it is rewritten to the current
-# template. Anything else is diverged. A shallow upstream clone can hide the
-# matching past version; that errs toward DIVERGED, the side that loses
-# nothing.
+# template. Anything else is diverged. A shallow upstream clone hides the
+# matching past version, so complete_history() fetches the rest first; where
+# it cannot, the report says it could not tell.
 TEMPLATE_INSTANCES = {
     'consumer': (('templates/bootstrap.sh', 'tools/bootstrap.sh'),),
     # A practice set has no tools/bootstrap.sh; precedent_bootstrap_source.py
@@ -7426,6 +7427,7 @@ def _read_template_sources(clone, commit, kind, out_dir):
     reachable from `commit` into out_dir/template-history.json. Read-only
     against `clone`, like the rest of _source_tools_at. A template this
     commit lacks is skipped: nothing to compare against, nothing done."""
+    complete_history(clone, commit)
     history = {}
     out_dir.mkdir(parents=True, exist_ok=True)
     for src_rel, _rel in TEMPLATE_INSTANCES.get(kind, ()):
@@ -7632,6 +7634,7 @@ def template_text_at(clone, rev, path, pinned_sha, limit=200):
     back the template text its decision was made on."""
     if not clone or not rev or not pinned_sha:
         return None
+    complete_history(clone, rev)
     specs = [f'{sha}:{path}' for sha in _rev_text(
         clone, 'log', f'-{limit}', '--format=%H', rev, '--', path).split()]
     try:
@@ -7663,7 +7666,7 @@ def _report_diverged_template_instances(dest_root, templates_dir, plan):
         template = (templates_dir / src_rel).read_text(encoding='utf-8')
         lacks = missing_template_blocks(local, template)
         if not lacks:
-            print(f"DIVERGED: {rel} has local edits and carries every block "
+            print(f"DIVERGED: {rel} has {_local_edits()} and carries every block "
                   f"of upstream's {src_rel} -- left as it is, nothing to "
                   f"copy in.")
             _report_dead_after_exit(rel, local)
@@ -7675,7 +7678,7 @@ def _report_diverged_template_instances(dest_root, templates_dir, plan):
             _report_kept(dest_root, rel, src_rel, template_sha, None, titles, local)
             continue
         shim_own = _legacy_shim_lines(local, template)
-        print(f"DIVERGED: {rel} has local edits, so refresh leaves it "
+        print(f"DIVERGED: {rel} has {_local_edits()}, so refresh leaves it "
               f"alone (it never overwrites a line of it, --force included). "
               f"It lacks {len(lacks)} block(s) upstream's {src_rel} carries:")
         for line_no, title, how in lacks:
@@ -8015,6 +8018,7 @@ def _read_agents_md_sources(clone, commit, kind, out_dir):
     catch-up's evidence of what stock looked like. Read-only against
     `clone`. `--follow`, because the classic template began as
     templates/CLAUDE.md.template."""
+    complete_history(clone, commit)
     history = {}
     # Each family's head is written, so the plan can compare a document
     # project with its own template (agents_md_templates).
@@ -9174,8 +9178,8 @@ def _report_agents_md(dest_root, templates_dir, plan, reask_absent=False,
                 local=_section_text(lines, *span)):
             continue
         where = f'in {moved[0]}' if moved else f'line {span[0] + 1}'
-        print(f"DIVERGED: {AGENTS_MD} \"{key}\" ({where}) has local "
-              f"edits, so refresh leaves it alone (it never overwrites a line "
+        print(f"DIVERGED: {AGENTS_MD} \"{key}\" ({where}) has "
+              f"{_local_edits()}, so refresh leaves it alone (it never overwrites a line "
               f"of it, --force included). It lacks {len(lacks)} block(s) the "
               f"current template's section carries:")
         for offset, title, how, absent in lacks:
@@ -9193,7 +9197,7 @@ def _report_agents_md(dest_root, templates_dir, plan, reask_absent=False,
     if complete:
         print(f"DIVERGED, nothing to copy in: {AGENTS_MD} "
               f"{', '.join(repr(k) for k in complete)} carr"
-              f"{'ies' if len(complete) == 1 else 'y'} local edits and every "
+              f"{'ies' if len(complete) == 1 else 'y'} {_local_edits()} and every "
               f"block of the template's version -- left as they are.")
         # A kept entry for a section that lacks nothing decides nothing, and
         # its reason goes on describing a difference that is gone.
@@ -9525,6 +9529,82 @@ def _git_read(cwd, *args):
     r = subprocess.run(['git', '-C', str(cwd)] + list(args),
                        capture_output=True, text=True)
     return r.returncode == 0, r.stdout
+
+
+# Clones whose history could not be completed in this run, by path.
+_HISTORY_CUT = set()
+
+
+def _history_is_whole(clone, commit):
+    """Whether `clone` holds every ancestor of `commit`. Asked of the commit,
+    not of --is-shallow-repository: .git/shallow can go on naming commits of
+    deleted branches after every live branch is whole (gotchas/
+    gotcha-2026-09-28-stale-shallow-entries-for-deleted-branches-survive-unshallow.md)."""
+    ok, name = _git_read(clone, 'rev-parse', '--git-path', 'shallow')
+    if not ok:
+        return False
+    try:
+        cut = set((pathlib.Path(clone) / name.strip()).read_text().split())
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
+    ok, shas = _git_read(clone, 'rev-list', commit)
+    return ok and cut.isdisjoint(shas.split())
+
+
+def complete_history(clone, commit):
+    """-> True when `clone` holds the whole history of `commit`, fetching it
+    first if it does not; False, said once, when it cannot be had.
+
+    WHY (2026-12-25). "Unedited" is decided here by finding a file among the
+    past versions of its template in the source clone's history. Cloud
+    sessions clone BestPractice with --depth 1, where only the newest version
+    is visible, so a consumer's untouched hook was reported as edited by hand
+    and left on the old version. Every reader of template history asks this
+    first, and says it could not tell when the answer is False
+    (practice: check-says-what-it-could-not-read)."""
+    if _history_is_whole(clone, commit):
+        return True
+    key = str(pathlib.Path(clone).resolve())
+    if key in _HISTORY_CUT:
+        return False
+    try:
+        import precedent_clone_lock
+        lock = precedent_clone_lock.held(clone)
+    except ImportError:             # an older vendored set without the lock
+        lock = contextlib.nullcontext()
+    try:
+        with lock:
+            # By commit first: a single-branch clone's own refspec may not
+            # cover the branch `commit` is on. Then as configured, for a
+            # remote that will not serve a bare commit; then bounded, for a
+            # git policy hook that refuses --unshallow.
+            for args in (('--unshallow', 'origin', commit),
+                         ('--unshallow', 'origin'),
+                         ('--depth=100000', 'origin', commit)):
+                if _history_is_whole(clone, commit):
+                    break
+                subprocess.run(['git', '-C', str(clone), 'fetch', '--quiet',
+                                *args], capture_output=True, timeout=600)
+    except (OSError, subprocess.SubprocessError):    # TimeoutError is an OSError
+        pass
+    if _history_is_whole(clone, commit):
+        return True
+    _HISTORY_CUT.add(key)
+    print(f"NOTICE: precedent_vendor_engine: {clone} holds only part of "
+          f"BestPractice's history and the rest could not be fetched, so a "
+          f"file that matches no version seen here may be an old copy nobody "
+          f"edited. `git -C {clone} fetch --unshallow origin`, then run this "
+          f"again.")
+    return False
+
+
+def _local_edits():
+    """What a file matching no past version of its template is said to have:
+    local edits, or only maybe, when part of the history was out of reach."""
+    return ('local edits, or is an old copy nobody edited (could not tell: '
+            'part of the history is missing)' if _HISTORY_CUT else 'local edits')
 
 
 def _rev(repo_dir, ref):
@@ -10480,8 +10560,10 @@ def is_past_rendering(template_text, text):
 def individual_hook_copy_state(dest_root, clone, commit):
     """-> (state, current rendering) for the individual-set hook a repo
     carries at .claude/hooks/: 'current', 'past' (a rendering of an older
-    version of the template, nobody's edit in it), 'edited', or None when
-    there is no copy, it is declined, or the template cannot be read.
+    version of the template, nobody's edit in it), 'edited', 'unknown' (it
+    matches no version seen, but part of the history is out of reach), or
+    None when there is no copy, it is declined, or the template cannot be
+    read.
 
     WHY (2026-10-17, very deep check). A copy rendered before 2026-10-07,
     when the template became a stub, never became the stub: the refresh
@@ -10503,12 +10585,14 @@ def individual_hook_copy_state(dest_root, clone, commit):
         return None, None
     if text == current:
         return 'current', current
+    whole = complete_history(clone, commit)
     ok, shas = _git_read(clone, 'log', '--format=%H', commit, '--', rel)
+    whole = whole and ok
     for sha in (shas.split() if ok else []):
         ok, old = _git_read(clone, 'show', f'{sha}:{rel}')
         if ok and old.strip() and is_past_rendering(old, text):
             return 'past', current
-    return 'edited', current
+    return ('edited' if whole else 'unknown'), current
 
 
 def _replace_past_individual_hook(dest_root, clone, commit):
@@ -10534,6 +10618,12 @@ def _replace_past_individual_hook(dest_root, clone, commit):
                    f'the template rendered (precedent_bootstrap_source.py '
                    f'--write-session-hook), or decline it in precedent.json\'s '
                    f'declined_adapters with the reason')
+    if state == 'unknown':
+        _left(rel, f'could not tell whether it was edited here: it matches no '
+                   f'version of {HOOK_SOURCE_DIR}/{INDIVIDUAL_HOOK_TEMPLATE} '
+                   f'in {clone}, which holds only part of the history. Left as '
+                   f'it is; `git -C {clone} fetch --unshallow origin` and a '
+                   f'second run settle it')
     return []
 
 
